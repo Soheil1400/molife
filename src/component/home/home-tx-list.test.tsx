@@ -25,6 +25,40 @@ describe("HomeTxList", () => {
     expect(screen.getByRole("link", { name: dict.seeAll })).toHaveAttribute("href", "/stats");
   });
 
+  it("shows edit and delete for a regular transaction and leaves loans locked", () => {
+    const regular: HomeTx = {
+      id: "1",
+      type: "expense",
+      name: "نان",
+      amount: 40000,
+      category: "daily",
+      jalaliYear: 1405,
+      jalaliMonth: 10,
+      jalaliDay: 2,
+      provider: null,
+      installmentIndex: null,
+      installmentCount: null,
+      loanPlanId: null,
+    };
+    const loan: HomeTx = {
+      ...regular,
+      id: "2",
+      name: "بلوبانک",
+      category: "loan",
+      provider: "blubank",
+      loanPlanId: "loan-1",
+    };
+    renderList(<HomeTxList transactions={[regular, loan]} locale="fa" dict={dict} />);
+    const editButtons = screen.getAllByRole("button", { name: dict.editTransaction });
+    const deleteButtons = screen.getAllByRole("button", { name: dict.delete });
+    expect(editButtons).toHaveLength(2);
+    expect(deleteButtons).toHaveLength(2);
+    expect(editButtons[0]).toBeEnabled();
+    expect(deleteButtons[0]).toBeEnabled();
+    expect(editButtons[1]).toBeDisabled();
+    expect(deleteButtons[1]).toBeDisabled();
+  });
+
   it("renders a transaction row", () => {
     const tx: HomeTx = {
       id: "1",

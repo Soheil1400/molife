@@ -51,7 +51,7 @@ export function TrashButton({
   const [shaking, setShaking] = useState(false);
 
   function trigger() {
-    if (shaking) return;
+    if (props.disabled || shaking) return;
     if (prefersReducedMotion()) {
       onClick();
       return;

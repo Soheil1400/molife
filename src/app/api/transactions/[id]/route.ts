@@ -18,6 +18,9 @@ export async function PATCH(
     where: { id, userId: user.userId },
   });
   if (!existing) return Response.json({ error: "notFound" }, { status: 404 });
+  if (existing.installmentPlanId || existing.loanPlanId) {
+    return Response.json({ error: "locked" }, { status: 403 });
+  }
 
   const body = await request.json().catch(() => null);
   const type = body?.type === "income" ? "income" : body?.type === "expense" ? "expense" : existing.type;
@@ -64,6 +67,9 @@ export async function DELETE(
     where: { id, userId: user.userId },
   });
   if (!existing) return Response.json({ error: "notFound" }, { status: 404 });
+  if (existing.installmentPlanId || existing.loanPlanId) {
+    return Response.json({ error: "locked" }, { status: 403 });
+  }
   await prisma.transaction.delete({ where: { id } });
   return Response.json({ ok: true });
 }

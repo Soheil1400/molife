@@ -29,13 +29,13 @@ export function StatsSummary({
           style={{ width: `${Math.round(ratio * 100)}%` }}
         />
       </div>
-      <div className="mt-3 flex items-center justify-between text-sm">
+      <div className="mt-3 flex items-center justify-between text-xs">
         <p className="flex items-center gap-1.5 font-semibold text-danger">
-          <BanknoteArrowUp size={16} />
+          <BanknoteArrowUp size={14} />
           {dict.spent}: {formatToman(stats.expense, locale)}
         </p>
         <p className="flex items-center gap-1.5 font-semibold text-income">
-          <BanknoteArrowDown size={16} />
+          <BanknoteArrowDown size={14} />
           {dict.income}: {formatToman(stats.income, locale)}
         </p>
       </div>

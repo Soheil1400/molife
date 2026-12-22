@@ -1,13 +1,11 @@
 "use client";
 
 import { useEffect } from "react";
-import { BankIcon } from "@/component/bank-icon";
-import { ProviderIcon } from "@/component/provider-icon";
 import { Skeleton } from "@/component/skeleton";
 import { TxIcon } from "@/component/tx-icon";
+import { TxRow } from "@/component/transaction/tx-row";
+import { useTxManage } from "@/component/transaction/use-tx-manage";
 import { formatToman } from "@/utils/format";
-import { useLoanCatalog } from "@/utils/use-loan-catalog";
-import { isLoanTx, transactionSubtitle } from "@/utils/tx-meta";
 import type { Locale } from "@/model/constants";
 import type { Dictionary } from "@/model/i18n";
 import type { HomeTx } from "@/model/query";
@@ -31,21 +29,21 @@ export function CategoryTxDrawer({
   dict: Dictionary;
   onClose: () => void;
 }) {
-  const catalog = useLoanCatalog();
+  const manage = useTxManage(locale, dict);
   const label = dict[category as keyof typeof dict] ?? category;
 
   useEffect(() => {
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape" && !manage.managing) onClose();
     }
     window.addEventListener("keydown", onKey);
     return () => {
       document.body.style.overflow = previous;
       window.removeEventListener("keydown", onKey);
     };
-  }, [onClose]);
+  }, [manage.managing, onClose]);
 
   return (
     <div className="fixed inset-0 z-40 flex items-end justify-center">
@@ -66,7 +64,7 @@ export function CategoryTxDrawer({
         aria-labelledby="category-tx-title"
       >
         <div className="mx-auto mb-4 h-1.5 w-12 rounded-full bg-line" />
-        <div className="mb-4 flex items-center gap-3">
+        <div className="mb-4 flex items-center gap-3 border-b border-line pb-4">
           <TxIcon category={category} size={44} colored />
           <div className="min-w-0">
             <p id="category-tx-title" className="truncate text-lg font-bold">
@@ -74,7 +72,7 @@ export function CategoryTxDrawer({
             </p>
             <p className="muted text-sm">{dict.categoryTransactions}</p>
           </div>
-          <p className="ms-auto shrink-0 font-semibold">{formatToman(total, locale)}</p>
+          <p className="ms-auto shrink-0 text-sm font-semibold">{formatToman(total, locale)}</p>
         </div>
         {loading ? (
           <div className="space-y-3">
@@ -96,37 +94,21 @@ export function CategoryTxDrawer({
         ) : (
           <div className="space-y-3">
             {transactions.map((tx) => (
-              <div key={tx.id} className="flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  {isLoanTx(tx) && tx.provider ? (
-                    <BankIcon bank={tx.provider} size={44} />
-                  ) : tx.provider ? (
-                    <ProviderIcon provider={tx.provider} size={44} />
-                  ) : (
-                    <TxIcon category={tx.category} colored />
-                  )}
-                  <div>
-                    <p className="font-medium">
-                      {isLoanTx(tx) && tx.provider ? catalog.bankLabel(tx.provider, locale) : tx.name}
-                    </p>
-                    <p className="muted text-xs">
-                      {transactionSubtitle(tx, dict, locale, catalog.bankLabel)}
-                    </p>
-                  </div>
-                </div>
-                <p
-                  className={`font-semibold ${
-                    tx.type === "income" ? "text-income" : "text-danger"
-                  }`}
-                >
-                  {tx.type === "income" ? "+" : "-"}
-                  {formatToman(tx.amount, locale)}
-                </p>
-              </div>
+              <TxRow
+                key={tx.id}
+                tx={tx}
+                locale={locale}
+                dict={dict}
+                iconSize={44}
+                amountClassName="text-sm font-semibold"
+                onEdit={manage.startEdit}
+                onDelete={manage.startDelete}
+              />
             ))}
           </div>
         )}
       </div>
+      {manage.drawers}
     </div>
   );
 }

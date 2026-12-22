@@ -8,6 +8,12 @@ export function isLoanTx(tx: Pick<HomeTx, "loanPlanId" | "category" | "provider"
   return Boolean(tx.loanPlanId) || tx.category === "loan";
 }
 
+export function isLockedTx(
+  tx: Pick<HomeTx, "loanPlanId" | "installmentPlanId" | "provider">,
+) {
+  return Boolean(tx.loanPlanId || tx.installmentPlanId || tx.provider);
+}
+
 export function transactionSubtitle(
   tx: HomeTx,
   dict: Dictionary,

@@ -13,7 +13,9 @@ export type HomeTx = {
   provider: string | null;
   installmentIndex: number | null;
   installmentCount: number | null;
+  installmentPlanId?: string | null;
   loanPlanId: string | null;
+  quantity?: number;
 };
 
 export type AssetRecord = {

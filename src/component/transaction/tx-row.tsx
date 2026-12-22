@@ -1,0 +1,87 @@
+"use client";
+
+import { Pencil } from "lucide-react";
+import { TrashButton } from "@/component/action-icons";
+import { BankIcon } from "@/component/bank-icon";
+import { ProviderIcon } from "@/component/provider-icon";
+import { TxIcon } from "@/component/tx-icon";
+import { formatToman } from "@/utils/format";
+import { useLoanCatalog } from "@/utils/use-loan-catalog";
+import { isLoanTx, isLockedTx, transactionSubtitle } from "@/utils/tx-meta";
+import type { Locale } from "@/model/constants";
+import type { Dictionary } from "@/model/i18n";
+import type { HomeTx } from "@/model/query";
+
+export function TxRow({
+  tx,
+  locale,
+  dict,
+  iconSize = 44,
+  amountClassName = "font-semibold",
+  onEdit,
+  onDelete,
+}: {
+  tx: HomeTx;
+  locale: Locale;
+  dict: Dictionary;
+  iconSize?: number;
+  amountClassName?: string;
+  onEdit?: (tx: HomeTx) => void;
+  onDelete?: (tx: HomeTx) => void;
+}) {
+  const catalog = useLoanCatalog();
+  const locked = isLockedTx(tx);
+  const showActions = Boolean(onEdit && onDelete);
+
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <div className="flex min-w-0 items-center gap-3">
+        {isLoanTx(tx) && tx.provider ? (
+          <BankIcon bank={tx.provider} size={iconSize} />
+        ) : tx.provider ? (
+          <ProviderIcon provider={tx.provider} size={iconSize} />
+        ) : (
+          <TxIcon category={tx.category} size={iconSize} colored />
+        )}
+        <div className="min-w-0">
+          <p className="truncate font-medium">
+            {isLoanTx(tx) && tx.provider ? catalog.bankLabel(tx.provider, locale) : tx.name}
+          </p>
+          <p className="muted truncate text-xs">
+            {transactionSubtitle(tx, dict, locale, catalog.bankLabel)}
+          </p>
+        </div>
+      </div>
+      <div className="flex shrink-0 items-center gap-2">
+        <p
+          className={`${amountClassName} ${
+            tx.type === "income" ? "text-income" : "text-danger"
+          }`}
+        >
+          {tx.type === "income" ? "+" : "-"}
+          {formatToman(tx.amount, locale)}
+        </p>
+        {showActions ? (
+          <>
+            <button
+              type="button"
+              className="card flex h-8 w-8 items-center justify-center disabled:opacity-40"
+              aria-label={dict.editTransaction}
+              disabled={locked}
+              onClick={() => onEdit?.(tx)}
+            >
+              <Pencil size={14} />
+            </button>
+            <TrashButton
+              className="card flex h-8 w-8 items-center justify-center text-danger disabled:opacity-40"
+              aria-label={dict.delete}
+              disabled={locked}
+              onClick={() => onDelete?.(tx)}
+              size={14}
+            />
+          </>
+        ) : null}
+      </div>
+    </div>
+  );
+}

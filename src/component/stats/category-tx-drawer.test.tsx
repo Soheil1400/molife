@@ -51,6 +51,34 @@ describe("CategoryTxDrawer", () => {
     expect(screen.getByText(dict.daily)).toBeInTheDocument();
     expect(screen.getByText("نان")).toBeInTheDocument();
     expect(screen.getByText(dict.categoryTransactions)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: dict.editTransaction })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: dict.delete })).toBeInTheDocument();
+  });
+
+  it("disables edit and delete for an installment", () => {
+    renderDrawer(
+      <CategoryTxDrawer
+        visible
+        category="daily"
+        total={1250000}
+        transactions={[
+          {
+            ...tx,
+            name: "تست",
+            provider: "snapp",
+            installmentPlanId: "plan-1",
+            installmentIndex: 1,
+            installmentCount: 4,
+          },
+        ]}
+        loading={false}
+        locale="fa"
+        dict={dict}
+        onClose={() => undefined}
+      />,
+    );
+    expect(screen.getByRole("button", { name: dict.editTransaction })).toBeDisabled();
+    expect(screen.getByRole("button", { name: dict.delete })).toBeDisabled();
   });
 
   it("closes from the overlay", async () => {
