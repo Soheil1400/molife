@@ -10,7 +10,7 @@ describe("loans", () => {
     expect(LOAN_OFFER_SEED).toHaveLength(8);
     expect(BANK_SEED[0]?.id).toBe("blubank");
     expect(BANK_SEED.some((bank) => bank.id === "melli")).toBe(true);
-    expect(BANK_SEED.some((bank) => bank.id === "snapp")).toBe(false);
+    expect(BANK_SEED.some((bank) => (bank.id as string) === "snapp")).toBe(false);
   });
 
   it("builds a full repayment schedule through the last installment", () => {
