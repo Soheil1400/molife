@@ -319,7 +319,7 @@ async function loadTgjuPoints(id: string) {
   }));
 }
 
-async function loadTsetmcPoints(id: string) {
+async function loadTsetmcPoints(id: string): Promise<Point[]> {
   const ins = GOLD_FUND_INS[id] ?? TSETMC_INS_CODE[id];
   const data = await fetchJson(
     `https://cdn.tsetmc.com/api/ClosingPrice/GetClosingPriceDailyList/${ins}/500`,
