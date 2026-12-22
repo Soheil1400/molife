@@ -1,5 +1,5 @@
 import type { AssetType } from "@/model/constants";
-import type { MarketQuote } from "@/model/market";
+import type { MarketCatalogResponse, MarketQuote } from "@/model/market";
 
 export type HomeTx = {
   id: string;
@@ -57,3 +57,5 @@ export type MarketsResponse = {
   quotes: MarketQuote[];
   updatedAt: string;
 };
+
+export type { MarketCatalogResponse };

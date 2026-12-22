@@ -1,5 +1,5 @@
 import { TSETMC_INS_CODE } from "@/server/tsetmc-iran";
-import { isMarketId } from "@/utils/market-catalog";
+import { isKnownMarketId } from "@/server/market-catalog";
 import type { MarketReturns } from "@/model/market";
 
 export type { MarketReturns };
@@ -388,7 +388,7 @@ async function loadPoints(id: string): Promise<Point[]> {
 }
 
 export async function getMarketReturns(id: string): Promise<MarketReturns> {
-  if (!isMarketId(id)) return emptyReturns(id);
+  if (!(await isKnownMarketId(id))) return emptyReturns(id);
   const cached = cache.get(id);
   if (cached && Date.now() - cached.at < CACHE_TTL_MS) return cached.value;
   try {

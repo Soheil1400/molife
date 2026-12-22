@@ -10,7 +10,13 @@ export type MarketCategoryId =
   | "iranStocks"
   | "iranLeveraged";
 
-export type MarketCatalogItem = {
+export type MarketCategory = {
+  id: MarketCategoryId;
+  fa: string;
+  en: string;
+};
+
+export type MarketCatalogSeedItem = {
   id: string;
   category: MarketCategoryId;
   fa: string;
@@ -18,6 +24,16 @@ export type MarketCatalogItem = {
   unit: MarketUnit;
   logo: string;
   keywords?: string;
+};
+
+export type MarketCatalogItem = MarketCatalogSeedItem & {
+  descriptionFa: string;
+  descriptionEn: string;
+};
+
+export type MarketCatalogResponse = {
+  categories: MarketCategory[];
+  items: MarketCatalogItem[];
 };
 
 export type MarketQuote = {

@@ -1,10 +1,7 @@
-import {
-  ASSET_QUOTE_IDS,
-  MARKET_CATALOG_MAP,
-  isMarketId,
-} from "@/utils/market-catalog";
+import { ASSET_QUOTE_IDS } from "@/utils/market-catalog";
+import { getMarketCatalogMap } from "@/server/market-catalog";
 import { TSETMC_INS_ID } from "@/server/tsetmc-iran";
-import type { MarketQuote, MarketUnit } from "@/model/market";
+import type { MarketCatalogItem, MarketQuote, MarketUnit } from "@/model/market";
 
 export type { MarketQuote, MarketUnit };
 
@@ -1008,8 +1005,14 @@ async function loadGoldFundQuotes() {
   return mapped;
 }
 
+let quoteMeta = new Map<string, Pick<MarketCatalogItem, "unit" | "logo">>();
+
+function metaFor(id: string) {
+  return quoteMeta.get(id) ?? { unit: "toman" as const, logo: "" };
+}
+
 function remember(id: string, quote: QuoteInput) {
-  const meta = MARKET_CATALOG_MAP[id];
+  const meta = metaFor(id);
   const updatedAt = new Date().toISOString();
   const high = quote.high ?? null;
   const low = quote.low ?? null;
@@ -1034,7 +1037,7 @@ function remember(id: string, quote: QuoteInput) {
 }
 
 function fallback(id: string): MarketQuote {
-  const meta = MARKET_CATALOG_MAP[id];
+  const meta = metaFor(id);
   const cached = lastGood.get(id);
   return {
     id,
@@ -1172,7 +1175,11 @@ export async function getMarketQuotes(
   ids?: string[],
   options?: { fresh?: boolean },
 ): Promise<MarketQuote[]> {
-  const requested = (ids ?? [...ASSET_QUOTE_IDS]).filter(isMarketId);
+  const catalog = await getMarketCatalogMap();
+  quoteMeta = new Map(
+    Object.values(catalog).map((item) => [item.id, { unit: item.unit, logo: item.logo }]),
+  );
+  const requested = (ids ?? [...ASSET_QUOTE_IDS]).filter((id) => Boolean(catalog[id]));
   const unique = [...new Set(requested)];
   if (unique.length === 0) return [];
   const now = Date.now();

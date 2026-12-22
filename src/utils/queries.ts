@@ -7,7 +7,7 @@ import type {
   MarketsResponse,
   StatsResponse,
 } from "@/model/query";
-import type { MarketReturns } from "@/model/market";
+import type { MarketCatalogResponse, MarketReturns } from "@/model/market";
 import type { UserProfile } from "@/utils/profile";
 
 export type {
@@ -25,6 +25,7 @@ export const queryKeys = {
   installments: ["installments"] as const,
   markets: (ids: string[]) => ["markets", ids.join(",")] as const,
   marketReturns: (id: string) => ["market-returns", id] as const,
+  marketCatalog: ["market-catalog"] as const,
   profile: ["profile"] as const,
 };
 
@@ -84,6 +85,14 @@ export function marketReturnsQuery(id: string) {
     queryKey: queryKeys.marketReturns(id),
     queryFn: () => api<MarketReturns>(`/api/markets/returns?id=${encodeURIComponent(id)}`),
     staleTime: 60_000,
+  });
+}
+
+export function marketCatalogQuery() {
+  return queryOptions({
+    queryKey: queryKeys.marketCatalog,
+    queryFn: () => api<MarketCatalogResponse>("/api/markets/catalog"),
+    staleTime: 5 * 60_000,
   });
 }
 

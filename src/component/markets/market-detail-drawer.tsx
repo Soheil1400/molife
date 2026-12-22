@@ -1,13 +1,23 @@
 "use client";
 
 import { AnimatedNumber } from "@/component/animated-number";
+import { MarketDescription } from "@/component/markets/market-description";
 import { ReturnsGrid } from "@/component/markets/returns-grid";
 import { formatMarketPrice, formatPercent } from "@/utils/format";
-import { MARKET_CATALOG_MAP, MARKET_CATEGORIES, marketLabel } from "@/utils/market-catalog";
+import {
+  catalogMap,
+  marketDescriptionLines,
+  marketLabelById,
+} from "@/utils/market-catalog";
 import { quoteDigits } from "@/utils/market-watchlist";
 import type { Locale } from "@/model/constants";
 import type { Dictionary } from "@/model/i18n";
-import type { MarketQuote, MarketReturns } from "@/model/market";
+import type {
+  MarketCatalogItem,
+  MarketCategory,
+  MarketQuote,
+  MarketReturns,
+} from "@/model/market";
 
 export function MarketDetailDrawer({
   visible,
@@ -15,6 +25,8 @@ export function MarketDetailDrawer({
   locale,
   dict,
   returnsState,
+  catalogItems,
+  categories,
   onClose,
 }: {
   visible: boolean;
@@ -22,6 +34,8 @@ export function MarketDetailDrawer({
   locale: Locale;
   dict: Dictionary;
   returnsState: MarketReturns | "loading" | undefined;
+  catalogItems: MarketCatalogItem[];
+  categories: MarketCategory[];
   onClose: () => void;
 }) {
   return (
@@ -46,6 +60,8 @@ export function MarketDetailDrawer({
             locale={locale}
             dict={dict}
             returnsState={returnsState}
+            catalogItems={catalogItems}
+            categories={categories}
           />
         ) : null}
       </div>
@@ -58,17 +74,21 @@ export function MarketDetailBody({
   locale,
   dict,
   returnsState,
+  catalogItems,
+  categories,
 }: {
   quote: MarketQuote;
   locale: Locale;
   dict: Dictionary;
   returnsState: MarketReturns | "loading" | undefined;
+  catalogItems: MarketCatalogItem[];
+  categories: MarketCategory[];
 }) {
-  const label = marketLabel(quote.id, locale);
+  const items = catalogMap(catalogItems);
+  const item = items[quote.id];
+  const label = marketLabelById(items, quote.id, locale);
   const tomanDigits = quoteDigits(quote);
-  const category = MARKET_CATEGORIES.find(
-    (item) => item.id === MARKET_CATALOG_MAP[quote.id]?.category,
-  );
+  const category = categories.find((entry) => entry.id === item?.category);
   return (
     <>
       <div className="mb-4 flex items-center gap-3">
@@ -141,6 +161,11 @@ export function MarketDetailBody({
         halfLabel={dict.returnHalf}
         yearLabel={dict.returnYear}
         returnsState={returnsState}
+      />
+      <MarketDescription
+        key={quote.id}
+        lines={marketDescriptionLines(item, locale)}
+        title={dict.marketDescription}
       />
     </>
   );

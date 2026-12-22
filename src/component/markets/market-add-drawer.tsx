@@ -9,9 +9,7 @@ import { MarketDetailBody } from "@/component/markets/market-detail-drawer";
 import { PlusIcon } from "@/component/plus-icon";
 import { Skeleton } from "@/component/skeleton";
 import {
-  MARKET_CATALOG,
-  MARKET_CATALOG_MAP,
-  MARKET_CATEGORIES,
+  catalogMap,
   marketItemMatches,
   marketLabel,
   normalizeMarketSearch,
@@ -19,7 +17,12 @@ import {
 import { marketReturnsQuery, marketsQuery } from "@/utils/queries";
 import type { Locale } from "@/model/constants";
 import type { Dictionary } from "@/model/i18n";
-import type { MarketCatalogItem, MarketCategoryId, MarketReturns } from "@/model/market";
+import type {
+  MarketCatalogItem,
+  MarketCategory,
+  MarketCategoryId,
+  MarketReturns,
+} from "@/model/market";
 
 export function MarketAddDrawer({
   visible,
@@ -27,6 +30,8 @@ export function MarketAddDrawer({
   dict,
   watchlist,
   openCategory,
+  catalogItems,
+  categories,
   onClose,
   onToggleCategory,
   onAdd,
@@ -36,6 +41,8 @@ export function MarketAddDrawer({
   dict: Dictionary;
   watchlist: string[];
   openCategory: MarketCategoryId | null;
+  catalogItems: MarketCatalogItem[];
+  categories: MarketCategory[];
   onClose: () => void;
   onToggleCategory: (id: MarketCategoryId) => void;
   onAdd: (id: string) => void;
@@ -45,8 +52,9 @@ export function MarketAddDrawer({
   const trackRef = useRef<HTMLDivElement>(null);
   const [trackHeight, setTrackHeight] = useState<number>();
   const searching = normalizeMarketSearch(query).length > 0;
-  const category = MARKET_CATEGORIES.find((item) => item.id === openCategory) ?? null;
-  const previewItem = previewId ? MARKET_CATALOG_MAP[previewId] : null;
+  const itemsById = useMemo(() => catalogMap(catalogItems), [catalogItems]);
+  const category = categories.find((item) => item.id === openCategory) ?? null;
+  const previewItem = previewId ? itemsById[previewId] : null;
   const previewAdded = previewId ? watchlist.includes(previewId) : false;
   const showBack = Boolean(openCategory) || Boolean(previewId);
   const slideCount = searching ? 2 : 3;
@@ -54,25 +62,25 @@ export function MarketAddDrawer({
 
   const categoryItems = useMemo(() => {
     if (!openCategory) return [];
-    return MARKET_CATALOG.filter((item) => item.category === openCategory);
-  }, [openCategory]);
+    return catalogItems.filter((item) => item.category === openCategory);
+  }, [catalogItems, openCategory]);
 
   const visibleCategories = useMemo(() => {
-    if (!searching) return MARKET_CATEGORIES;
-    return MARKET_CATEGORIES.filter((item) =>
+    if (!searching) return categories;
+    return categories.filter((item) =>
       normalizeMarketSearch(locale === "fa" ? item.fa : item.en).includes(
         normalizeMarketSearch(query),
       ),
     );
-  }, [locale, query, searching]);
+  }, [categories, locale, query, searching]);
 
   const searchItems = useMemo(() => {
     if (!searching) return [];
     const source = openCategory
-      ? MARKET_CATALOG.filter((item) => item.category === openCategory)
-      : MARKET_CATALOG;
+      ? catalogItems.filter((item) => item.category === openCategory)
+      : catalogItems;
     return source.filter((item) => marketItemMatches(item, query, locale));
-  }, [locale, openCategory, query, searching]);
+  }, [catalogItems, locale, openCategory, query, searching]);
 
   const previewQuoteQuery = useQuery({
     ...marketsQuery(previewId ? [previewId] : []),
@@ -123,7 +131,7 @@ export function MarketAddDrawer({
 
   const Chevron = locale === "fa" ? ChevronLeft : ChevronRight;
   const title = previewItem
-    ? marketLabel(previewItem.id, locale)
+    ? marketLabel(previewItem, locale)
     : showBack && category
       ? locale === "fa"
         ? category.fa
@@ -242,7 +250,7 @@ export function MarketAddDrawer({
                   className="max-h-[56dvh] space-y-2 overflow-y-auto pb-2 pe-1"
                   style={{ width: `${100 / slideCount}%` }}
                 >
-                  {MARKET_CATEGORIES.map((item) => (
+                  {categories.map((item) => (
                     <MarketCategoryRow
                       key={item.id}
                       category={item.id}
@@ -280,6 +288,8 @@ export function MarketAddDrawer({
                   locale={locale}
                   dict={dict}
                   returnsState={previewReturns}
+                  catalogItems={catalogItems}
+                  categories={categories}
                 />
               ) : previewQuoteQuery.isError ? (
                 <p className="muted px-2 py-6 text-center text-sm">{dict.error}</p>
@@ -367,7 +377,7 @@ function MarketPickRow({
           alt=""
           className="h-9 w-9 shrink-0 rounded-full bg-white object-cover"
         />
-        <span className="truncate font-medium">{marketLabel(item.id, locale)}</span>
+        <span className="truncate font-medium">{marketLabel(item, locale)}</span>
       </span>
       <span className="flex shrink-0 items-center">
         {added ? (

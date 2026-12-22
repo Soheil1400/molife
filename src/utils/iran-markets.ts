@@ -1,6 +1,6 @@
-import type { MarketCatalogItem } from "@/model/market";
+import type { MarketCatalogSeedItem } from "@/model/market";
 
-export const IRAN_STOCK_CATALOG: MarketCatalogItem[] = [
+export const IRAN_STOCK_CATALOG: MarketCatalogSeedItem[] = [
   { id: "ir_iro1msmi0001", category: "iranStocks", fa: "فملی", en: "فملی", unit: "toman", logo: "/brands/iran-stock.svg", keywords: "ملی‌ صنایع‌ مس‌ ایران‌" },
   { id: "ir_iro1pklj0001", category: "iranStocks", fa: "فارس", en: "فارس", unit: "toman", logo: "/brands/iran-stock.svg", keywords: "صنایع پتروشیمی خلیج فارس" },
   { id: "ir_iro1fold0001", category: "iranStocks", fa: "فولاد", en: "فولاد", unit: "toman", logo: "/brands/iran-stock.svg", keywords: "فولاد مبارکه اصفهان" },
@@ -694,7 +694,7 @@ export const IRAN_STOCK_CATALOG: MarketCatalogItem[] = [
   { id: "ir_iro7hirp0001", category: "iranStocks", fa: "بهیر", en: "بهیر", unit: "toman", logo: "/brands/iran-stock.svg", keywords: "س. توسعه تجارت هیرمند" },
 ];
 
-export const IRAN_LEVERAGED_CATALOG: MarketCatalogItem[] = [
+export const IRAN_LEVERAGED_CATALOG: MarketCatalogSeedItem[] = [
   { id: "lv_ahrm", category: "iranLeveraged", fa: "اهرم", en: "Ahram", unit: "toman", logo: "/brands/iran-leveraged.svg", keywords: "صندوق س سهامی کاریزما- اهرمی" },
   { id: "lv_moj", category: "iranLeveraged", fa: "موج", en: "Mowj", unit: "toman", logo: "/brands/iran-leveraged.svg", keywords: "ص.س.اهرمی موج فیروزه-س" },
   { id: "lv_tavan", category: "iranLeveraged", fa: "توان", en: "Tavan", unit: "toman", logo: "/brands/iran-leveraged.svg", keywords: "صندوق س. اهرمی توان مفید-س" },

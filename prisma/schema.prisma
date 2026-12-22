@@ -81,3 +81,27 @@ model Asset {
 
   @@index([userId])
 }
+
+model MarketCategory {
+  id        String       @id
+  fa        String
+  en        String
+  sortOrder Int
+  items     MarketItem[]
+}
+
+model MarketItem {
+  id            String         @id
+  categoryId    String
+  category      MarketCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  fa            String
+  en            String
+  unit          String
+  logo          String
+  keywords      String?
+  descriptionFa String
+  descriptionEn String
+  sortOrder     Int
+
+  @@index([categoryId, sortOrder])
+}

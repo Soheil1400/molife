@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { PageHeader } from "@/component/page-header";
 import { PeriodPicker } from "@/component/period-picker";
@@ -8,10 +8,11 @@ import { ProfileButton } from "@/component/profile-button";
 import { useApp } from "@/component/providers";
 import { CardSkeleton, PageHeaderSkeleton, Skeleton } from "@/component/skeleton";
 import { StatsCharts } from "@/component/stats-charts";
+import { CategoryTxDrawer } from "@/component/stats/category-tx-drawer";
 import { StatsModeToggle } from "@/component/stats/stats-mode-toggle";
 import { StatsSummary } from "@/component/stats/stats-summary";
-import { statsQuery } from "@/utils/queries";
-import { statsYears } from "@/utils/stats";
+import { statsQuery, transactionsQuery } from "@/utils/queries";
+import { categoryTransactions, statsYears } from "@/utils/stats";
 import { useJalaliToday } from "@/utils/use-jalali-today";
 
 export function StatsView() {
@@ -20,6 +21,8 @@ export function StatsView() {
   const [year, setYear] = useState<number | null>(null);
   const [month, setMonth] = useState<number | null>(null);
   const [mode, setMode] = useState<"income" | "expense">("expense");
+  const [openCategory, setOpenCategory] = useState<string | null>(null);
+  const [drawerVisible, setDrawerVisible] = useState(false);
 
   useEffect(() => {
     if (!today) return;
@@ -31,8 +34,27 @@ export function StatsView() {
     ...statsQuery(year ?? 0, month ?? 0),
     enabled: Boolean(year && month != null),
   });
+  const transactionsQueryResult = useQuery({
+    ...transactionsQuery(year ?? 0, month ?? 0),
+    enabled: Boolean(year && month != null),
+  });
   const stats = statsQueryResult.data;
   const years = statsYears(today?.year, stats?.years, year);
+
+  useEffect(() => {
+    setDrawerVisible(false);
+    setOpenCategory(null);
+  }, [year, month, mode]);
+
+  function openCategoryDrawer(category: string) {
+    setOpenCategory(category);
+    requestAnimationFrame(() => setDrawerVisible(true));
+  }
+
+  const closeCategoryDrawer = useCallback(() => {
+    setDrawerVisible(false);
+    window.setTimeout(() => setOpenCategory(null), 280);
+  }, []);
 
   if (!today || !year || month == null || !stats) {
     return (
@@ -59,6 +81,14 @@ export function StatsView() {
   }
 
   const categories = mode === "income" ? stats.incomeCategories ?? {} : stats.categories;
+  const selectedTransactions = openCategory
+    ? categoryTransactions(
+        transactionsQueryResult.data?.transactions ?? [],
+        openCategory,
+        mode,
+      )
+    : [];
+  const selectedTotal = openCategory ? (categories[openCategory] ?? 0) : 0;
 
   return (
     <main className="px-4 pb-6">
@@ -79,7 +109,19 @@ export function StatsView() {
         }}
       />
       <StatsSummary stats={stats} locale={locale} dict={dict} />
-      <StatsCharts categories={categories} />
+      <StatsCharts categories={categories} onSelectCategory={openCategoryDrawer} />
+      {openCategory ? (
+        <CategoryTxDrawer
+          visible={drawerVisible}
+          category={openCategory}
+          total={selectedTotal}
+          transactions={selectedTransactions}
+          loading={transactionsQueryResult.isPending && !transactionsQueryResult.data}
+          locale={locale}
+          dict={dict}
+          onClose={closeCategoryDrawer}
+        />
+      ) : null}
     </main>
   );
 }

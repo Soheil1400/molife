@@ -28,10 +28,13 @@ export function MarketCategoryIcon({
   category,
   size = 36,
 }: {
-  category: MarketCategoryId;
+  category: MarketCategoryId | string;
   size?: number;
 }) {
-  const item = CATEGORY_ICONS[category];
+  const item = CATEGORY_ICONS[category as MarketCategoryId] ?? {
+    icon: ChartLine,
+    color: "#64748b",
+  };
   const Icon = item.icon;
   return (
     <span

@@ -2,7 +2,6 @@ import {
   DEFAULT_BOND_IDS,
   DEFAULT_MARKET_IDS,
   LEGACY_DEFAULT_MARKET_IDS,
-  isMarketId,
 } from "@/utils/market-catalog";
 import type { MarketQuote } from "@/model/market";
 
@@ -18,13 +17,16 @@ export function persistOrder(ids: string[]) {
   localStorage.setItem(MARKET_ORDER_KEY, JSON.stringify(ids));
 }
 
-export function readOrder() {
+export function readOrder(knownIds?: Iterable<string>) {
+  const known = knownIds ? new Set(knownIds) : null;
   try {
     const raw = localStorage.getItem(MARKET_ORDER_KEY);
     if (raw == null) return [...DEFAULT_MARKET_IDS];
     const stored = JSON.parse(raw);
     if (Array.isArray(stored) && stored.every((item) => typeof item === "string")) {
-      const ids = [...new Set(stored.filter(isMarketId))];
+      const ids = [
+        ...new Set(stored.filter((id) => (known ? known.has(id) : true))),
+      ];
       if (sameIds(ids, LEGACY_DEFAULT_MARKET_IDS)) {
         const next = ids.filter(
           (id) => !DEFAULT_BOND_IDS.includes(id as (typeof DEFAULT_BOND_IDS)[number]),

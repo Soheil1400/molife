@@ -15,9 +15,19 @@ import { PageHeader } from "@/component/page-header";
 import { ProfileButton } from "@/component/profile-button";
 import { useApp } from "@/component/providers";
 import { PageHeaderSkeleton, QuoteSkeleton, Skeleton } from "@/component/skeleton";
-import { DEFAULT_MARKET_IDS, marketLabel } from "@/utils/market-catalog";
+import {
+  DEFAULT_MARKET_IDS,
+  catalogMap,
+  marketLabelById,
+} from "@/utils/market-catalog";
 import { orderQuotes, persistOrder, readOrder } from "@/utils/market-watchlist";
-import { fetchMarkets, marketReturnsQuery, marketsQuery, queryKeys } from "@/utils/queries";
+import {
+  fetchMarkets,
+  marketCatalogQuery,
+  marketReturnsQuery,
+  marketsQuery,
+  queryKeys,
+} from "@/utils/queries";
 import type { MarketCategoryId, MarketReturns } from "@/model/market";
 
 export function MarketsView() {
@@ -33,6 +43,10 @@ export function MarketsView() {
   const suppressOpenRef = useRef(false);
   const orderRef = useRef<string[]>([...DEFAULT_MARKET_IDS]);
 
+  const catalogQueryResult = useQuery(marketCatalogQuery());
+  const catalogItems = catalogQueryResult.data?.items ?? [];
+  const categories = catalogQueryResult.data?.categories ?? [];
+  const itemsById = useMemo(() => catalogMap(catalogItems), [catalogItems]);
   const marketsQueryResult = useQuery({
     ...marketsQuery(order ?? []),
     enabled: order != null && order.length > 0,
@@ -48,6 +62,7 @@ export function MarketsView() {
       )
     : "";
   const loading =
+    catalogQueryResult.isPending ||
     order == null ||
     (order.length > 0 && marketsQueryResult.isPending && !marketsQueryResult.data);
   const returnsState: MarketReturns | "loading" | undefined = !detailId
@@ -111,11 +126,26 @@ export function MarketsView() {
   }
 
   useEffect(() => {
-    applyWatchlist(readOrder());
-  }, []);
+    if (!catalogQueryResult.data) return;
+    applyWatchlist(readOrder(catalogQueryResult.data.items.map((item) => item.id)));
+  }, [catalogQueryResult.data]);
 
   const watchlist = order ?? [];
   const ordered = useMemo(() => orderQuotes(order ?? [], quotes), [quotes, order]);
+
+  if (catalogQueryResult.isError) {
+    return (
+      <main className="px-4 pb-6">
+        <PageHeader className="flex items-center justify-between">
+          <h1 className="text-2xl font-bold">{dict.livePrices}</h1>
+          <ProfileButton />
+        </PageHeader>
+        <div className="card p-6 text-center">
+          <p className="muted">{dict.error}</p>
+        </div>
+      </main>
+    );
+  }
 
   if (loading) {
     return (
@@ -190,7 +220,7 @@ export function MarketsView() {
                     <div className="flex items-center justify-between gap-3">
                       <div className="flex items-center gap-3">
                         <Skeleton className="h-11 w-11 rounded-full" />
-                        <p className="font-semibold">{marketLabel(id, locale)}</p>
+                        <p className="font-semibold">{marketLabelById(itemsById, id, locale)}</p>
                       </div>
                       <Skeleton className="h-5 w-20" />
                     </div>
@@ -203,7 +233,7 @@ export function MarketsView() {
                   quote={quote}
                   index={index}
                   locale={locale}
-                  label={marketLabel(quote.id, locale)}
+                  label={marketLabelById(itemsById, quote.id, locale)}
                   staleLabel={dict.stale}
                   lowLabel={dict.lowPrice}
                   highLabel={dict.highPrice}
@@ -227,6 +257,8 @@ export function MarketsView() {
           locale={locale}
           dict={dict}
           returnsState={returnsState}
+          catalogItems={catalogItems}
+          categories={categories}
           onClose={closeDetail}
         />
       ) : null}
@@ -242,6 +274,8 @@ export function MarketsView() {
           onToggleCategory={(id) =>
             setOpenCategory((current) => (current === id ? null : id))
           }
+          catalogItems={catalogItems}
+          categories={categories}
           onAdd={addItem}
         />
       ) : null}

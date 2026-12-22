@@ -20,3 +20,11 @@ export function spentRatio(income: number, expense: number) {
   if (income > 0) return Math.min(expense / income, 1);
   return expense > 0 ? 1 : 0;
 }
+
+export function categoryTransactions<T extends { category: string; type: string }>(
+  transactions: T[],
+  category: string,
+  type: "income" | "expense",
+) {
+  return transactions.filter((tx) => tx.category === category && tx.type === type);
+}

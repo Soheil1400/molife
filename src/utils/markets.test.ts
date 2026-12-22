@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { MARKET_CATALOG, MARKET_CATEGORIES } from "@/server/market-seed-catalog";
 import {
   DEFAULT_MARKET_IDS,
   LEGACY_DEFAULT_MARKET_IDS,
-  MARKET_CATALOG,
-  MARKET_CATEGORIES,
+  catalogMap,
   isMarketId,
   marketItemMatches,
   marketLabel,
@@ -15,7 +15,17 @@ import {
   readOrder,
   sameIds,
 } from "@/utils/market-watchlist";
-import type { MarketQuote } from "@/model/market";
+import type { MarketCatalogItem, MarketQuote } from "@/model/market";
+
+function asCatalogItem(
+  item: (typeof MARKET_CATALOG)[number],
+): MarketCatalogItem {
+  return {
+    ...item,
+    descriptionFa: "توضیح",
+    descriptionEn: "Description",
+  };
+}
 
 describe("markets", () => {
   beforeEach(() => {
@@ -23,11 +33,12 @@ describe("markets", () => {
   });
 
   it("recognizes catalog ids and labels", () => {
-    expect(isMarketId("btc")).toBe(true);
-    expect(isMarketId("unknown")).toBe(false);
-    expect(marketLabel("btc", "fa")).toBe("بیت‌کوین");
-    expect(marketLabel("btc", "en")).toBe("Bitcoin");
-    expect(marketLabel("lv_ahrm", "fa")).toBe("صندوق اهرم");
+    const items = catalogMap(MARKET_CATALOG.map(asCatalogItem));
+    expect(isMarketId("btc", items)).toBe(true);
+    expect(isMarketId("unknown", items)).toBe(false);
+    expect(marketLabel(items.btc, "fa")).toBe("بیت‌کوین");
+    expect(marketLabel(items.btc, "en")).toBe("Bitcoin");
+    expect(marketLabel(items.lv_ahrm, "fa")).toBe("صندوق اهرم");
   });
 
   it("keeps crypto and stocks at 50 items and adds Iran categories last", () => {
@@ -45,17 +56,19 @@ describe("markets", () => {
   it("filters catalog items while typing", () => {
     const foolad = MARKET_CATALOG.find((item) => item.id === "ir_iro1fold0001");
     expect(foolad).toBeTruthy();
-    expect(marketItemMatches(foolad!, "فولاد", "fa")).toBe(true);
-    expect(marketItemMatches(foolad!, "مبارکه", "fa")).toBe(true);
-    expect(marketItemMatches(foolad!, "اپل", "fa")).toBe(false);
+    const item = asCatalogItem(foolad!);
+    expect(marketItemMatches(item, "فولاد", "fa")).toBe(true);
+    expect(marketItemMatches(item, "مبارکه", "fa")).toBe(true);
+    expect(marketItemMatches(item, "اپل", "fa")).toBe(false);
   });
 
   it("reads default, stored, and legacy watchlists", () => {
-    expect(readOrder()).toEqual([...DEFAULT_MARKET_IDS]);
+    const known = MARKET_CATALOG.map((item) => item.id);
+    expect(readOrder(known)).toEqual([...DEFAULT_MARKET_IDS]);
     localStorage.setItem(MARKET_ORDER_KEY, JSON.stringify(["btc", "eth", "nope"]));
-    expect(readOrder()).toEqual(["btc", "eth"]);
+    expect(readOrder(known)).toEqual(["btc", "eth"]);
     localStorage.setItem(MARKET_ORDER_KEY, JSON.stringify([...LEGACY_DEFAULT_MARKET_IDS]));
-    expect(readOrder()).toEqual(
+    expect(readOrder(known)).toEqual(
       LEGACY_DEFAULT_MARKET_IDS.filter((id) => !["bond30", "bond10", "bond2"].includes(id)),
     );
   });

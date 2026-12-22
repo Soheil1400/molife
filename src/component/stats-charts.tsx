@@ -11,12 +11,19 @@ ChartJS.register(ArcElement, Tooltip);
 
 export function StatsCharts({
   categories,
+  onSelectCategory,
 }: {
   categories: Record<string, number>;
+  onSelectCategory?: (category: string) => void;
 }) {
   const { dict, locale } = useApp();
   const categoryEntries = Object.entries(categories).sort((a, b) => b[1] - a[1]);
   const total = categoryEntries.reduce((sum, [, value]) => sum + value, 0);
+  const clickable = Boolean(onSelectCategory);
+
+  function selectCategory(category: string) {
+    onSelectCategory?.(category);
+  }
 
   return (
     <div className="space-y-4">
@@ -43,6 +50,18 @@ export function StatsCharts({
                   responsive: true,
                   maintainAspectRatio: false,
                   cutout: "68%",
+                  onClick: (_event, elements) => {
+                    const index = elements[0]?.index;
+                    const key = index != null ? categoryEntries[index]?.[0] : undefined;
+                    if (key) selectCategory(key);
+                  },
+                  onHover: (event, elements) => {
+                    const target = event.native?.target;
+                    if (target instanceof HTMLElement) {
+                      target.style.cursor =
+                        clickable && elements.length > 0 ? "pointer" : "default";
+                    }
+                  },
                   plugins: {
                     legend: { display: false },
                     tooltip: {
@@ -54,21 +73,37 @@ export function StatsCharts({
                 }}
               />
             </div>
-            <div className="w-full space-y-2">
-              {categoryEntries.map(([key, value]) => (
-                <div key={key} className="flex items-center justify-between gap-2 text-sm">
-                  <span className="flex min-w-0 items-center gap-2">
-                    <span
-                      className="h-2.5 w-2.5 shrink-0 rounded-full"
-                      style={{ backgroundColor: categoryColor(key) }}
-                    />
-                    <span className="truncate">
-                      {dict[key as keyof typeof dict] ?? key}
+            <div className="w-full space-y-1">
+              {categoryEntries.map(([key, value]) => {
+                const content = (
+                  <>
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span
+                        className="h-2.5 w-2.5 shrink-0 rounded-full"
+                        style={{ backgroundColor: categoryColor(key) }}
+                      />
+                      <span className="truncate">
+                        {dict[key as keyof typeof dict] ?? key}
+                      </span>
                     </span>
-                  </span>
-                  <span className="shrink-0 font-semibold">{formatGrouped(value, locale)}</span>
-                </div>
-              ))}
+                    <span className="shrink-0 font-semibold">{formatGrouped(value, locale)}</span>
+                  </>
+                );
+                return clickable ? (
+                  <button
+                    key={key}
+                    type="button"
+                    className="flex w-full items-center justify-between gap-2 rounded-lg px-1 py-1.5 text-start text-sm hover:bg-bg"
+                    onClick={() => selectCategory(key)}
+                  >
+                    {content}
+                  </button>
+                ) : (
+                  <div key={key} className="flex items-center justify-between gap-2 text-sm">
+                    {content}
+                  </div>
+                );
+              })}
             </div>
           </div>
         )}
@@ -79,11 +114,11 @@ export function StatsCharts({
         {categoryEntries.length === 0 ? (
           <p className="muted text-sm">{dict.emptyTx}</p>
         ) : (
-          <div className="space-y-3">
+          <div className="space-y-1">
             {categoryEntries.map(([key, value]) => {
               const percent = total > 0 ? Math.round((value / total) * 100) : 0;
-              return (
-                <div key={key} className="flex items-center justify-between gap-3">
+              const content = (
+                <>
                   <div className="flex items-center gap-3">
                     <TxIcon category={key} size={44} colored />
                     <div>
@@ -95,6 +130,20 @@ export function StatsCharts({
                     </div>
                   </div>
                   <p className="font-semibold">{formatToman(value, locale)}</p>
+                </>
+              );
+              return clickable ? (
+                <button
+                  key={key}
+                  type="button"
+                  className="flex w-full items-center justify-between gap-3 rounded-xl px-1 py-1.5 text-start hover:bg-bg"
+                  onClick={() => selectCategory(key)}
+                >
+                  {content}
+                </button>
+              ) : (
+                <div key={key} className="flex items-center justify-between gap-3">
+                  {content}
                 </div>
               );
             })}
