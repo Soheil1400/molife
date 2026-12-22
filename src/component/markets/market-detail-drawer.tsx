@@ -1,0 +1,147 @@
+"use client";
+
+import { AnimatedNumber } from "@/component/animated-number";
+import { ReturnsGrid } from "@/component/markets/returns-grid";
+import { formatMarketPrice, formatPercent } from "@/utils/format";
+import { MARKET_CATALOG_MAP, MARKET_CATEGORIES, marketLabel } from "@/utils/market-catalog";
+import { quoteDigits } from "@/utils/market-watchlist";
+import type { Locale } from "@/model/constants";
+import type { Dictionary } from "@/model/i18n";
+import type { MarketQuote, MarketReturns } from "@/model/market";
+
+export function MarketDetailDrawer({
+  visible,
+  quote,
+  locale,
+  dict,
+  returnsState,
+  onClose,
+}: {
+  visible: boolean;
+  quote: MarketQuote | undefined;
+  locale: Locale;
+  dict: Dictionary;
+  returnsState: MarketReturns | "loading" | undefined;
+  onClose: () => void;
+}) {
+  return (
+    <div className="fixed inset-0 z-40 flex items-end justify-center">
+      <button
+        type="button"
+        className={`absolute inset-0 bg-black/35 transition-opacity duration-300 ${
+          visible ? "opacity-100" : "opacity-0"
+        }`}
+        aria-label={dict.cancel}
+        onClick={onClose}
+      />
+      <div
+        className={`relative max-h-[82dvh] w-full max-w-[430px] overflow-y-auto rounded-t-[22px] border border-line bg-card px-4 pb-8 pt-3 shadow-[var(--shadow-nav)] transition-transform duration-300 ease-out ${
+          visible ? "translate-y-0" : "translate-y-full"
+        }`}
+      >
+        <div className="mx-auto mb-4 h-1.5 w-12 rounded-full bg-line" />
+        {quote ? (
+          <MarketDetailBody
+            quote={quote}
+            locale={locale}
+            dict={dict}
+            returnsState={returnsState}
+          />
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+function MarketDetailBody({
+  quote,
+  locale,
+  dict,
+  returnsState,
+}: {
+  quote: MarketQuote;
+  locale: Locale;
+  dict: Dictionary;
+  returnsState: MarketReturns | "loading" | undefined;
+}) {
+  const label = marketLabel(quote.id, locale);
+  const tomanDigits = quoteDigits(quote);
+  const category = MARKET_CATEGORIES.find(
+    (item) => item.id === MARKET_CATALOG_MAP[quote.id]?.category,
+  );
+  return (
+    <>
+      <div className="mb-4 flex items-center gap-3">
+        <img
+          src={quote.logo}
+          alt=""
+          className="h-12 w-12 rounded-full bg-white object-cover"
+        />
+        <div>
+          <p className="text-lg font-bold">{label}</p>
+          {category ? (
+            <p className="muted text-sm">
+              {locale === "fa" ? category.fa : category.en}
+            </p>
+          ) : null}
+          {quote.stale ? (
+            <p className="text-xs text-danger">{dict.stale}</p>
+          ) : null}
+        </div>
+      </div>
+      <div className="mb-4 rounded-xl bg-bg px-4 py-3">
+        <p className="text-2xl font-bold">
+          <AnimatedNumber
+            value={quote.price}
+            format={(value) =>
+              formatMarketPrice(value, quote.unit, locale, tomanDigits)
+            }
+          />
+        </p>
+        <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
+          <p className="rounded-lg bg-card px-3 py-2">
+            <span className="muted">{dict.change24h}: </span>
+            {quote.changePercent != null ? (
+              <span
+                className={
+                  quote.changePercent >= 0 ? "text-income" : "text-danger"
+                }
+              >
+                {formatPercent(quote.changePercent, locale)}
+              </span>
+            ) : (
+              "—"
+            )}
+          </p>
+          <p className="rounded-lg bg-card px-3 py-2 text-end">
+            <span className="muted">{dict.lastUpdate}: </span>
+            {new Date(quote.updatedAt).toLocaleTimeString(
+              locale === "fa" ? "fa-IR" : "en-US",
+            )}
+          </p>
+          <p className="rounded-lg bg-card px-3 py-2">
+            <span className="muted">{dict.lowPrice}: </span>
+            {quote.low != null
+              ? formatMarketPrice(quote.low, quote.unit, locale, tomanDigits)
+              : "—"}
+          </p>
+          <p className="rounded-lg bg-card px-3 py-2 text-end">
+            <span className="muted">{dict.highPrice}: </span>
+            {quote.high != null
+              ? formatMarketPrice(quote.high, quote.unit, locale, tomanDigits)
+              : "—"}
+          </p>
+        </div>
+      </div>
+      <p className="mb-2 text-sm font-semibold">{dict.marketReturns}</p>
+      <ReturnsGrid
+        locale={locale}
+        monthLabel={dict.returnMonth}
+        quarterLabel={dict.returnQuarter}
+        halfLabel={dict.returnHalf}
+        yearLabel={dict.returnYear}
+        returnsState={returnsState}
+      />
+    </>
+  );
+}

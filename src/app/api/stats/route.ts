@@ -1,6 +1,6 @@
-import { prisma } from "@/lib/prisma";
-import { requireUser } from "@/lib/require-user";
-import { getJalaliParts } from "@/lib/jalali";
+import { prisma } from "@/server/prisma";
+import { requireUser } from "@/server/require-user";
+import { getJalaliParts } from "@/utils/jalali";
 
 export async function GET(request: Request) {
   const user = await requireUser();

@@ -1,0 +1,40 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+import { TxPayMethodStep } from "@/component/transaction/tx-pay-method-step";
+import { TxTypeStep } from "@/component/transaction/tx-type-step";
+import { Snackbar } from "@/component/snackbar";
+import { t } from "@/utils/i18n";
+
+const dict = t("fa");
+
+describe("transaction steps", () => {
+  it("lets the user pick expense or income", async () => {
+    const user = userEvent.setup();
+    const onExpense = vi.fn();
+    const onIncome = vi.fn();
+    render(<TxTypeStep dict={dict} onExpense={onExpense} onIncome={onIncome} />);
+    await user.click(screen.getByRole("button", { name: dict.expense }));
+    await user.click(screen.getByRole("button", { name: dict.income }));
+    expect(onExpense).toHaveBeenCalledOnce();
+    expect(onIncome).toHaveBeenCalledOnce();
+  });
+
+  it("lets the user pick cash or installment", async () => {
+    const user = userEvent.setup();
+    const onCash = vi.fn();
+    const onInstallment = vi.fn();
+    render(
+      <TxPayMethodStep dict={dict} onCash={onCash} onInstallment={onInstallment} />,
+    );
+    await user.click(screen.getByRole("button", { name: dict.cashPay }));
+    await user.click(screen.getByRole("button", { name: dict.installmentPay }));
+    expect(onCash).toHaveBeenCalledOnce();
+    expect(onInstallment).toHaveBeenCalledOnce();
+  });
+
+  it("announces snackbar messages", () => {
+    render(<Snackbar snack={{ text: dict.txAdded, tone: "ok" }} />);
+    expect(screen.getByRole("status")).toHaveTextContent(dict.txAdded);
+  });
+});

@@ -128,10 +128,8 @@ a:active {
 
 .quote-card {
   transition:
-    transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1),
     box-shadow 0.18s ease,
     opacity 0.18s ease;
-  will-change: transform;
 }
 
 .quote-card.is-dragging {
@@ -245,6 +243,55 @@ button:active .plus-icon {
 @media (prefers-reduced-motion: reduce) {
   .plus-icon {
     transition: none;
+  }
+}
+
+.page-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  margin-inline: -1rem;
+  padding: 1.5rem 1rem 1rem;
+  background: var(--bg);
+}
+
+.refresh-icon {
+  display: block;
+  transform-origin: center;
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.trash-icon {
+  display: block;
+  transform-origin: center;
+}
+
+.trash-icon.is-shaking {
+  animation: trash-shake 0.42s ease-in-out;
+}
+
+@keyframes trash-shake {
+  0% {
+    transform: rotate(0deg);
+  }
+  30% {
+    transform: rotate(45deg);
+  }
+  65% {
+    transform: rotate(-45deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .refresh-icon {
+    transition: none;
+  }
+
+  .trash-icon.is-shaking {
+    animation: none;
   }
 }
 

@@ -1,0 +1,399 @@
+"use client";
+
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Pencil } from "lucide-react";
+import { AnimatedNumber } from "@/component/animated-number";
+import { AssetAddDrawer } from "@/component/assets/asset-add-drawer";
+import { AssetDeleteDrawer } from "@/component/assets/asset-delete-drawer";
+import { AssetEditDrawer } from "@/component/assets/asset-edit-drawer";
+import { AssetGroupCard } from "@/component/assets/asset-group-card";
+import { PlusIcon } from "@/component/plus-icon";
+import { PageHeader } from "@/component/page-header";
+import { ProfileButton } from "@/component/profile-button";
+import { useApp } from "@/component/providers";
+import { CardSkeleton, PageHeaderSkeleton, Skeleton } from "@/component/skeleton";
+import { Snackbar } from "@/component/snackbar";
+import { assetBuyCurrency } from "@/utils/asset-math";
+import { groupAssets, sumLiveValue } from "@/utils/assets";
+import { api } from "@/utils/client";
+import { ASSET_CATEGORIES } from "@/utils/constants";
+import {
+  formatInputAmount,
+  formatInputDecimal,
+  formatToman,
+  parseAmount,
+  parseDecimal,
+} from "@/utils/format";
+import { assetsQuery, queryKeys } from "@/utils/queries";
+import type { AssetCategoryId, AssetType } from "@/model/constants";
+import type { AssetRecord } from "@/model/query";
+import type { Snack } from "@/model/ui";
+
+export function AssetsView() {
+  const { dict, locale } = useApp();
+  const queryClient = useQueryClient();
+  const assetsQueryResult = useQuery(assetsQuery());
+  const assets = assetsQueryResult.data?.assets;
+  const [adding, setAdding] = useState(false);
+  const [addVisible, setAddVisible] = useState(false);
+  const [addStep, setAddStep] = useState(0);
+  const [category, setCategory] = useState<AssetCategoryId | null>(null);
+  const [editingLot, setEditingLot] = useState<AssetRecord | null>(null);
+  const [editVisible, setEditVisible] = useState(false);
+  const [type, setType] = useState<AssetType>("cash");
+  const [quantity, setQuantity] = useState("");
+  const [buyPrice, setBuyPrice] = useState("");
+  const [error, setError] = useState("");
+  const [expandedType, setExpandedType] = useState<AssetType | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState<AssetType | null>(null);
+  const [pendingDeleteLot, setPendingDeleteLot] = useState<AssetRecord | null>(null);
+  const [drawerVisible, setDrawerVisible] = useState(false);
+  const [snack, setSnack] = useState<Snack | null>(null);
+  const snackTimer = useRef<number | null>(null);
+
+  const groups = useMemo(() => groupAssets(assets ?? []), [assets]);
+  const buyCurrency = assetBuyCurrency(type);
+  const categoryTypes =
+    ASSET_CATEGORIES.find((item) => item.id === category)?.types ?? [];
+  const rtl = locale === "fa";
+  const loading = assetsQueryResult.isPending;
+
+  useEffect(() => {
+    return () => {
+      if (snackTimer.current) window.clearTimeout(snackTimer.current);
+    };
+  }, []);
+
+  function showSnack(text: string, tone: Snack["tone"] = "ok") {
+    if (snackTimer.current) window.clearTimeout(snackTimer.current);
+    setSnack({ text, tone });
+    snackTimer.current = window.setTimeout(() => {
+      setSnack(null);
+      snackTimer.current = null;
+    }, 3200);
+  }
+
+  const saveAsset = useMutation({
+    mutationFn: async (payload: {
+      name: string;
+      type: AssetType;
+      quantity: number;
+      buyPrice: number | null;
+      manualValue: null;
+      id?: string;
+    }) => {
+      if (payload.id) {
+        await api(`/api/assets/${payload.id}`, {
+          method: "PATCH",
+          body: JSON.stringify(payload),
+        });
+        return "updated" as const;
+      }
+      await api("/api/assets", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
+      return "created" as const;
+    },
+    onSuccess: async (result) => {
+      await queryClient.invalidateQueries({ queryKey: queryKeys.assets });
+      if (result === "updated") {
+        closeEditDrawer();
+        showSnack(dict.assetUpdated);
+      } else {
+        closeAddDrawer();
+        showSnack(dict.assetAdded);
+      }
+    },
+    onError: () => {
+      setError(dict.error);
+      showSnack(dict.error, "err");
+    },
+  });
+
+  const deleteAsset = useMutation({
+    mutationFn: async () => {
+      if (pendingDeleteLot) {
+        await api(`/api/assets/${pendingDeleteLot.id}`, { method: "DELETE" });
+        return "lot" as const;
+      }
+      if (pendingDelete) {
+        await api(`/api/assets?type=${encodeURIComponent(pendingDelete)}`, {
+          method: "DELETE",
+        });
+        return "asset" as const;
+      }
+      throw new Error("missing_delete_target");
+    },
+    onSuccess: async (result) => {
+      if (result === "lot") {
+        closeDeleteDrawer();
+        showSnack(dict.lotDeleted);
+      } else {
+        if (expandedType === pendingDelete) setExpandedType(null);
+        closeDeleteDrawer();
+        showSnack(dict.assetDeleted);
+      }
+      await queryClient.invalidateQueries({ queryKey: queryKeys.assets });
+    },
+    onError: () => {
+      showSnack(dict.error, "err");
+    },
+  });
+
+  function resetAddForm() {
+    setAddStep(0);
+    setCategory(null);
+    setQuantity("");
+    setBuyPrice("");
+    setType("cash");
+    setError("");
+  }
+
+  function openAddDrawer() {
+    setEditing(false);
+    setExpandedType(null);
+    resetAddForm();
+    setAdding(true);
+    requestAnimationFrame(() => setAddVisible(true));
+  }
+
+  function closeAddDrawer() {
+    setAddVisible(false);
+    window.setTimeout(() => {
+      setAdding(false);
+      resetAddForm();
+    }, 280);
+  }
+
+  function goAddBack() {
+    if (addStep === 0) {
+      closeAddDrawer();
+      return;
+    }
+    setError("");
+    setAddStep((step) => step - 1);
+  }
+
+  function startEdit(lot: AssetRecord) {
+    setEditingLot(lot);
+    setType(lot.type);
+    setQuantity(
+      lot.type === "cash"
+        ? formatInputAmount(String(Math.round(lot.quantity)), locale)
+        : formatInputDecimal(String(lot.quantity), locale),
+    );
+    setBuyPrice(
+      lot.buyPrice == null
+        ? ""
+        : lot.buyCurrency === "usd"
+          ? formatInputDecimal(String(lot.buyPrice), locale)
+          : formatInputAmount(String(Math.round(lot.buyPrice)), locale),
+    );
+    setError("");
+    setEditing(false);
+    requestAnimationFrame(() => setEditVisible(true));
+  }
+
+  function closeEditDrawer() {
+    setEditVisible(false);
+    window.setTimeout(() => {
+      setEditingLot(null);
+      setQuantity("");
+      setBuyPrice("");
+      setType("cash");
+      setError("");
+    }, 280);
+  }
+
+  function openDeleteDrawer(assetType: AssetType) {
+    setPendingDeleteLot(null);
+    setPendingDelete(assetType);
+    requestAnimationFrame(() => setDrawerVisible(true));
+  }
+
+  function openDeleteLotDrawer(lot: AssetRecord) {
+    setPendingDelete(null);
+    setPendingDeleteLot(lot);
+    requestAnimationFrame(() => setDrawerVisible(true));
+  }
+
+  function closeDeleteDrawer() {
+    setDrawerVisible(false);
+    window.setTimeout(() => {
+      setPendingDelete(null);
+      setPendingDeleteLot(null);
+    }, 280);
+  }
+
+  async function onSubmit(event: FormEvent) {
+    event.preventDefault();
+    const parsedQuantity = type === "cash" ? parseAmount(quantity) : parseDecimal(quantity);
+    const parsedBuy =
+      type === "cash" || !buyPrice
+        ? null
+        : buyCurrency === "usd"
+          ? parseDecimal(buyPrice)
+          : parseAmount(buyPrice) || parseDecimal(buyPrice);
+    if (parsedQuantity <= 0 || (parsedBuy != null && parsedBuy <= 0)) {
+      setError(dict.required);
+      showSnack(dict.required, "warn");
+      return;
+    }
+    saveAsset.mutate({
+      id: editingLot?.id,
+      name: dict[type],
+      type,
+      quantity: parsedQuantity,
+      buyPrice: parsedBuy,
+      manualValue: null,
+    });
+  }
+
+  const total = sumLiveValue(assets ?? []);
+  const addTitle =
+    addStep === 0 ? dict.pickAssetCategory : addStep === 1 ? dict.pickAssetType : dict.assetDetails;
+
+  if (loading) {
+    return (
+      <main className="px-4 pb-6">
+        <PageHeaderSkeleton />
+        <section className="card mb-4 space-y-3 p-5">
+          <Skeleton className="h-3 w-24" />
+          <Skeleton className="h-8 w-44" />
+        </section>
+        <CardSkeleton rows={3} />
+      </main>
+    );
+  }
+
+  return (
+    <main className="px-4 pb-6">
+      <PageHeader className="flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <h1 className="text-2xl font-bold">{dict.assets}</h1>
+        </div>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            className={`card flex h-11 w-11 items-center justify-center ${
+              editing ? "bg-accent text-accent-ink" : ""
+            }`}
+            aria-label={editing ? dict.doneEdit : dict.editAssets}
+            onClick={() => {
+              setEditing((value) => !value);
+              setExpandedType(null);
+            }}
+          >
+            <Pencil size={18} />
+          </button>
+          <button
+            type="button"
+            className="card flex h-11 w-11 items-center justify-center"
+            onClick={openAddDrawer}
+            aria-label={dict.addAsset}
+          >
+            <PlusIcon size={18} />
+          </button>
+          <ProfileButton />
+        </div>
+      </PageHeader>
+
+      <section className="card mb-4 p-5">
+        <p className="muted text-sm">{dict.totalAssets}</p>
+        <p className="mt-2 text-3xl font-bold">
+          <AnimatedNumber value={total} format={(value) => formatToman(value, locale)} />
+        </p>
+        <p className="muted mt-2 text-xs">{dict.netWorthHint}</p>
+      </section>
+
+      {(error && !adding && !editingLot) || assetsQueryResult.isError ? (
+        <p className="mb-3 text-sm text-danger">{error || dict.error}</p>
+      ) : null}
+      {groups.length === 0 ? <p className="muted">{dict.emptyAssets}</p> : null}
+      <div className="space-y-3">
+        {groups.map((group) => (
+          <AssetGroupCard
+            key={group.type}
+            group={group}
+            locale={locale}
+            dict={dict}
+            editing={editing}
+            expanded={expandedType === group.type}
+            onToggle={() =>
+              setExpandedType((current) => (current === group.type ? null : group.type))
+            }
+            onDeleteGroup={() => openDeleteDrawer(group.type)}
+            onEditLot={startEdit}
+            onDeleteLot={openDeleteLotDrawer}
+          />
+        ))}
+      </div>
+
+      {adding ? (
+        <AssetAddDrawer
+          visible={addVisible}
+          adding={adding}
+          addStep={addStep}
+          addTitle={addTitle}
+          category={category}
+          categoryTypes={categoryTypes}
+          type={type}
+          quantity={quantity}
+          buyPrice={buyPrice}
+          error={error}
+          locale={locale}
+          dict={dict}
+          rtl={rtl}
+          onClose={closeAddDrawer}
+          onBack={goAddBack}
+          onPickCategory={(id) => {
+            setCategory(id);
+            setError("");
+            setAddStep(1);
+          }}
+          onPickType={(item) => {
+            setType(item);
+            setQuantity("");
+            setBuyPrice("");
+            setError("");
+            setAddStep(2);
+          }}
+          onQuantity={setQuantity}
+          onBuyPrice={setBuyPrice}
+          onSubmit={onSubmit}
+        />
+      ) : null}
+
+      {editingLot ? (
+        <AssetEditDrawer
+          visible={editVisible}
+          type={type}
+          quantity={quantity}
+          buyPrice={buyPrice}
+          error={error}
+          locale={locale}
+          dict={dict}
+          onClose={closeEditDrawer}
+          onQuantity={setQuantity}
+          onBuyPrice={setBuyPrice}
+          onSubmit={onSubmit}
+        />
+      ) : null}
+
+      {pendingDelete || pendingDeleteLot ? (
+        <AssetDeleteDrawer
+          visible={drawerVisible}
+          lotDelete={Boolean(pendingDeleteLot)}
+          dict={dict}
+          onClose={closeDeleteDrawer}
+          onConfirm={() => deleteAsset.mutate()}
+        />
+      ) : null}
+
+      {snack ? <Snackbar snack={snack} /> : null}
+    </main>
+  );
+}

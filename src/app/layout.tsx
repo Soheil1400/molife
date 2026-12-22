@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
-import { Providers } from "@/components/providers";
-import { RegisterSW } from "@/components/register-sw";
+import { Providers } from "@/component/providers";
+import { RegisterSW } from "@/component/register-sw";
 import "./globals.css";
 
 const vazirmatn = localFont({

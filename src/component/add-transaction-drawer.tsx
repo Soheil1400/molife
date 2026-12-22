@@ -1,0 +1,444 @@
+"use client";
+
+import { FormEvent, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { BackButton } from "@/component/back-button";
+import { useApp } from "@/component/providers";
+import { Snackbar } from "@/component/snackbar";
+import { TxCategoryStep } from "@/component/transaction/tx-category-step";
+import { TxDetailsStep } from "@/component/transaction/tx-details-step";
+import { TxPayMethodStep } from "@/component/transaction/tx-pay-method-step";
+import { TxPlanStep } from "@/component/transaction/tx-plan-step";
+import { TxProviderStep } from "@/component/transaction/tx-provider-step";
+import { TxTypeStep } from "@/component/transaction/tx-type-step";
+import { api } from "@/utils/client";
+import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from "@/utils/constants";
+import { formatInputDecimal, parseAmount, parseDecimal } from "@/utils/format";
+import { buildInstallmentSchedule } from "@/utils/installments";
+import { invalidateTransactionQueries } from "@/utils/queries";
+import { transactionSteps } from "@/utils/transaction-steps";
+import { useJalaliToday } from "@/utils/use-jalali-today";
+import type { InstallmentPlanType, InstallmentProvider } from "@/model/constants";
+import type { PayMethod, Snack, TxStepKey } from "@/model/ui";
+
+export function AddTransactionDrawer({
+  open,
+  onClose,
+}: {
+  open: boolean;
+  onClose: () => void;
+}) {
+  const { dict, locale } = useApp();
+  const today = useJalaliToday();
+  const queryClient = useQueryClient();
+  const [mounted, setMounted] = useState(false);
+  const [visible, setVisible] = useState(false);
+  const [step, setStep] = useState(0);
+  const [height, setHeight] = useState<number>();
+  const [type, setType] = useState<"expense" | "income" | null>(null);
+  const [payMethod, setPayMethod] = useState<PayMethod | null>(null);
+  const [provider, setProvider] = useState<InstallmentProvider | null>(null);
+  const [planType, setPlanType] = useState<InstallmentPlanType | null>(null);
+  const [name, setName] = useState("");
+  const [amount, setAmount] = useState("");
+  const [quantity, setQuantity] = useState(locale === "fa" ? "۱" : "1");
+  const [category, setCategory] = useState<string>(EXPENSE_CATEGORIES[0]);
+  const [year, setYear] = useState<number | null>(null);
+  const [month, setMonth] = useState<number | null>(null);
+  const [day, setDay] = useState<number | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [snack, setSnack] = useState<Snack | null>(null);
+  const stepRefs = useRef<Array<HTMLDivElement | HTMLFormElement | null>>([]);
+  const [calendarOpen, setCalendarOpen] = useState(false);
+  const snackTimer = useRef<number | null>(null);
+  const rtl = locale === "fa";
+  const categories = type === "income" ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
+  const isInstallment = type === "expense" && payMethod === "installment";
+
+  const steps = useMemo<TxStepKey[]>(
+    () => transactionSteps(type, payMethod, provider),
+    [type, payMethod, provider],
+  );
+
+  const currentStep = steps[step] ?? "type";
+
+  function showSnack(text: string, tone: Snack["tone"] = "ok") {
+    if (snackTimer.current) window.clearTimeout(snackTimer.current);
+    setSnack({ text, tone });
+    snackTimer.current = window.setTimeout(() => {
+      setSnack(null);
+      snackTimer.current = null;
+    }, 3200);
+  }
+
+  function resetForm() {
+    setStep(0);
+    setType(null);
+    setPayMethod(null);
+    setProvider(null);
+    setPlanType(null);
+    setName("");
+    setAmount("");
+    setQuantity(locale === "fa" ? "۱" : "1");
+    setCategory(EXPENSE_CATEGORIES[0]);
+    setYear(today?.year ?? null);
+    setMonth(today?.month ?? null);
+    setDay(today?.day ?? null);
+    setHeight(undefined);
+    setSaving(false);
+    setCalendarOpen(false);
+  }
+
+  useEffect(() => {
+    if (!today) return;
+    setYear((current) => current ?? today.year);
+    setMonth((current) => current ?? today.month);
+    setDay((current) => current ?? today.day);
+  }, [today]);
+
+  useEffect(() => {
+    setQuantity((current) => formatInputDecimal(current, locale) || (locale === "fa" ? "۱" : "1"));
+  }, [locale]);
+
+  useEffect(() => {
+    if (open) {
+      resetForm();
+      setMounted(true);
+      requestAnimationFrame(() => setVisible(true));
+      return;
+    }
+    setVisible(false);
+    const timer = window.setTimeout(() => {
+      setMounted(false);
+      resetForm();
+    }, 280);
+    return () => window.clearTimeout(timer);
+    // Open/close should not reset the form when today or locale updates.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
+  useEffect(() => {
+    return () => {
+      if (snackTimer.current) window.clearTimeout(snackTimer.current);
+    };
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!mounted) return;
+    const node = stepRefs.current[step];
+    if (!node) return;
+    const update = () => {
+      const max = Math.round(window.innerHeight * 0.68);
+      setHeight(Math.min(node.scrollHeight, max));
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [
+    mounted,
+    step,
+    type,
+    payMethod,
+    provider,
+    planType,
+    name,
+    amount,
+    quantity,
+    category,
+    year,
+    month,
+    day,
+    locale,
+    calendarOpen,
+  ]);
+
+  function closeDrawer() {
+    onClose();
+  }
+
+  function goBack() {
+    if (step === 0) {
+      closeDrawer();
+      return;
+    }
+    setCalendarOpen(false);
+    setStep((current) => current - 1);
+  }
+
+  function goTo(next: TxStepKey) {
+    const index = steps.indexOf(next);
+    if (index >= 0) setStep(index);
+  }
+
+  const parsedAmount = parseAmount(amount);
+  const schedule =
+    isInstallment && provider && planType && year && month && day && parsedAmount > 0
+      ? buildInstallmentSchedule(provider, planType, { year, month, day }, parsedAmount)
+      : [];
+
+  async function onSubmit(event: FormEvent) {
+    event.preventDefault();
+    if (!type || !name.trim() || parsedAmount <= 0 || !year || !month || !day) {
+      showSnack(isInstallment && (!year || !month || !day) ? dict.dateRequired : dict.required, "warn");
+      return;
+    }
+    if (isInstallment && (!provider || !planType)) {
+      showSnack(dict.required, "warn");
+      return;
+    }
+    setSaving(true);
+    try {
+      if (isInstallment && provider && planType) {
+        await api("/api/installments", {
+          method: "POST",
+          body: JSON.stringify({
+            name,
+            amount: parsedAmount,
+            category,
+            provider,
+            planType,
+            year,
+            month,
+            day,
+          }),
+        });
+      } else {
+        await api("/api/transactions", {
+          method: "POST",
+          body: JSON.stringify({
+            type,
+            name,
+            amount: parsedAmount,
+            quantity: parseDecimal(quantity) || 1,
+            category,
+            year,
+            month,
+            day,
+          }),
+        });
+      }
+      await invalidateTransactionQueries(queryClient);
+      closeDrawer();
+      showSnack(dict.txAdded);
+    } catch {
+      showSnack(dict.error, "err");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const subtitle =
+    currentStep === "type"
+      ? dict.pickTxType
+      : currentStep === "payMethod"
+        ? dict.pickPayMethod
+        : currentStep === "provider"
+          ? dict.pickProvider
+          : currentStep === "plan"
+            ? dict.pickPlanType
+            : currentStep === "category"
+              ? dict.pickTxCategory
+              : dict.txDetails;
+
+  return (
+    <>
+      {mounted ? (
+        <div className="fixed inset-0 z-40 flex items-end justify-center">
+          <button
+            type="button"
+            className={`absolute inset-0 bg-black/35 transition-opacity duration-300 ${
+              visible ? "opacity-100" : "opacity-0"
+            }`}
+            aria-label={dict.cancel}
+            onClick={closeDrawer}
+          />
+          <div
+            className={`relative w-full max-w-[430px] overflow-hidden rounded-t-[22px] border border-line bg-card px-4 pb-8 pt-3 shadow-[var(--shadow-nav)] transition-transform duration-300 ease-out ${
+              visible ? "translate-y-0" : "translate-y-full"
+            }`}
+          >
+            <div className="mx-auto mb-4 h-1.5 w-12 rounded-full bg-line" />
+            <div className="mb-4 flex items-center gap-3">
+              {step > 0 ? <BackButton onClick={goBack} /> : null}
+              <div>
+                <p className="text-lg font-bold">{dict.addTransaction}</p>
+                <p className="muted text-sm">{subtitle}</p>
+              </div>
+            </div>
+            <div
+              className="overflow-hidden transition-[height] duration-300 ease-out"
+              style={{ height, maxHeight: "68dvh" }}
+            >
+              <div
+                className="flex h-full transition-transform duration-300 ease-out"
+                style={{
+                  alignItems: "flex-start",
+                  transform: `translateX(${rtl ? step * 100 : -step * 100}%)`,
+                }}
+              >
+                {steps.map((stepKey, index) => (
+                  <div key={stepKey} className="h-full w-full shrink-0 overflow-y-auto">
+                    {stepKey === "type" ? (
+                      <div
+                        ref={(node) => {
+                          stepRefs.current[index] = node;
+                        }}
+                      >
+                        <TxTypeStep
+                          dict={dict}
+                          onExpense={() => {
+                            setType("expense");
+                            setPayMethod(null);
+                            setProvider(null);
+                            setPlanType(null);
+                            setCategory(EXPENSE_CATEGORIES[0]);
+                            setStep(1);
+                          }}
+                          onIncome={() => {
+                            setType("income");
+                            setPayMethod(null);
+                            setProvider(null);
+                            setPlanType(null);
+                            setCategory(INCOME_CATEGORIES[0]);
+                            setStep(1);
+                          }}
+                        />
+                      </div>
+                    ) : null}
+
+                    {stepKey === "payMethod" ? (
+                      <div
+                        ref={(node) => {
+                          stepRefs.current[index] = node;
+                        }}
+                      >
+                        <TxPayMethodStep
+                          dict={dict}
+                          onCash={() => {
+                            setPayMethod("cash");
+                            setProvider(null);
+                            setPlanType(null);
+                            setStep(2);
+                          }}
+                          onInstallment={() => {
+                            setPayMethod("installment");
+                            setProvider(null);
+                            setPlanType(null);
+                            setStep(2);
+                          }}
+                        />
+                      </div>
+                    ) : null}
+
+                    {stepKey === "provider" ? (
+                      <div
+                        ref={(node) => {
+                          stepRefs.current[index] = node;
+                        }}
+                      >
+                        <TxProviderStep
+                          dict={dict}
+                          onPick={(item) => {
+                            setProvider(item);
+                            if (item === "torob") {
+                              setPlanType("four");
+                              setStep(3);
+                              return;
+                            }
+                            setPlanType(null);
+                            setStep(3);
+                          }}
+                        />
+                      </div>
+                    ) : null}
+
+                    {stepKey === "plan" && provider ? (
+                      <div
+                        ref={(node) => {
+                          stepRefs.current[index] = node;
+                        }}
+                      >
+                        <TxPlanStep
+                          provider={provider}
+                          planType={planType}
+                          dict={dict}
+                          onPick={(item) => {
+                            setPlanType(item);
+                            setStep(4);
+                          }}
+                        />
+                      </div>
+                    ) : null}
+
+                    {stepKey === "details" ? (
+                      <div
+                        ref={(node) => {
+                          stepRefs.current[index] = node;
+                        }}
+                      >
+                        <TxDetailsStep
+                          dict={dict}
+                          locale={locale}
+                          name={name}
+                          amount={amount}
+                          quantity={quantity}
+                          category={category}
+                          isInstallment={isInstallment}
+                          today={today}
+                          year={year}
+                          month={month}
+                          day={day}
+                          calendarOpen={calendarOpen}
+                          schedule={schedule}
+                          saving={saving}
+                          step={step}
+                          provider={provider}
+                          planType={planType}
+                          onName={setName}
+                          onAmount={setAmount}
+                          onQuantity={setQuantity}
+                          onOpenCategory={() => {
+                            setCalendarOpen(false);
+                            goTo("category");
+                          }}
+                          onCalendarOpen={setCalendarOpen}
+                          onDate={(next) => {
+                            setYear(next.year);
+                            setMonth(next.month);
+                            setDay(next.day);
+                          }}
+                          onSubmit={onSubmit}
+                        />
+                      </div>
+                    ) : null}
+
+                    {stepKey === "category" ? (
+                      <div
+                        ref={(node) => {
+                          stepRefs.current[index] = node;
+                        }}
+                      >
+                        <TxCategoryStep
+                          categories={categories}
+                          category={category}
+                          dict={dict}
+                          onPick={(item) => {
+                            setCategory(item);
+                            goTo("details");
+                          }}
+                        />
+                      </div>
+                    ) : null}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {snack ? <Snackbar snack={snack} /> : null}
+    </>
+  );
+}

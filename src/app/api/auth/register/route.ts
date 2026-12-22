@@ -1,6 +1,6 @@
 import { hash } from "bcryptjs";
-import { prisma } from "@/lib/prisma";
-import { setSessionCookie } from "@/lib/session";
+import { prisma } from "@/server/prisma";
+import { setSessionCookie } from "@/server/session";
 
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null);

@@ -1,0 +1,318 @@
+import { isMarketId } from "@/utils/market-catalog";
+import type { MarketReturns } from "@/model/market";
+
+export type { MarketReturns };
+
+type Point = { t: number; p: number };
+
+const DAY = 86_400;
+const WINDOW_GAP = 14 * DAY;
+const CACHE_TTL_MS = 6 * 60 * 60 * 1000;
+
+const WINDOWS = {
+  month: 30,
+  quarter: 90,
+  half: 180,
+  year: 365,
+} as const;
+
+const CRYPTO_GECKO: Record<string, string> = {
+  btc: "bitcoin",
+  eth: "ethereum",
+  crypto_usdt: "tether",
+  usdc: "usd-coin",
+  bnb: "binancecoin",
+  xrp: "ripple",
+  sol: "solana",
+  trx: "tron",
+  hype: "hyperliquid",
+  zec: "zcash",
+  leo: "leo-token",
+  doge: "dogecoin",
+  usds: "usds",
+  xmr: "monero",
+  link: "chainlink",
+  ada: "cardano",
+  usde: "ethena-usde",
+  dai: "dai",
+  xlm: "stellar",
+  bch: "bitcoin-cash",
+};
+
+const CRYPTO_YAHOO: Record<string, string> = {
+  btc: "BTC-USD",
+  eth: "ETH-USD",
+  crypto_usdt: "USDT-USD",
+  usdc: "USDC-USD",
+  bnb: "BNB-USD",
+  xrp: "XRP-USD",
+  sol: "SOL-USD",
+  trx: "TRX-USD",
+  hype: "HYPE32196-USD",
+  zec: "ZEC-USD",
+  leo: "LEO-USD",
+  doge: "DOGE-USD",
+  usds: "USDS33039-USD",
+  xmr: "XMR-USD",
+  link: "LINK-USD",
+  ada: "ADA-USD",
+  usde: "USDE29470-USD",
+  dai: "DAI-USD",
+  xlm: "XLM-USD",
+  bch: "BCH-USD",
+};
+
+const YAHOO_SYMBOLS: Record<string, string> = {
+  gold: "GC=F",
+  silver: "SI=F",
+  copper: "HG=F",
+  brent: "BZ=F",
+  wti: "CL=F",
+  bond30: "^TYX",
+  bond10: "^TNX",
+  bond2: "2YY=F",
+  sp500: "^GSPC",
+  aapl: "AAPL",
+  googl: "GOOGL",
+  nvda: "NVDA",
+  msft: "MSFT",
+  amzn: "AMZN",
+  ant: "ANT",
+  spcx: "SPCX",
+  avgo: "AVGO",
+  meta: "META",
+  tsla: "TSLA",
+  brkb: "BRK-B",
+  lly: "LLY",
+  wmt: "WMT",
+  mu: "MU",
+  amd: "AMD",
+  jpm: "JPM",
+  v: "V",
+  xom: "XOM",
+  jnj: "JNJ",
+  ma: "MA",
+};
+
+const TGJU_SYMBOLS: Record<string, string> = {
+  usdt: "crypto-tether-irr",
+  quarter: "ROB",
+  half: "NIM",
+  emami: "SEKEE",
+  bahar: "SEKEB",
+  mesghal: "MESGHAL",
+  gold18: "GERAM18",
+  gold24: "GERAM24",
+};
+
+const GOLD_FUND_INS: Record<string, string> = {
+  gf_ayar: "34144395039913458",
+  gf_tala: "46700660505281786",
+  gf_kahroba: "25559236668122210",
+  gf_mesghal: "32469128621155736",
+  gf_ganj: "58514988269776425",
+  gf_gohar: "12390706505809150",
+  gf_zarvan: "28255729477187163",
+  gf_javaher: "38544104313215500",
+  gf_tabesh: "9089296888187061",
+  gf_raztoranj: "20244389840999638",
+  gf_zar: "33254899395816171",
+  gf_atash: "56987424987755487",
+  gf_derakhshan: "61805666737517582",
+  gf_riton: "14035144070182412",
+  gf_altun: "28374437855144739",
+  gf_nab: "30582275818828857",
+  gf_zarfam: "33144542989832366",
+  gf_jamtala: "35389487611786089",
+  gf_zomorod: "64795751499397128",
+  gf_emerald: "30895446582685604",
+  gf_nafis: "4626686276232042",
+  gf_golda: "48968268685622891",
+  gf_lian: "6362118829011821",
+  gf_zargar: "16817885126368964",
+  gf_ghirat: "6237807001018762",
+  gf_goldis: "68376789401977331",
+  gf_miras: "53633583359422860",
+  gf_rozgold: "17244733069907210",
+  gf_neginfars: "53514992320442853",
+  gf_hira: "60406254194457384",
+  gf_dorna: "17248898258246807",
+  gf_hamyan: "50072269736641214",
+  gf_mehrgold: "48961821709187018",
+  gf_dafineh: "13117618204212939",
+  gf_gholakgold: "20611778787745873",
+  gf_taj: "59477797914603737",
+  gf_zariran: "7171962866271439",
+  gf_medal: "14481142092773857",
+};
+
+const NO_HISTORY = new Set(["daric", "melligold", "digikala", "zarpin", "tabdeal"]);
+
+const cache = new Map<string, { at: number; value: MarketReturns }>();
+
+function emptyReturns(id: string): MarketReturns {
+  return { id, month: null, quarter: null, half: null, year: null };
+}
+
+function roundPercent(value: number) {
+  return Math.round(value * 100) / 100;
+}
+
+function returnsFromPoints(id: string, points: Point[]): MarketReturns {
+  const series = points
+    .filter((point) => Number.isFinite(point.t) && Number.isFinite(point.p) && point.p > 0)
+    .sort((left, right) => left.t - right.t);
+  if (series.length < 2) return emptyReturns(id);
+  const latest = series[series.length - 1];
+  const result = emptyReturns(id);
+  for (const [key, days] of Object.entries(WINDOWS) as Array<[keyof typeof WINDOWS, number]>) {
+    const target = latest.t - days * DAY;
+    let past: Point | null = null;
+    for (const point of series) {
+      if (point.t <= target) past = point;
+      else break;
+    }
+    if (!past && series[0].t - target <= WINDOW_GAP) past = series[0];
+    if (!past) continue;
+    if (past.t <= target && target - past.t > WINDOW_GAP) continue;
+    result[key] = roundPercent(((latest.p - past.p) / past.p) * 100);
+  }
+  return result;
+}
+
+async function fetchJson(url: string, headers?: Record<string, string>) {
+  const response = await fetch(url, {
+    cache: "no-store",
+    signal: AbortSignal.timeout(15000),
+    headers: {
+      Accept: "application/json",
+      "User-Agent":
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+      ...headers,
+    },
+  });
+  if (!response.ok) throw new Error(`Request failed: ${response.status}`);
+  return response.json();
+}
+
+async function loadGeckoPoints(id: string) {
+  const geckoId = CRYPTO_GECKO[id];
+  const data = await fetchJson(
+    `https://api.coingecko.com/api/v3/coins/${geckoId}/market_chart?vs_currency=usd&days=365&interval=daily`,
+  );
+  return ((data?.prices ?? []) as Array<[unknown, unknown]>).map(([time, price]) => ({
+    t: Number(time) / 1000,
+    p: Number(price),
+  }));
+}
+
+async function loadYahooPoints(symbol: string) {
+  const data = await fetchJson(
+    `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=1y&interval=1d`,
+  );
+  const result = data?.chart?.result?.[0];
+  const times = (result?.timestamp ?? []) as unknown[];
+  const closes = (result?.indicators?.quote?.[0]?.close ?? []) as unknown[];
+  return times.map((time, index) => ({
+    t: Number(time),
+    p: Number(closes[index]),
+  }));
+}
+
+async function loadTgjuPoints(id: string) {
+  const now = Math.floor(Date.now() / 1000);
+  const from = now - 400 * DAY;
+  const data = await fetchJson(
+    `https://platform.tgju.org/fa/tvdata/history?symbol=${encodeURIComponent(TGJU_SYMBOLS[id])}&resolution=1D&from=${from}&to=${now}`,
+  );
+  const times = (data?.t ?? []) as unknown[];
+  const closes = (data?.c ?? []) as unknown[];
+  return times.map((time, index) => ({
+    t: Number(time),
+    p: Number(closes[index]),
+  }));
+}
+
+async function loadGoldFundPoints(id: string) {
+  const data = await fetchJson(
+    `https://cdn.tsetmc.com/api/ClosingPrice/GetClosingPriceDailyList/${GOLD_FUND_INS[id]}/500`,
+  );
+  const rows = Array.isArray(data?.closingPriceDaily) ? data.closingPriceDaily : [];
+  return rows.map((row: { dEven?: unknown; pClosing?: unknown; pDrCotVal?: unknown }) => {
+    const day = Number(row.dEven);
+    const year = Math.floor(day / 10000);
+    const month = Math.floor(day / 100) % 100;
+    const date = day % 100;
+    const close = Number(row.pClosing);
+    const last = Number(row.pDrCotVal);
+    return {
+      t: Date.UTC(year, month - 1, date) / 1000,
+      p: Number.isFinite(close) && close > 0 ? close : last,
+    };
+  });
+}
+
+async function loadWallgoldPoints() {
+  const data = await fetchJson(
+    "https://api.wallgold.ir/api/v1/chart?chartType=yearly&symbol=GLD_18C_750TMN",
+  );
+  const rows = Array.isArray(data?.result?.chart?.data) ? data.result.chart.data : [];
+  return rows.map((row: { date?: unknown; close?: unknown }) => ({
+    t: Date.parse(String(row.date ?? "")) / 1000,
+    p: Number(row.close),
+  }));
+}
+
+async function loadTalaseaPoints() {
+  const data = await fetchJson("https://api.talasea.ir/api/market/getGoldPriceHistory?period=year", {
+    Origin: "https://talasea.ir",
+    Referer: "https://talasea.ir/",
+  });
+  const rows = Array.isArray(data) ? data : [];
+  return rows.map((row: { createdAt?: unknown; price?: unknown }) => ({
+    t: Date.parse(String(row.createdAt ?? "")) / 1000,
+    p: Number(row.price),
+  }));
+}
+
+async function loadMilliPoints() {
+  const data = await fetchJson("https://milli.gold/api/v1/public/milli-price/widget");
+  const rows = Array.isArray(data?.data?.prices?.MONTHLY) ? data.data.prices.MONTHLY : [];
+  return rows.map((row: { timestamp?: unknown; value?: unknown }) => ({
+    t: Number(row.timestamp) / 1000,
+    p: Number(row.value),
+  }));
+}
+
+async function loadPoints(id: string): Promise<Point[]> {
+  if (NO_HISTORY.has(id)) return [];
+  if (CRYPTO_GECKO[id]) {
+    try {
+      return await loadGeckoPoints(id);
+    } catch {
+      const symbol = CRYPTO_YAHOO[id];
+      if (!symbol) throw new Error(`No crypto history for ${id}`);
+      return loadYahooPoints(symbol);
+    }
+  }
+  if (YAHOO_SYMBOLS[id]) return loadYahooPoints(YAHOO_SYMBOLS[id]);
+  if (TGJU_SYMBOLS[id]) return loadTgjuPoints(id);
+  if (GOLD_FUND_INS[id]) return loadGoldFundPoints(id);
+  if (id === "wallgold") return loadWallgoldPoints();
+  if (id === "talasea") return loadTalaseaPoints();
+  if (id === "milli") return loadMilliPoints();
+  return [];
+}
+
+export async function getMarketReturns(id: string): Promise<MarketReturns> {
+  if (!isMarketId(id)) return emptyReturns(id);
+  const cached = cache.get(id);
+  if (cached && Date.now() - cached.at < CACHE_TTL_MS) return cached.value;
+  try {
+    const value = returnsFromPoints(id, await loadPoints(id));
+    cache.set(id, { at: Date.now(), value });
+    return value;
+  } catch {
+    return emptyReturns(id);
+  }
+}

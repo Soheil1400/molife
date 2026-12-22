@@ -1,0 +1,248 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { move } from "@dnd-kit/helpers";
+import { DragDropProvider } from "@dnd-kit/react";
+import { isSortable } from "@dnd-kit/react/sortable";
+import { Pencil } from "lucide-react";
+import { RefreshButton } from "@/component/action-icons";
+import { MarketAddDrawer } from "@/component/markets/market-add-drawer";
+import { MarketDetailDrawer } from "@/component/markets/market-detail-drawer";
+import { QuoteRow } from "@/component/markets/quote-row";
+import { PlusIcon } from "@/component/plus-icon";
+import { PageHeader } from "@/component/page-header";
+import { ProfileButton } from "@/component/profile-button";
+import { useApp } from "@/component/providers";
+import { PageHeaderSkeleton, QuoteSkeleton, Skeleton } from "@/component/skeleton";
+import { DEFAULT_MARKET_IDS, marketLabel } from "@/utils/market-catalog";
+import { orderQuotes, persistOrder, readOrder } from "@/utils/market-watchlist";
+import { fetchMarkets, marketReturnsQuery, marketsQuery, queryKeys } from "@/utils/queries";
+import type { MarketCategoryId, MarketReturns } from "@/model/market";
+
+export function MarketsView() {
+  const { dict, locale } = useApp();
+  const queryClient = useQueryClient();
+  const [order, setOrder] = useState<string[] | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [drawerVisible, setDrawerVisible] = useState(false);
+  const [openCategory, setOpenCategory] = useState<MarketCategoryId | null>(null);
+  const [detailId, setDetailId] = useState<string | null>(null);
+  const [detailVisible, setDetailVisible] = useState(false);
+  const suppressOpenRef = useRef(false);
+  const orderRef = useRef<string[]>([...DEFAULT_MARKET_IDS]);
+
+  const marketsQueryResult = useQuery({
+    ...marketsQuery(order ?? []),
+    enabled: order != null && order.length > 0,
+  });
+  const returnsQueryResult = useQuery({
+    ...marketReturnsQuery(detailId ?? ""),
+    enabled: Boolean(detailId),
+  });
+  const quotes = marketsQueryResult.data?.quotes;
+  const updatedLabel = marketsQueryResult.data?.updatedAt
+    ? new Date(marketsQueryResult.data.updatedAt).toLocaleTimeString(
+        locale === "fa" ? "fa-IR" : "en-US",
+      )
+    : "";
+  const loading = order == null || (order.length > 0 && marketsQueryResult.isPending);
+  const returnsState: MarketReturns | "loading" | undefined = !detailId
+    ? undefined
+    : returnsQueryResult.isPending
+      ? "loading"
+      : (returnsQueryResult.data ?? {
+          id: detailId,
+          month: null,
+          quarter: null,
+          half: null,
+          year: null,
+        });
+
+  function applyWatchlist(next: string[]) {
+    orderRef.current = next;
+    setOrder(next);
+    persistOrder(next);
+  }
+
+  async function refreshFresh() {
+    const ids = orderRef.current;
+    if (ids.length === 0) return;
+    const data = await fetchMarkets(ids, true);
+    queryClient.setQueryData(queryKeys.markets(ids), data);
+  }
+
+  function openAddDrawer() {
+    setOpenCategory(null);
+    setAdding(true);
+    requestAnimationFrame(() => setDrawerVisible(true));
+  }
+
+  function closeAddDrawer() {
+    setDrawerVisible(false);
+    window.setTimeout(() => {
+      setAdding(false);
+      setOpenCategory(null);
+    }, 280);
+  }
+
+  function addItem(id: string) {
+    if (orderRef.current.includes(id)) return;
+    const next = [...orderRef.current, id];
+    applyWatchlist(next);
+  }
+
+  function removeItem(id: string) {
+    const next = orderRef.current.filter((item) => item !== id);
+    applyWatchlist(next);
+  }
+
+  function openDetail(id: string) {
+    setDetailId(id);
+    requestAnimationFrame(() => setDetailVisible(true));
+  }
+
+  function closeDetail() {
+    setDetailVisible(false);
+    window.setTimeout(() => setDetailId(null), 280);
+  }
+
+  useEffect(() => {
+    applyWatchlist(readOrder());
+  }, []);
+
+  const watchlist = order ?? [];
+  const ordered = useMemo(() => orderQuotes(order ?? [], quotes), [quotes, order]);
+
+  if (loading) {
+    return (
+      <main className="px-4 pb-6">
+        <PageHeaderSkeleton />
+        <Skeleton className="mb-4 h-3 w-36" />
+        <QuoteSkeleton count={7} />
+      </main>
+    );
+  }
+
+  return (
+    <main className="px-4 pb-6">
+      <PageHeader className="flex items-center justify-between">
+        <h1 className="text-2xl font-bold">{dict.livePrices}</h1>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            className={`card flex h-11 w-11 items-center justify-center ${
+              editing ? "bg-accent text-accent-ink" : ""
+            }`}
+            aria-label={editing ? dict.doneEdit : dict.editMarkets}
+            onClick={() => setEditing((value) => !value)}
+          >
+            <Pencil size={18} />
+          </button>
+          <button
+            type="button"
+            className="card flex h-11 w-11 items-center justify-center"
+            aria-label={dict.addMarket}
+            onClick={openAddDrawer}
+          >
+            <PlusIcon size={18} />
+          </button>
+          <RefreshButton
+            aria-label={dict.lastUpdate}
+            onClick={() => refreshFresh().catch(() => undefined)}
+          />
+          <ProfileButton />
+        </div>
+      </PageHeader>
+      {updatedLabel ? (
+        <p className="muted mb-4 text-xs">
+          {dict.lastUpdate}: {updatedLabel}
+        </p>
+      ) : null}
+      {ordered.length === 0 ? (
+        <div className="card p-6 text-center">
+          <p className="muted">{dict.emptyWatchlist}</p>
+        </div>
+      ) : (
+        <DragDropProvider
+          onDragStart={() => {
+            suppressOpenRef.current = true;
+          }}
+          onDragEnd={(event) => {
+            window.setTimeout(() => {
+              suppressOpenRef.current = false;
+            }, 0);
+            if (event.canceled) return;
+            const { source } = event.operation;
+            if (!isSortable(source) || source.initialIndex === source.index) return;
+            applyWatchlist(move(orderRef.current, event));
+          }}
+        >
+          <div className="space-y-3">
+            {watchlist.map((id, index) => {
+              const quote = ordered[index];
+              if (!quote) {
+                return (
+                  <div key={id} className="card quote-card p-4">
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-3">
+                        <Skeleton className="h-11 w-11 rounded-full" />
+                        <p className="font-semibold">{marketLabel(id, locale)}</p>
+                      </div>
+                      <Skeleton className="h-5 w-20" />
+                    </div>
+                  </div>
+                );
+              }
+              return (
+                <QuoteRow
+                  key={quote.id}
+                  quote={quote}
+                  index={index}
+                  locale={locale}
+                  label={marketLabel(quote.id, locale)}
+                  staleLabel={dict.stale}
+                  lowLabel={dict.lowPrice}
+                  highLabel={dict.highPrice}
+                  reorderLabel={dict.reorder}
+                  removeLabel={dict.removeMarket}
+                  editing={editing}
+                  suppressOpenRef={suppressOpenRef}
+                  onOpen={() => openDetail(quote.id)}
+                  onRemove={() => removeItem(quote.id)}
+                />
+              );
+            })}
+          </div>
+        </DragDropProvider>
+      )}
+
+      {detailId ? (
+        <MarketDetailDrawer
+          visible={detailVisible}
+          quote={(quotes ?? []).find((item) => item.id === detailId)}
+          locale={locale}
+          dict={dict}
+          returnsState={returnsState}
+          onClose={closeDetail}
+        />
+      ) : null}
+
+      {adding ? (
+        <MarketAddDrawer
+          visible={drawerVisible}
+          locale={locale}
+          dict={dict}
+          watchlist={watchlist}
+          openCategory={openCategory}
+          onClose={closeAddDrawer}
+          onToggleCategory={(id) =>
+            setOpenCategory((current) => (current === id ? null : id))
+          }
+          onAdd={addItem}
+        />
+      ) : null}
+    </main>
+  );
+}

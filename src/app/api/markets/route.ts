@@ -1,6 +1,6 @@
-import { requireUser } from "@/lib/require-user";
-import { getMarketQuotes } from "@/lib/markets";
-import { DEFAULT_MARKET_IDS, isMarketId } from "@/lib/market-catalog";
+import { requireUser } from "@/server/require-user";
+import { getMarketQuotes } from "@/server/markets";
+import { DEFAULT_MARKET_IDS, isMarketId } from "@/utils/market-catalog";
 
 export async function GET(request: Request) {
   const user = await requireUser();

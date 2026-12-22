@@ -1,0 +1,59 @@
+import type { AssetType } from "@/model/constants";
+import type { MarketQuote } from "@/model/market";
+
+export type HomeTx = {
+  id: string;
+  type: "income" | "expense";
+  name: string;
+  amount: number;
+  category: string;
+  jalaliYear: number;
+  jalaliMonth: number;
+  jalaliDay: number;
+  provider: string | null;
+  installmentIndex: number | null;
+  installmentCount: number | null;
+};
+
+export type AssetRecord = {
+  id: string;
+  name: string;
+  type: AssetType;
+  quantity: number;
+  buyPrice: number | null;
+  manualValue: number | null;
+  liveValue: number;
+  costValue: number | null;
+  pnl: number | null;
+  buyCurrency: "toman" | "usd" | null;
+};
+
+export type StatsResponse = {
+  year: number;
+  month: number;
+  income: number;
+  expense: number;
+  monthly: { month: number; income: number; expense: number }[];
+  categories: Record<string, number>;
+  incomeCategories: Record<string, number>;
+  years: number[];
+  currentYear: number;
+};
+
+export type InstallmentTx = {
+  id: string;
+  name: string;
+  amount: number;
+  jalaliYear: number;
+  jalaliMonth: number;
+  jalaliDay: number;
+  provider: string | null;
+  planType: string | null;
+  installmentIndex: number | null;
+  installmentCount: number | null;
+};
+
+export type MarketsResponse = {
+  quotes: MarketQuote[];
+  updatedAt: string;
+};

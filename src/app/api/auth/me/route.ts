@@ -1,4 +1,4 @@
-import { requireUser } from "@/lib/require-user";
+import { requireUser } from "@/server/require-user";
 
 export async function GET() {
   const user = await requireUser();

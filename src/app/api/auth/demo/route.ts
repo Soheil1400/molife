@@ -1,5 +1,5 @@
-import { prisma } from "@/lib/prisma";
-import { setSessionCookie } from "@/lib/session";
+import { prisma } from "@/server/prisma";
+import { setSessionCookie } from "@/server/session";
 
 const DEMO_EMAIL = "test@example.com";
 
