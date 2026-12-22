@@ -230,6 +230,24 @@ html[dir="rtl"] select {
   box-shadow: var(--shadow-btn);
 }
 
+.plus-icon {
+  display: block;
+  transform-origin: center;
+  transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+button:hover .plus-icon,
+button:focus-visible .plus-icon,
+button:active .plus-icon {
+  transform: rotate(90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plus-icon {
+    transition: none;
+  }
+}
+
 .muted {
   color: var(--muted);
 }

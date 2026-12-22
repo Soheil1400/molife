@@ -1,9 +1,10 @@
 "use client";
 
 import { FormEvent, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { ChevronDown, Pencil, Plus, Trash2 } from "lucide-react";
+import { ChevronDown, Pencil, Trash2 } from "lucide-react";
 import { AnimatedNumber } from "@/components/animated-number";
 import { AssetIcon } from "@/components/asset-icon";
+import { PlusIcon } from "@/components/plus-icon";
 import { BackButton } from "@/components/back-button";
 import { ProfileButton } from "@/components/profile-button";
 import { useApp } from "@/components/providers";
@@ -422,7 +423,7 @@ export default function AssetsPage() {
             onClick={openAddDrawer}
             aria-label={dict.addAsset}
           >
-            <Plus size={18} />
+            <PlusIcon size={18} />
           </button>
           <ProfileButton />
         </div>

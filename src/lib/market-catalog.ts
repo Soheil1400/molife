@@ -1,6 +1,12 @@
 export type MarketUnit = "toman" | "usd" | "percent" | "point";
 
-export type MarketCategoryId = "crypto" | "stocks" | "commodities" | "goldFunds" | "domestic";
+export type MarketCategoryId =
+  | "crypto"
+  | "stocks"
+  | "commodities"
+  | "goldFunds"
+  | "onlineGold"
+  | "domestic";
 
 export type MarketCatalogItem = {
   id: string;
@@ -60,6 +66,7 @@ export const MARKET_CATEGORIES: Array<{
   { id: "stocks", fa: "سهام آمریکا", en: "US stocks" },
   { id: "commodities", fa: "کالا", en: "Commodities" },
   { id: "goldFunds", fa: "صندوق طلا", en: "Gold funds" },
+  { id: "onlineGold", fa: "طلای آنلاین", en: "Online gold" },
   { id: "domestic", fa: "داخلی", en: "Domestic" },
 ];
 
@@ -72,7 +79,7 @@ export const MARKET_CATALOG: MarketCatalogItem[] = [
   { id: "xrp", category: "crypto", fa: "ریپل", en: "XRP", unit: "usd", logo: "/brands/xrp.svg" },
   { id: "sol", category: "crypto", fa: "سولانا", en: "Solana", unit: "usd", logo: "/brands/sol.svg" },
   { id: "trx", category: "crypto", fa: "ترون", en: "TRON", unit: "usd", logo: "/brands/trx.svg" },
-  { id: "hype", category: "crypto", fa: "هایپرلیکوئید", en: "Hyperliquid", unit: "usd", logo: "/brands/hype.jpg" },
+  { id: "hype", category: "crypto", fa: "هایپرلیکوئید", en: "Hyperliquid", unit: "usd", logo: "/brands/hype.svg" },
   { id: "zec", category: "crypto", fa: "زی‌کش", en: "Zcash", unit: "usd", logo: "/brands/zec.svg" },
   { id: "leo", category: "crypto", fa: "لئو", en: "UNUS SED LEO", unit: "usd", logo: "/brands/leo.svg" },
   { id: "doge", category: "crypto", fa: "دوج‌کوین", en: "Dogecoin", unit: "usd", logo: "/brands/doge.svg" },
@@ -80,7 +87,7 @@ export const MARKET_CATALOG: MarketCatalogItem[] = [
   { id: "xmr", category: "crypto", fa: "مونرو", en: "Monero", unit: "usd", logo: "/brands/xmr.svg" },
   { id: "link", category: "crypto", fa: "چین‌لینک", en: "Chainlink", unit: "usd", logo: "/brands/link.svg" },
   { id: "ada", category: "crypto", fa: "کاردانو", en: "Cardano", unit: "usd", logo: "/brands/ada.svg" },
-  { id: "usde", category: "crypto", fa: "اتنا یو‌اس‌دی", en: "Ethena USDe", unit: "usd", logo: "/brands/usde.png" },
+  { id: "usde", category: "crypto", fa: "اتنا یو‌اس‌دی", en: "Ethena USDe", unit: "usd", logo: "/brands/usde.svg" },
   { id: "dai", category: "crypto", fa: "دای", en: "Dai", unit: "usd", logo: "/brands/dai.svg" },
   { id: "xlm", category: "crypto", fa: "استلار", en: "Stellar", unit: "usd", logo: "/brands/xlm.svg" },
   { id: "bch", category: "crypto", fa: "بیت‌کوین کش", en: "Bitcoin Cash", unit: "usd", logo: "/brands/bch.svg" },
@@ -155,8 +162,16 @@ export const MARKET_CATALOG: MarketCatalogItem[] = [
   { id: "gf_zariran", category: "goldFunds", fa: "زریران", en: "Zariran", unit: "toman", logo: "/brands/gold.svg" },
   { id: "gf_medal", category: "goldFunds", fa: "مدال", en: "Medal", unit: "toman", logo: "/brands/gold.svg" },
 
+  { id: "wallgold", category: "onlineGold", fa: "وال‌گلد", en: "WallGold", unit: "toman", logo: "/brands/wallgold.svg" },
+  { id: "daric", category: "onlineGold", fa: "داریک", en: "Daric", unit: "toman", logo: "/brands/daric.svg" },
+  { id: "melligold", category: "onlineGold", fa: "ملی‌گلد", en: "MelliGold", unit: "toman", logo: "/brands/melligold.png" },
+  { id: "milli", category: "onlineGold", fa: "میلی", en: "Milli", unit: "toman", logo: "/brands/milli.svg" },
+  { id: "digikala", category: "onlineGold", fa: "دیجی‌کالا", en: "Digikala", unit: "toman", logo: "/brands/digikala.png" },
+  { id: "zarpin", category: "onlineGold", fa: "زرپین", en: "Zarpin", unit: "toman", logo: "/brands/zarpin.svg" },
+  { id: "talasea", category: "onlineGold", fa: "طلاسی", en: "Talasea", unit: "toman", logo: "/brands/talasea.png" },
+  { id: "tabdeal", category: "onlineGold", fa: "تبدیل", en: "Tabdeal", unit: "toman", logo: "/brands/tabdeal.png" },
+
   { id: "usdt", category: "domestic", fa: "تتر", en: "Tether", unit: "toman", logo: "/brands/tether.svg" },
-  { id: "wallgold", category: "domestic", fa: "طلای وال‌گلد", en: "WallGold gold", unit: "toman", logo: "/brands/wallgold.svg" },
   { id: "quarter", category: "domestic", fa: "ربع سکه", en: "Quarter coin", unit: "toman", logo: "/brands/quarter.jpg" },
   { id: "half", category: "domestic", fa: "نیم سکه", en: "Half coin", unit: "toman", logo: "/brands/half.jpg" },
   { id: "emami", category: "domestic", fa: "سکه امامی", en: "Emami coin", unit: "toman", logo: "/brands/emami.jpg" },

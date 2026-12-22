@@ -198,7 +198,11 @@ function withCacheBust(url: string) {
   return parsed.toString();
 }
 
-async function fetchJson(url: string, bustQuery = true) {
+async function fetchJson(
+  url: string,
+  bustQuery = true,
+  extraHeaders?: Record<string, string>,
+) {
   const response = await fetch(bustQuery ? withCacheBust(url) : url, {
     cache: "no-store",
     signal: AbortSignal.timeout(8000),
@@ -208,12 +212,87 @@ async function fetchJson(url: string, bustQuery = true) {
       Pragma: "no-cache",
       "User-Agent": "Mozilla/5.0 MoneyManager/1.0",
       "X-Request-Time": `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+      ...extraHeaders,
     },
   });
   if (!response.ok) {
     throw new Error(`Request failed: ${response.status}`);
   }
   return response.json();
+}
+
+const platformCookies = new Map<string, string[]>();
+
+function rememberCookies(host: string, headers: Headers) {
+  const incoming =
+    typeof headers.getSetCookie === "function" ? headers.getSetCookie() : [];
+  if (incoming.length === 0) return;
+  const current = [...(platformCookies.get(host) ?? [])];
+  for (const item of incoming) {
+    const pair = item.split(";")[0];
+    const name = pair.split("=")[0];
+    const index = current.findIndex((cookie) => cookie.startsWith(`${name}=`));
+    if (index >= 0) current[index] = pair;
+    else current.push(pair);
+  }
+  platformCookies.set(host, current);
+}
+
+async function fetchPlatform(
+  url: string,
+  options?: { text?: boolean; headers?: Record<string, string> },
+) {
+  let current = url;
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    const host = new URL(current).host;
+    const cookies = platformCookies.get(host) ?? [];
+    const response = await fetch(current, {
+      cache: "no-store",
+      redirect: "manual",
+      signal: AbortSignal.timeout(10000),
+      headers: {
+        Accept: options?.text ? "text/html,*/*" : "application/json",
+        "Accept-Language": "fa-IR,fa;q=0.9,en;q=0.8",
+        "User-Agent":
+          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+        ...(cookies.length > 0 ? { Cookie: cookies.join("; ") } : {}),
+        ...options?.headers,
+      },
+    });
+    rememberCookies(host, response.headers);
+    if (response.status >= 300 && response.status < 400) {
+      const location = response.headers.get("location");
+      if (!location) throw new Error(`Redirect without location: ${response.status}`);
+      current = new URL(location, current).toString();
+      continue;
+    }
+    if (!response.ok) {
+      throw new Error(`Request failed: ${response.status}`);
+    }
+    return options?.text ? response.text() : response.json();
+  }
+  throw new Error(`Too many redirects for ${url}`);
+}
+
+function tomanPrice(value: unknown) {
+  const price = Number(String(value ?? "").replace(/,/g, ""));
+  if (!Number.isFinite(price) || price <= 0) {
+    throw new Error("No toman gold price");
+  }
+  return price;
+}
+
+function rangeFromValues(values: unknown[], scale = 1) {
+  const nums = values
+    .map((value) => Number(value) * scale)
+    .filter((value) => Number.isFinite(value) && value > 0);
+  if (nums.length === 0) return { high: null, low: null };
+  return { high: Math.max(...nums), low: Math.min(...nums) };
+}
+
+function roundedOrNull(value: unknown) {
+  const number = finiteOrNull(value);
+  return number == null ? null : Math.round(number);
 }
 
 async function yahooQuote(symbol: string, live = false) {
@@ -233,6 +312,193 @@ async function yahooQuote(symbol: string, live = false) {
     changePercent: Number.isFinite(change) ? change : null,
     high: finiteOrNull(meta?.regularMarketDayHigh),
     low: finiteOrNull(meta?.regularMarketDayLow),
+  };
+}
+
+const QUOTE_TTL_MS = 20_000;
+
+const FINNHUB_SYMBOLS: Record<string, string> = {
+  aapl: "AAPL",
+  googl: "GOOGL",
+  nvda: "NVDA",
+  msft: "MSFT",
+  amzn: "AMZN",
+  ant: "ANT",
+  spcx: "SPCX",
+  avgo: "AVGO",
+  meta: "META",
+  tsla: "TSLA",
+  brkb: "BRK.B",
+  lly: "LLY",
+  wmt: "WMT",
+  mu: "MU",
+  amd: "AMD",
+  jpm: "JPM",
+  v: "V",
+  xom: "XOM",
+  jnj: "JNJ",
+  ma: "MA",
+};
+
+const SPARK_IDS = Object.keys(YAHOO_SYMBOLS).filter(
+  (id) => !["gold", "silver", "copper", "brent"].includes(id),
+);
+
+const METAL_SYMBOLS: Record<string, string> = {
+  gold: "XAU",
+  silver: "XAG",
+  copper: "HG",
+};
+
+async function yahooSparkQuotes(symbols: string[]) {
+  if (symbols.length === 0) return {};
+  const data = await fetchJson(
+    `https://query1.finance.yahoo.com/v7/finance/spark?symbols=${encodeURIComponent(symbols.join(","))}&range=1d&interval=5m`,
+    false,
+  );
+  const mapped: Record<string, QuoteInput> = {};
+  for (const item of data?.spark?.result ?? []) {
+    const symbol = String(item?.symbol ?? "");
+    const meta = item?.response?.[0]?.meta;
+    const price = Number(meta?.regularMarketPrice);
+    if (!symbol || !Number.isFinite(price)) continue;
+    const change = Number(meta?.regularMarketChangePercent);
+    mapped[symbol] = {
+      price,
+      changePercent: Number.isFinite(change) ? change : null,
+      high: finiteOrNull(meta?.regularMarketDayHigh),
+      low: finiteOrNull(meta?.regularMarketDayLow),
+    };
+  }
+  return mapped;
+}
+
+async function finnhubQuote(symbol: string, token: string) {
+  const data = await fetchJson(
+    `https://finnhub.io/api/v1/quote?symbol=${encodeURIComponent(symbol)}`,
+    false,
+    { "X-Finnhub-Token": token },
+  );
+  const price = Number(data?.c);
+  if (!Number.isFinite(price) || price <= 0) {
+    throw new Error(`No Finnhub price for ${symbol}`);
+  }
+  const change = Number(data?.dp);
+  return {
+    price,
+    changePercent: Number.isFinite(change) ? change : null,
+    high: finiteOrNull(data?.h),
+    low: finiteOrNull(data?.l),
+  };
+}
+
+async function loadStockQuotes(ids: string[]) {
+  const mapped: Record<string, QuoteInput> = {};
+  const token = process.env.FINNHUB_API_KEY?.trim();
+  if (token) {
+    await mapPool(
+      ids.filter((id) => FINNHUB_SYMBOLS[id]),
+      4,
+      async (id) => {
+        try {
+          mapped[id] = await finnhubQuote(FINNHUB_SYMBOLS[id], token);
+        } catch {
+          undefined;
+        }
+      },
+    );
+  }
+  const missing = ids.filter((id) => !mapped[id] && YAHOO_SYMBOLS[id]);
+  if (missing.length === 0) return mapped;
+  const spark = await yahooSparkQuotes(
+    missing.map((id) => YAHOO_SYMBOLS[id].symbol),
+  ).catch(() => ({} as Record<string, QuoteInput>));
+  for (const id of missing) {
+    const quote = spark[YAHOO_SYMBOLS[id].symbol];
+    if (quote) mapped[id] = quote;
+  }
+  return mapped;
+}
+
+async function goldApiPrice(symbol: string) {
+  const data = await fetchJson(`https://api.gold-api.com/price/${symbol}`, false);
+  const price = Number(data?.price);
+  if (!Number.isFinite(price) || price <= 0) {
+    throw new Error(`No gold-api price for ${symbol}`);
+  }
+  return price;
+}
+
+async function metalQuote(id: string, fallback: () => Promise<QuoteInput>) {
+  try {
+    const price = await goldApiPrice(METAL_SYMBOLS[id]);
+    try {
+      const extra = await fallback();
+      return {
+        price,
+        changePercent: extra.changePercent,
+        high: extra.high ?? null,
+        low: extra.low ?? null,
+      };
+    } catch {
+      return { price, changePercent: null, high: null, low: null };
+    }
+  } catch {
+    return fallback();
+  }
+}
+
+const FUTURES_MONTH_CODES = ["F", "G", "H", "J", "K", "M", "N", "Q", "U", "V", "X", "Z"] as const;
+
+function upcomingFuturesSymbols(root: string, exchange: string, months = 6) {
+  const now = new Date();
+  const symbols: string[] = [];
+  for (let offset = 0; offset < months; offset += 1) {
+    const date = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + offset, 1));
+    const code = FUTURES_MONTH_CODES[date.getUTCMonth()];
+    const year = String(date.getUTCFullYear()).slice(-2);
+    symbols.push(`${root}${code}${year}.${exchange}`);
+  }
+  return symbols;
+}
+
+async function yahooFrontMonthQuote(root: string, exchange: string, fallback: string) {
+  for (const symbol of upcomingFuturesSymbols(root, exchange)) {
+    try {
+      return await yahooQuote(symbol, true);
+    } catch {
+      continue;
+    }
+  }
+  return yahooQuote(fallback, true);
+}
+
+async function tradingViewQuote(ticker: string) {
+  const response = await fetch("https://scanner.tradingview.com/global/scan", {
+    method: "POST",
+    cache: "no-store",
+    signal: AbortSignal.timeout(8000),
+    headers: {
+      Accept: "application/json",
+      "Content-Type": "application/json",
+      "User-Agent": "Mozilla/5.0 MoneyManager/1.0",
+    },
+    body: JSON.stringify({
+      symbols: { tickers: [ticker] },
+      columns: ["close", "change", "high", "low"],
+    }),
+  });
+  if (!response.ok) throw new Error(`TradingView failed: ${response.status}`);
+  const data = await response.json();
+  const row = data?.data?.[0]?.d as Array<number | null> | undefined;
+  const price = Number(row?.[0]);
+  if (!Number.isFinite(price)) throw new Error(`No TradingView price for ${ticker}`);
+  const change = Number(row?.[1]);
+  return {
+    price,
+    changePercent: Number.isFinite(change) ? change : null,
+    high: finiteOrNull(row?.[2]),
+    low: finiteOrNull(row?.[3]),
   };
 }
 
@@ -326,18 +592,203 @@ async function loadWallgoldQuote() {
   };
 }
 
+async function loadDaricQuote() {
+  const headers = {
+    Origin: "https://market.daric.gold",
+    Referer: "https://market.daric.gold/",
+  };
+  const [data, pairs] = await Promise.all([
+    fetchPlatform("https://apisc.daric.gold/loan/api/v1/User/Collateral/GetGoldlPrice", {
+      headers: {
+        Origin: "https://daric.gold",
+        Referer: "https://daric.gold/",
+      },
+    }),
+    fetchPlatform("https://apie.daric.gold/public/general/PairList", { headers }).catch(
+      () => null,
+    ),
+  ]);
+  const gold = (Array.isArray(pairs) ? pairs : []).find(
+    (item: { destinationCoinSymbol?: string }) => item.destinationCoinSymbol === "GOLD18",
+  );
+  return {
+    price: tomanPrice(data?.Data?.BestSellPrice),
+    changePercent: null,
+    high: finiteOrNull(gold?.highestRecentOrder),
+    low: finiteOrNull(gold?.lowestRecentOrder),
+  };
+}
+
+async function loadMelligoldQuote() {
+  const headers = { Referer: "https://melligold.com/" };
+  const [data, chart] = await Promise.all([
+    fetchPlatform(
+      "https://melligold.com/api/v1/exchange/buy-sell-price/?symbol=XAU18&format=json",
+      { headers },
+    ),
+    fetchPlatform("https://melligold.com/api/v1/exchange/price-chart/?symbol=XAU18", {
+      headers,
+    }).catch(() => null),
+  ]);
+  const points = (chart?.data?.Chart_data?.chart_data ?? []) as Array<[unknown, unknown]>;
+  const lastTs = Number(points.at(-1)?.[0]);
+  const dayPrices = Number.isFinite(lastTs)
+    ? points.filter((point) => Number(point[0]) >= lastTs - 86_400).map((point) => point[1])
+    : points.map((point) => point[1]);
+  return {
+    price: tomanPrice(data?.data?.price_buy),
+    changePercent: null,
+    ...rangeFromValues(dayPrices),
+  };
+}
+
+async function loadMilliQuote() {
+  const [data, widget] = await Promise.all([
+    fetchPlatform("https://milli.gold/api/v1/public/milli-price/external"),
+    fetchPlatform("https://milli.gold/api/v1/public/milli-price/widget").catch(() => null),
+  ]);
+  const rialPerMg = tomanPrice(data?.data?.price18);
+  const daily = (widget?.data?.prices?.DAILY ?? []) as Array<{ value?: unknown }>;
+  return {
+    price: rialPerMg * 100,
+    changePercent: null,
+    ...rangeFromValues(
+      daily.map((point) => point.value),
+      100,
+    ),
+  };
+}
+
+async function loadDigikalaQuote() {
+  const data = await fetchPlatform("https://api.digikala.com/v1/super-app/price-chart/gold18/", {
+    headers: {
+      Origin: "https://www.digikala.com",
+      Referer: "https://www.digikala.com/",
+      "x-web-client": "desktop",
+      "x-web-client-id": "web",
+    },
+  });
+  const change = Number(data?.data?.chart?.change?.percentage);
+  const signed =
+    Number.isFinite(change) && data?.data?.chart?.change?.is_negative
+      ? -Math.abs(change)
+      : Number.isFinite(change)
+        ? change
+        : null;
+  return {
+    price: tomanPrice(data?.data?.last_price),
+    changePercent: signed,
+    high: finiteOrNull(data?.data?.chart?.max),
+    low: finiteOrNull(data?.data?.chart?.min),
+  };
+}
+
+async function loadZarpinQuote() {
+  const rows = await fetchPlatform("https://api-khazaneh.zarpin.com/v1/prc/prices/", {
+    headers: {
+      Origin: "https://zarpin.com",
+      Referer: "https://zarpin.com/",
+    },
+  });
+  const market = (Array.isArray(rows) ? rows : []).find(
+    (item: { code?: string }) => item.code === "GOLD_IRT",
+  );
+  const change = Number(market?.price_change_24h);
+  return {
+    price: tomanPrice(market?.price),
+    changePercent: Number.isFinite(change) ? change : null,
+    high: finiteOrNull(market?.max_24h_price),
+    low: finiteOrNull(market?.min_24h_price),
+  };
+}
+
+async function loadTalaseaQuote() {
+  const headers = {
+    Origin: "https://talasea.ir",
+    Referer: "https://talasea.ir/",
+  };
+  const [data, history] = await Promise.all([
+    fetchPlatform("https://api.talasea.ir/api/market/getGoldPrice", { headers }),
+    fetchPlatform("https://api.talasea.ir/api/market/getGoldPriceHistory?period=day", {
+      headers,
+    }).catch(() => null),
+  ]);
+  const raw = tomanPrice(data?.price);
+  const change = Number(data?.change24h);
+  const scale = raw < 1_000_000 ? 1000 : 1;
+  const dayPrices = (Array.isArray(history) ? history : []).map(
+    (item: { price?: unknown }) => item.price,
+  );
+  return {
+    price: raw * scale,
+    changePercent: Number.isFinite(change) ? change : null,
+    ...rangeFromValues(dayPrices, scale),
+  };
+}
+
+async function loadTabdealGoldQuote() {
+  const headers = {
+    Origin: "https://tabdeal.org",
+    Referer: "https://tabdeal.org/digital-gold",
+  };
+  const [data, stats] = await Promise.all([
+    fetchPlatform(
+      "https://api-web.tabdeal.org/swap/valuable-metal-prices/?from_currency=IRT&to_currency=GOLD",
+      { headers },
+    ),
+    fetchPlatform("https://api-web.tabdeal.org/plots/currencies/dynamic-info/", { headers }).catch(
+      () => null,
+    ),
+  ]);
+  const gold = stats?.currencies?.GOLD?.IRT;
+  const price = tomanPrice(data?.price_inverse);
+  const high = roundedOrNull(gold?.high_24);
+  const low = roundedOrNull(gold?.low_24);
+  return {
+    price,
+    changePercent: null,
+    high: high == null ? null : Math.max(high, price),
+    low: low == null ? null : Math.min(low, price),
+  };
+}
+
+const ONLINE_GOLD_LOADERS: Record<string, () => Promise<QuoteInput>> = {
+  wallgold: loadWallgoldQuote,
+  daric: loadDaricQuote,
+  melligold: loadMelligoldQuote,
+  milli: loadMilliQuote,
+  digikala: loadDigikalaQuote,
+  zarpin: loadZarpinQuote,
+  talasea: loadTalaseaQuote,
+  tabdeal: loadTabdealGoldQuote,
+};
+
 async function loadGoldQuote() {
-  try {
-    return await yahooQuote("GC=F", true);
-  } catch {
-    const data = await fetchJson("https://api.gold-api.com/price/XAU", false);
-    const price = Number(data?.price);
-    if (!Number.isFinite(price)) throw new Error("No gold price");
+  return metalQuote("gold", async () => {
     try {
-      const yahoo = await yahooQuote("GC=F", true);
-      return { price, changePercent: yahoo.changePercent, high: yahoo.high, low: yahoo.low };
+      return await tradingViewQuote("TVC:GOLD");
     } catch {
-      return { price, changePercent: null, high: null, low: null };
+      return yahooQuote("GC=F", true);
+    }
+  });
+}
+
+async function loadSilverQuote() {
+  return metalQuote("silver", () => yahooQuote("SI=F", true));
+}
+
+async function loadCopperQuote() {
+  return metalQuote("copper", () => yahooQuote("HG=F", true));
+}
+
+async function loadBrentQuote() {
+  try {
+    return await tradingViewQuote("NYMEX:BZ1!");
+  } catch {
+    try {
+      return await tradingViewQuote("TVC:UKOIL");
+    } catch {
+      return yahooFrontMonthQuote("BZ", "NYM", "BZ=F");
     }
   }
 }
@@ -345,11 +796,11 @@ async function loadGoldQuote() {
 let geckoCache: { at: number; data: Record<string, QuoteInput> } | null = null;
 
 async function loadGeckoQuotes(ids: string[]) {
-  if (geckoCache && Date.now() - geckoCache.at < 8000) {
+  if (geckoCache && Date.now() - geckoCache.at < QUOTE_TTL_MS) {
     const missing = ids.filter((id) => !geckoCache?.data[id]);
     if (missing.length === 0) return geckoCache.data;
   }
-  const geckoIds = [...new Set(ids.map((id) => CRYPTO_GECKO[id]).filter(Boolean))];
+  const geckoIds = Object.values(CRYPTO_GECKO);
   if (geckoIds.length === 0) return {};
   const data = await fetchJson(
     `https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=${geckoIds.join(",")}&price_change_percentage=24h`,
@@ -359,7 +810,7 @@ async function loadGeckoQuotes(ids: string[]) {
     (Array.isArray(data) ? data : []).map((item: { id?: string }) => [item.id, item]),
   );
   const mapped: Record<string, QuoteInput> = { ...(geckoCache?.data ?? {}) };
-  for (const id of ids) {
+  for (const id of Object.keys(CRYPTO_GECKO)) {
     const row = byGecko.get(CRYPTO_GECKO[id]) as
       | {
           current_price?: number;
@@ -385,7 +836,7 @@ async function loadGeckoQuotes(ids: string[]) {
 let tgjuCache: { at: number; data: Record<string, QuoteInput> } | null = null;
 
 async function loadTgjuQuotes() {
-  if (tgjuCache && Date.now() - tgjuCache.at < 8000) return tgjuCache.data;
+  if (tgjuCache && Date.now() - tgjuCache.at < QUOTE_TTL_MS) return tgjuCache.data;
   const payload = await fetchJson("https://call.tgju.org/ajax.json", false);
   const current = payload?.current ?? {};
   const mapped: Record<string, QuoteInput> = {};
@@ -518,11 +969,23 @@ async function loadQuote(
   extras: {
     tgju: Record<string, QuoteInput>;
     goldFunds: Record<string, QuoteInput>;
+    gecko: Record<string, QuoteInput>;
+    stocks: Record<string, QuoteInput>;
+    onlineGold: Record<string, QuoteInput>;
   },
 ): Promise<MarketQuote> {
   if (id === "usdt") return safeQuote(id, loadUsdtQuote);
-  if (id === "wallgold") return safeQuote(id, loadWallgoldQuote);
+  if (ONLINE_GOLD_LOADERS[id]) {
+    return safeQuote(id, async () => {
+      const quote = extras.onlineGold[id];
+      if (!quote) throw new Error(`No online gold price for ${id}`);
+      return quote;
+    });
+  }
   if (id === "gold") return safeQuote(id, loadGoldQuote);
+  if (id === "silver") return safeQuote(id, loadSilverQuote);
+  if (id === "copper") return safeQuote(id, loadCopperQuote);
+  if (id === "brent") return safeQuote(id, loadBrentQuote);
   if (GOLD_FUND_TICKERS[id]) {
     return safeQuote(id, async () => {
       const quote = extras.goldFunds[id];
@@ -532,6 +995,8 @@ async function loadQuote(
   }
   if (CRYPTO_GECKO[id]) {
     return safeQuote(id, async () => {
+      const gecko = extras.gecko[id];
+      if (gecko) return gecko;
       const yahooSymbol = CRYPTO_YAHOO[id];
       if (yahooSymbol) {
         try {
@@ -540,18 +1005,8 @@ async function loadQuote(
           undefined;
         }
       }
-      const geckoQuotes: Record<string, QuoteInput> = await loadGeckoQuotes([id]).catch(
-        () => ({}),
-      );
-      const gecko = geckoQuotes[id];
-      if (gecko) return gecko;
       if (id === "btc" || id === "eth") {
-        const data = await fetchJson(
-          `https://api.gold-api.com/price/${id === "btc" ? "BTC" : "ETH"}`,
-          false,
-        );
-        const price = Number(data?.price);
-        if (!Number.isFinite(price)) throw new Error(`No ${id} price`);
+        const price = await goldApiPrice(id === "btc" ? "BTC" : "ETH");
         return { price, changePercent: null };
       }
       throw new Error(`No crypto price for ${id}`);
@@ -564,35 +1019,79 @@ async function loadQuote(
       return quote;
     });
   }
+  if (extras.stocks[id]) {
+    return remember(id, extras.stocks[id]);
+  }
   const yahoo = YAHOO_SYMBOLS[id];
   if (yahoo) return safeQuote(id, () => yahooQuote(yahoo.symbol, yahoo.live));
   return fallback(id);
 }
 
 const inflightQuotes = new Map<string, Promise<MarketQuote[]>>();
+const freshQuotes = new Map<string, { at: number; quote: MarketQuote }>();
 
 async function loadMarketQuotes(ids: string[]): Promise<MarketQuote[]> {
   const needsTgju = ids.some((id) => TGJU_KEYS[id]);
   const needsGoldFunds = ids.some((id) => GOLD_FUND_TICKERS[id]);
-  const [tgju, goldFunds] = await Promise.all([
+  const cryptoIds = ids.filter((id) => CRYPTO_GECKO[id]);
+  const stockIds = ids.filter((id) => SPARK_IDS.includes(id));
+  const onlineGoldIds = ids.filter((id) => ONLINE_GOLD_LOADERS[id]);
+  const [tgju, goldFunds, gecko, stocks, onlineGold] = await Promise.all([
     needsTgju ? loadTgjuQuotes().catch(() => ({})) : Promise.resolve({}),
     needsGoldFunds ? loadGoldFundQuotes().catch(() => ({})) : Promise.resolve({}),
+    cryptoIds.length > 0 ? loadGeckoQuotes(cryptoIds).catch(() => ({})) : Promise.resolve({}),
+    stockIds.length > 0 ? loadStockQuotes(stockIds).catch(() => ({})) : Promise.resolve({}),
+    onlineGoldIds.length > 0
+      ? loadOnlineGoldQuotes(onlineGoldIds)
+      : Promise.resolve({} as Record<string, QuoteInput>),
   ]);
-  return mapPool(ids, 6, (id) => loadQuote(id, { tgju, goldFunds }));
+  return mapPool(ids, 6, (id) => loadQuote(id, { tgju, goldFunds, gecko, stocks, onlineGold }));
 }
 
-export async function getMarketQuotes(ids?: string[]): Promise<MarketQuote[]> {
+async function loadOnlineGoldQuotes(ids: string[]) {
+  const mapped: Record<string, QuoteInput> = {};
+  await mapPool(ids, 4, async (id) => {
+    try {
+      mapped[id] = await ONLINE_GOLD_LOADERS[id]();
+    } catch {
+      undefined;
+    }
+  });
+  return mapped;
+}
+
+export async function getMarketQuotes(
+  ids?: string[],
+  options?: { fresh?: boolean },
+): Promise<MarketQuote[]> {
   const requested = (ids ?? [...ASSET_QUOTE_IDS]).filter(isMarketId);
   const unique = [...new Set(requested)];
   if (unique.length === 0) return [];
-  const key = unique.slice().sort().join(",");
-  const pending = inflightQuotes.get(key);
-  if (pending) return pending;
-  const task = loadMarketQuotes(unique).finally(() => {
-    inflightQuotes.delete(key);
-  });
-  inflightQuotes.set(key, task);
-  return task;
+  const now = Date.now();
+  const needed = options?.fresh
+    ? unique
+    : unique.filter((id) => {
+        const cached = freshQuotes.get(id);
+        return !cached || now - cached.at >= QUOTE_TTL_MS;
+      });
+  if (needed.length > 0) {
+    const key = `${options?.fresh ? "fresh:" : ""}${needed.slice().sort().join(",")}`;
+    const pending = inflightQuotes.get(key);
+    const task =
+      pending ??
+      loadMarketQuotes(needed).finally(() => {
+        inflightQuotes.delete(key);
+      });
+    if (!pending) inflightQuotes.set(key, task);
+    const loaded = await task;
+    const at = Date.now();
+    for (const quote of loaded) {
+      if (!quote.stale && quote.price > 0) {
+        freshQuotes.set(quote.id, { at, quote });
+      }
+    }
+  }
+  return unique.map((id) => freshQuotes.get(id)?.quote ?? fallback(id));
 }
 
 export function quoteMap(quotes: MarketQuote[]) {

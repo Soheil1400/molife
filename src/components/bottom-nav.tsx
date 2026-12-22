@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChartColumn, House, Landmark, Plus, Wallet } from "lucide-react";
+import { ChartColumn, House, Landmark, Wallet } from "lucide-react";
+import { PlusIcon } from "./plus-icon";
 import { useApp } from "./providers";
 
 const items = [
   { href: "/home", icon: House, key: "home" as const },
   { href: "/stats", icon: ChartColumn, key: "stats" as const },
-  { href: "/add", icon: Plus, key: "add" as const, primary: true },
+  { href: "/add", icon: PlusIcon, key: "add" as const, primary: true },
   { href: "/assets", icon: Wallet, key: "assets" as const },
   { href: "/markets", icon: Landmark, key: "markets" as const },
 ];
@@ -33,7 +34,7 @@ export function BottomNav({ onAdd }: { onAdd: () => void }) {
                   className="accent-btn -mt-7 flex h-14 w-14 items-center justify-center rounded-full shadow-[var(--shadow-fab)]"
                   aria-label={dict.add}
                 >
-                  <Icon size={26} />
+                  <PlusIcon size={26} />
                 </button>
               );
             }

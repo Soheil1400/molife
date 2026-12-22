@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Check, ChevronDown, GripVertical, Pencil, Plus, RefreshCw, Trash2 } from "lucide-react";
+import { Check, ChevronDown, GripVertical, Pencil, RefreshCw, Trash2 } from "lucide-react";
 import { AnimatedNumber } from "@/components/animated-number";
+import { PlusIcon } from "@/components/plus-icon";
 import { ProfileButton } from "@/components/profile-button";
 import { useApp } from "@/components/providers";
 import { PageHeaderSkeleton, QuoteSkeleton, Skeleton } from "@/components/skeleton";
@@ -203,7 +204,7 @@ export default function MarketsPage() {
     applyWatchlist(next);
   }
 
-  async function load(ids = orderRef.current) {
+  async function load(ids = orderRef.current, fresh = false) {
     if (ids.length === 0) {
       setQuotes([]);
       setUpdatedLabel("");
@@ -211,7 +212,7 @@ export default function MarketsPage() {
       return;
     }
     const data = await api<{ quotes: MarketQuote[]; updatedAt: string }>(
-      `/api/markets?ids=${encodeURIComponent(ids.join(","))}&t=${Date.now()}`,
+      `/api/markets?ids=${encodeURIComponent(ids.join(","))}&t=${Date.now()}${fresh ? "&fresh=1" : ""}`,
     );
     setQuotes(data.quotes);
     setUpdatedLabel(
@@ -348,12 +349,12 @@ export default function MarketsPage() {
             aria-label={dict.addMarket}
             onClick={openAddDrawer}
           >
-            <Plus size={18} />
+            <PlusIcon size={18} />
           </button>
           <button
             type="button"
             className="card flex h-11 w-11 items-center justify-center"
-            onClick={() => load().catch(() => undefined)}
+            onClick={() => load(orderRef.current, true).catch(() => undefined)}
           >
             <RefreshCw size={18} />
           </button>
@@ -495,7 +496,7 @@ export default function MarketsPage() {
                                   </span>
                                 ) : (
                                   <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent text-accent-ink">
-                                    <Plus size={16} />
+                                    <PlusIcon size={16} />
                                   </span>
                                 )}
                               </button>

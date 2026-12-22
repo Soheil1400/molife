@@ -14,7 +14,10 @@ export async function GET(request: Request) {
           .split(",")
           .map((item) => item.trim())
           .filter(isMarketId);
-  const quotes = ids.length > 0 ? await getMarketQuotes(ids) : [];
+  const quotes =
+    ids.length > 0
+      ? await getMarketQuotes(ids, { fresh: url.searchParams.get("fresh") === "1" })
+      : [];
   return Response.json(
     {
       quotes,
