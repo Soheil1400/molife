@@ -1,5 +1,6 @@
 "use client";
 
+import { AppImage } from "@/component/app-image";
 import { useLoanCatalog } from "@/utils/use-loan-catalog";
 
 export function BankIcon({
@@ -13,11 +14,10 @@ export function BankIcon({
   const logo = catalog.bankLogo(bank);
   if (!logo) return null;
   return (
-    <img
+    <AppImage
       src={logo}
-      alt=""
+      size={size}
       className="rounded-lg bg-white object-contain p-1"
-      style={{ width: size, height: size }}
     />
   );
 }

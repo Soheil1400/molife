@@ -1,3 +1,4 @@
+import { AppImage } from "@/component/app-image";
 import { PROVIDER_META } from "@/utils/installments";
 import type { InstallmentProvider } from "@/model/constants";
 
@@ -12,15 +13,14 @@ export function ProviderIcon({
   if (!meta) return null;
   const snapp = provider === "snapp";
   return (
-    <img
+    <AppImage
       src={meta.logo}
-      alt=""
+      size={size}
       className={
         snapp
           ? "rounded-lg object-cover"
           : "rounded-lg bg-white object-contain p-1"
       }
-      style={{ width: size, height: size }}
     />
   );
 }

@@ -5,6 +5,7 @@ import { useSortable } from "@dnd-kit/react/sortable";
 import { GripVertical } from "lucide-react";
 import { TrashButton } from "@/component/action-icons";
 import { AnimatedNumber } from "@/component/animated-number";
+import { AppImage } from "@/component/app-image";
 import { formatMarketPrice, formatPercent } from "@/utils/format";
 import { quoteDigits } from "@/utils/market-watchlist";
 import type { Locale } from "@/model/constants";
@@ -82,9 +83,9 @@ export function QuoteRow({
               <GripVertical size={18} />
             </button>
           )}
-          <img
+          <AppImage
             src={quote.logo}
-            alt=""
+            size={44}
             className="h-11 w-11 rounded-full bg-white object-cover"
           />
           <div>

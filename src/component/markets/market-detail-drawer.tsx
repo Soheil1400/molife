@@ -1,6 +1,7 @@
 "use client";
 
 import { AnimatedNumber } from "@/component/animated-number";
+import { AppImage } from "@/component/app-image";
 import { MarketDescription } from "@/component/markets/market-description";
 import { ReturnsGrid } from "@/component/markets/returns-grid";
 import { formatMarketPrice, formatPercent } from "@/utils/format";
@@ -92,9 +93,9 @@ export function MarketDetailBody({
   return (
     <>
       <div className="mb-4 flex items-center gap-3">
-        <img
+        <AppImage
           src={quote.logo}
-          alt=""
+          size={48}
           className="h-12 w-12 rounded-full bg-white object-cover"
         />
         <div>

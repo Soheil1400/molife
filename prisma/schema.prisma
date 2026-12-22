@@ -151,3 +151,9 @@ model LoanOffer {
 
   @@index([bankId, sortOrder])
 }
+
+model MediaAsset {
+  id    String @id
+  mime  String
+  bytes Bytes
+}

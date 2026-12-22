@@ -1,5 +1,7 @@
 import { prisma } from "@/server/prisma";
+import { ensureMediaSeeded } from "@/server/media-catalog";
 import { BANK_SEED, LOAN_OFFER_SEED } from "@/server/loan-seed-catalog";
+import { mediaUrl } from "@/utils/media";
 import type { BankRecord, LoanCatalogResponse, LoanOfferKind, LoanOfferRecord } from "@/model/loan";
 
 const CATALOG_TTL_MS = 60_000;
@@ -61,7 +63,7 @@ async function ensureLoanCatalogSeeded() {
 }
 
 function toBank(bank: { id: string; fa: string; en: string; logo: string }): BankRecord {
-  return { id: bank.id, fa: bank.fa, en: bank.en, logo: bank.logo };
+  return { id: bank.id, fa: bank.fa, en: bank.en, logo: mediaUrl(bank.logo) };
 }
 
 function toOffer(offer: {
@@ -91,7 +93,7 @@ export async function getLoanCatalog(): Promise<LoanCatalogResponse> {
     return catalogCache.value;
   }
 
-  await ensureLoanCatalogSeeded();
+  await Promise.all([ensureLoanCatalogSeeded(), ensureMediaSeeded()]);
 
   const [banks, offers] = await Promise.all([
     prisma.bank.findMany({ orderBy: { sortOrder: "asc" } }),

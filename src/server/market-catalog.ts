@@ -1,6 +1,8 @@
 import { prisma } from "@/server/prisma";
+import { ensureMediaSeeded } from "@/server/media-catalog";
 import { MARKET_CATALOG, MARKET_CATEGORIES } from "@/server/market-seed-catalog";
 import { marketDescription } from "@/utils/market-descriptions";
+import { mediaUrl } from "@/utils/media";
 import type {
   MarketCatalogItem,
   MarketCatalogResponse,
@@ -86,7 +88,7 @@ function toCatalogItem(item: {
     fa: item.fa,
     en: item.en,
     unit: asUnit(item.unit),
-    logo: item.logo,
+    logo: mediaUrl(item.logo),
     keywords: item.keywords ?? undefined,
     descriptionFa: item.descriptionFa,
     descriptionEn: item.descriptionEn,
@@ -98,7 +100,7 @@ export async function getMarketCatalog(): Promise<MarketCatalogResponse> {
     return catalogCache.value;
   }
 
-  await ensureMarketCatalogSeeded();
+  await Promise.all([ensureMarketCatalogSeeded(), ensureMediaSeeded()]);
 
   const [categories, items] = await Promise.all([
     prisma.marketCategory.findMany({ orderBy: { sortOrder: "asc" } }),

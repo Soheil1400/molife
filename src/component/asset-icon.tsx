@@ -1,4 +1,5 @@
 import { Banknote } from "lucide-react";
+import { AppImage } from "@/component/app-image";
 import type { AssetType } from "@/model/constants";
 
 const LOGOS: Partial<Record<AssetType, string>> = {
@@ -22,11 +23,10 @@ export function AssetIcon({
   const logo = LOGOS[type as AssetType];
   if (logo) {
     return (
-      <img
+      <AppImage
         src={logo}
-        alt=""
+        size={size}
         className="rounded-full bg-white object-cover"
-        style={{ width: size, height: size }}
       />
     );
   }

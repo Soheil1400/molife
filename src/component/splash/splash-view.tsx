@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
@@ -36,9 +37,14 @@ export function SplashView() {
 
   return (
     <main className="splash-screen">
-      <img
+      <Image
         src={playedOnce ? "/splash/splash-last.png" : "/splash/splash.gif"}
         alt="مدیر مالی"
+        width={430}
+        height={932}
+        preload
+        fetchPriority="high"
+        unoptimized
         className="splash-image"
         onLoad={() => {
           if (playedOnce) return;

@@ -3,6 +3,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Check, ChevronLeft, ChevronRight, CircleAlert, Search } from "lucide-react";
+import { AppImage } from "@/component/app-image";
 import { BackButton } from "@/component/back-button";
 import { MarketCategoryIcon } from "@/component/markets/market-category-icon";
 import { MarketDetailBody } from "@/component/markets/market-detail-drawer";
@@ -372,9 +373,9 @@ function MarketPickRow({
         >
           <CircleAlert size={16} />
         </button>
-        <img
+        <AppImage
           src={item.logo}
-          alt=""
+          size={36}
           className="h-9 w-9 shrink-0 rounded-full bg-white object-cover"
         />
         <span className="truncate font-medium">{marketLabel(item, locale)}</span>

@@ -1,3 +1,5 @@
+import { AppImage } from "@/component/app-image";
+
 type BrandLogoProps = {
   size?: number;
   className?: string;
@@ -5,11 +7,11 @@ type BrandLogoProps = {
 
 export function BrandLogo({ size = 44, className = "" }: BrandLogoProps) {
   return (
-    <img
+    <AppImage
       src="/icons/icon-192.png"
+      size={size}
       alt=""
-      width={size}
-      height={size}
+      priority
       className={`rounded-[12px] ${className}`}
     />
   );
