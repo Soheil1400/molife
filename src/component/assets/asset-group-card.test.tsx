@@ -35,6 +35,7 @@ describe("AssetGroupCard", () => {
     const { rerender } = render(
       <AssetGroupCard
         group={group}
+        label={dict.usdt}
         locale="fa"
         dict={dict}
         editing={false}
@@ -53,6 +54,7 @@ describe("AssetGroupCard", () => {
     rerender(
       <AssetGroupCard
         group={group}
+        label={dict.usdt}
         locale="fa"
         dict={dict}
         editing={false}

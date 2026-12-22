@@ -1,5 +1,5 @@
 import { TSETMC_INS_CODE } from "@/server/tsetmc-iran";
-import { isKnownMarketId } from "@/server/market-catalog";
+import { getMarketCatalogMap, isKnownMarketId } from "@/server/market-catalog";
 import type { MarketReturns } from "@/model/market";
 
 export type { MarketReturns };
@@ -262,10 +262,14 @@ function returnsFromPoints(id: string, points: Point[]): MarketReturns {
   return result;
 }
 
-async function fetchJson(url: string, headers?: Record<string, string>) {
+const TSETMC_TIMEOUT_MS = 4000;
+const TSETMC_DOWN_TTL_MS = 5 * 60 * 1000;
+let tsetmcDownUntil = 0;
+
+async function fetchJson(url: string, headers?: Record<string, string>, timeoutMs = 15000) {
   const response = await fetch(url, {
     cache: "no-store",
-    signal: AbortSignal.timeout(15000),
+    signal: AbortSignal.timeout(timeoutMs),
     headers: {
       Accept: "application/json",
       "User-Agent":
@@ -315,10 +319,12 @@ async function loadTgjuPoints(id: string) {
   }));
 }
 
-async function loadGoldFundPoints(id: string) {
+async function loadTsetmcPoints(id: string) {
   const ins = GOLD_FUND_INS[id] ?? TSETMC_INS_CODE[id];
   const data = await fetchJson(
     `https://cdn.tsetmc.com/api/ClosingPrice/GetClosingPriceDailyList/${ins}/500`,
+    undefined,
+    TSETMC_TIMEOUT_MS,
   );
   const rows = Array.isArray(data?.closingPriceDaily) ? data.closingPriceDaily : [];
   return rows.map((row: { dEven?: unknown; pClosing?: unknown; pDrCotVal?: unknown }) => {
@@ -333,6 +339,43 @@ async function loadGoldFundPoints(id: string) {
       p: Number.isFinite(close) && close > 0 ? close : last,
     };
   });
+}
+
+async function loadShakhesbanPoints(id: string) {
+  const catalog = await getMarketCatalogMap();
+  const ticker = String(catalog[id]?.fa ?? "").trim();
+  if (!ticker) throw new Error(`No Shakhesban ticker for ${id}`);
+  const market = id.startsWith("ir_") ? "stock" : "fund";
+  for (const symbol of [ticker, `${ticker} `]) {
+    const data = await fetchJson(
+      `https://www.shakhesban.com/api/tv/bars?market=${market}&symbol=${encodeURIComponent(symbol)}&res=1D`,
+      { Referer: "https://www.shakhesban.com/" },
+    );
+    const times = Array.isArray(data?.t) ? data.t : [];
+    const closes = Array.isArray(data?.c) ? data.c : [];
+    if (data?.s === "ok" && times.length > 0) {
+      return times.map((time: unknown, index: number) => ({
+        t: Number(time),
+        p: Number(closes[index]),
+      }));
+    }
+  }
+  throw new Error(`No Shakhesban history for ${id}`);
+}
+
+async function loadGoldFundPoints(id: string) {
+  if (Date.now() >= tsetmcDownUntil) {
+    try {
+      const points = await loadTsetmcPoints(id);
+      if (points.some((point) => Number.isFinite(point.p) && point.p > 0)) {
+        tsetmcDownUntil = 0;
+        return points;
+      }
+    } catch {
+      tsetmcDownUntil = Date.now() + TSETMC_DOWN_TTL_MS;
+    }
+  }
+  return loadShakhesbanPoints(id);
 }
 
 async function loadWallgoldPoints() {

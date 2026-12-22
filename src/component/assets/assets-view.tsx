@@ -16,9 +16,14 @@ import { useApp } from "@/component/providers";
 import { CardSkeleton, PageHeaderSkeleton, Skeleton } from "@/component/skeleton";
 import { Snackbar } from "@/component/snackbar";
 import { assetBuyCurrency } from "@/utils/asset-math";
-import { groupAssets, sumLiveValue } from "@/utils/assets";
+import {
+  assetLabel,
+  assetLogo,
+  catalogItemForAsset,
+  groupAssets,
+  sumLiveValue,
+} from "@/utils/assets";
 import { api } from "@/utils/client";
-import { ASSET_CATEGORIES } from "@/utils/constants";
 import {
   formatInputAmount,
   formatInputDecimal,
@@ -26,8 +31,9 @@ import {
   parseAmount,
   parseDecimal,
 } from "@/utils/format";
-import { assetsQuery, profileQuery, queryKeys } from "@/utils/queries";
-import type { AssetCategoryId, AssetType } from "@/model/constants";
+import { catalogMap } from "@/utils/market-catalog";
+import { assetsQuery, marketCatalogQuery, profileQuery, queryKeys } from "@/utils/queries";
+import type { MarketCategoryId } from "@/model/market";
 import type { AssetRecord } from "@/model/query";
 import type { Snack } from "@/model/ui";
 
@@ -35,30 +41,36 @@ export function AssetsView() {
   const { dict, locale } = useApp();
   const queryClient = useQueryClient();
   const assetsQueryResult = useQuery(assetsQuery());
+  const catalogQueryResult = useQuery(marketCatalogQuery());
   const profileQueryResult = useQuery(profileQuery());
   const assets = assetsQueryResult.data?.assets;
+  const catalogItems = catalogQueryResult.data?.items ?? [];
+  const catalogCategories = catalogQueryResult.data?.categories ?? [];
+  const catalogById = useMemo(() => catalogMap(catalogItems), [catalogItems]);
   const [adding, setAdding] = useState(false);
   const [addVisible, setAddVisible] = useState(false);
   const [addStep, setAddStep] = useState(0);
-  const [category, setCategory] = useState<AssetCategoryId | null>(null);
+  const [category, setCategory] = useState<MarketCategoryId | null>(null);
   const [editingLot, setEditingLot] = useState<AssetRecord | null>(null);
   const [editVisible, setEditVisible] = useState(false);
-  const [type, setType] = useState<AssetType>("cash");
+  const [type, setType] = useState("cash");
   const [quantity, setQuantity] = useState("");
   const [buyPrice, setBuyPrice] = useState("");
   const [error, setError] = useState("");
-  const [expandedType, setExpandedType] = useState<AssetType | null>(null);
+  const [expandedType, setExpandedType] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
-  const [pendingDelete, setPendingDelete] = useState<AssetType | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<string | null>(null);
   const [pendingDeleteLot, setPendingDeleteLot] = useState<AssetRecord | null>(null);
   const [drawerVisible, setDrawerVisible] = useState(false);
   const [snack, setSnack] = useState<Snack | null>(null);
   const snackTimer = useRef<number | null>(null);
 
   const groups = useMemo(() => groupAssets(assets ?? []), [assets]);
-  const buyCurrency = assetBuyCurrency(type);
-  const categoryTypes =
-    ASSET_CATEGORIES.find((item) => item.id === category)?.types ?? [];
+  const selectedItem = catalogItemForAsset(type, catalogById);
+  const buyCurrency = assetBuyCurrency(
+    type,
+    selectedItem?.unit ?? (type === "gold_global" ? "usd" : null),
+  );
   const rtl = locale === "fa";
   const loading = assetsQueryResult.isPending;
 
@@ -80,7 +92,7 @@ export function AssetsView() {
   const saveAsset = useMutation({
     mutationFn: async (payload: {
       name: string;
-      type: AssetType;
+      type: string;
       quantity: number;
       buyPrice: number | null;
       manualValue: null;
@@ -176,6 +188,10 @@ export function AssetsView() {
       return;
     }
     setError("");
+    if (addStep === 2 && (type === "cash" || !category)) {
+      setAddStep(0);
+      return;
+    }
     setAddStep((step) => step - 1);
   }
 
@@ -210,7 +226,7 @@ export function AssetsView() {
     }, 280);
   }
 
-  function openDeleteDrawer(assetType: AssetType) {
+  function openDeleteDrawer(assetType: string) {
     setPendingDeleteLot(null);
     setPendingDelete(assetType);
     requestAnimationFrame(() => setDrawerVisible(true));
@@ -246,7 +262,7 @@ export function AssetsView() {
     }
     saveAsset.mutate({
       id: editingLot?.id,
-      name: dict[type],
+      name: assetLabel(type, catalogById, locale, dict),
       type,
       quantity: parsedQuantity,
       buyPrice: parsedBuy,
@@ -257,6 +273,7 @@ export function AssetsView() {
   const total = sumLiveValue(assets ?? []);
   const addTitle =
     addStep === 0 ? dict.pickAssetCategory : addStep === 1 ? dict.pickAssetType : dict.assetDetails;
+  const editingItem = editingLot ? catalogItemForAsset(editingLot.type, catalogById) : null;
 
   if (loading) {
     return (
@@ -324,22 +341,28 @@ export function AssetsView() {
       ) : null}
       {groups.length === 0 ? <p className="muted">{dict.emptyAssets}</p> : null}
       <div className="space-y-3">
-        {groups.map((group) => (
-          <AssetGroupCard
-            key={group.type}
-            group={group}
-            locale={locale}
-            dict={dict}
-            editing={editing}
-            expanded={expandedType === group.type}
-            onToggle={() =>
-              setExpandedType((current) => (current === group.type ? null : group.type))
-            }
-            onDeleteGroup={() => openDeleteDrawer(group.type)}
-            onEditLot={startEdit}
-            onDeleteLot={openDeleteLotDrawer}
-          />
-        ))}
+        {groups.map((group) => {
+          const item = catalogItemForAsset(group.type, catalogById);
+          return (
+            <AssetGroupCard
+              key={group.type}
+              group={group}
+              label={assetLabel(group.type, catalogById, locale, dict)}
+              logo={assetLogo(group.type, catalogById)}
+              catalogItem={item}
+              locale={locale}
+              dict={dict}
+              editing={editing}
+              expanded={expandedType === group.type}
+              onToggle={() =>
+                setExpandedType((current) => (current === group.type ? null : group.type))
+              }
+              onDeleteGroup={() => openDeleteDrawer(group.type)}
+              onEditLot={startEdit}
+              onDeleteLot={openDeleteLotDrawer}
+            />
+          );
+        })}
       </div>
 
       {adding ? (
@@ -349,7 +372,6 @@ export function AssetsView() {
           addStep={addStep}
           addTitle={addTitle}
           category={category}
-          categoryTypes={categoryTypes}
           type={type}
           quantity={quantity}
           buyPrice={buyPrice}
@@ -357,8 +379,19 @@ export function AssetsView() {
           locale={locale}
           dict={dict}
           rtl={rtl}
+          catalogItems={catalogItems}
+          categories={catalogCategories}
+          catalogPending={catalogQueryResult.isPending}
           onClose={closeAddDrawer}
           onBack={goAddBack}
+          onPickCash={() => {
+            setCategory(null);
+            setType("cash");
+            setQuantity("");
+            setBuyPrice("");
+            setError("");
+            setAddStep(2);
+          }}
           onPickCategory={(id) => {
             setCategory(id);
             setError("");
@@ -381,6 +414,9 @@ export function AssetsView() {
         <AssetEditDrawer
           visible={editVisible}
           type={type}
+          label={assetLabel(type, catalogById, locale, dict)}
+          logo={assetLogo(type, catalogById)}
+          unit={editingItem?.unit ?? (type === "gold_global" ? "usd" : null)}
           quantity={quantity}
           buyPrice={buyPrice}
           error={error}

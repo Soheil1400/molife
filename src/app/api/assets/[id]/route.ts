@@ -1,7 +1,8 @@
 import { prisma } from "@/server/prisma";
 import { requireUser } from "@/server/require-user";
-import { ASSET_TYPES } from "@/utils/constants";
+import { getMarketCatalogMap } from "@/server/market-catalog";
 import { parseBuyPrice } from "@/utils/asset-math";
+import { isAllowedAssetType } from "@/utils/assets";
 
 export async function PATCH(
   request: Request,
@@ -28,9 +29,10 @@ export async function PATCH(
         ? null
         : parsedBuyPrice;
 
+  const catalog = await getMarketCatalogMap();
   if (
     !name ||
-    !ASSET_TYPES.includes(type as never) ||
+    !isAllowedAssetType(type, catalog) ||
     !Number.isFinite(quantity) ||
     quantity <= 0 ||
     Number.isNaN(parsedBuyPrice)

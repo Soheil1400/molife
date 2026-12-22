@@ -1,12 +1,17 @@
 import { describe, expect, it } from "vitest";
 import {
+  assetLabel,
   assetUnit,
   categoryLabel,
   formatAssetQuantity,
   groupAssets,
+  isAllowedAssetType,
   pnlClass,
+  quoteIdForAsset,
+  quoteIdsForAssets,
   sumLiveValue,
 } from "@/utils/assets";
+import type { MarketCatalogItem } from "@/model/market";
 import { t } from "@/utils/i18n";
 import type { AssetRecord } from "@/model/query";
 
@@ -55,5 +60,39 @@ describe("assets utils", () => {
       pnl: 3,
     });
     expect(sumLiveValue(assets)).toBe(8500100);
+  });
+
+  it("keeps market catalog items when grouping", () => {
+    const assets = [
+      lot({ id: "1", type: "gf_ayar", quantity: 10, liveValue: 650000 }),
+      lot({ id: "2", type: "cash", quantity: 1000, liveValue: 1000 }),
+    ];
+    expect(groupAssets(assets).map((group) => group.type)).toEqual(["cash", "gf_ayar"]);
+  });
+
+  it("labels and quotes catalog assets", () => {
+    const ayar: MarketCatalogItem = {
+      id: "gf_ayar",
+      category: "goldFunds",
+      fa: "عیار",
+      en: "Ayar",
+      unit: "toman",
+      logo: "/brands/gold.svg",
+      descriptionFa: "",
+      descriptionEn: "",
+    };
+    const catalog = { gf_ayar: ayar };
+    expect(assetLabel("gf_ayar", catalog, "fa", dict)).toBe("صندوق عیار");
+    expect(assetUnit("gf_ayar", dict, ayar)).toBe(dict.share);
+    expect(assetUnit("emami", dict)).toBe(dict.coin);
+    expect(quoteIdForAsset("gold_global")).toBe("gold");
+    expect(quoteIdsForAssets(["cash", "gold18", "gf_ayar"])).toEqual([
+      "usdt",
+      "gold18",
+      "wallgold",
+      "gf_ayar",
+    ]);
+    expect(isAllowedAssetType("gf_ayar", catalog)).toBe(true);
+    expect(isAllowedAssetType("bond30", catalog)).toBe(false);
   });
 });

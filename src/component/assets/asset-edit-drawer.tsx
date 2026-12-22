@@ -2,12 +2,16 @@
 
 import { FormEvent } from "react";
 import { AssetFormFields } from "@/component/assets/asset-form-fields";
-import type { AssetType, Locale } from "@/model/constants";
+import type { Locale } from "@/model/constants";
 import type { Dictionary } from "@/model/i18n";
+import type { MarketUnit } from "@/model/market";
 
 export function AssetEditDrawer({
   visible,
   type,
+  label,
+  logo,
+  unit,
   quantity,
   buyPrice,
   error,
@@ -19,7 +23,10 @@ export function AssetEditDrawer({
   onSubmit,
 }: {
   visible: boolean;
-  type: AssetType;
+  type: string;
+  label: string;
+  logo?: string;
+  unit?: MarketUnit | null;
   quantity: string;
   buyPrice: string;
   error: string;
@@ -49,6 +56,9 @@ export function AssetEditDrawer({
         <p className="mb-4 text-lg font-bold">{dict.editAsset}</p>
         <AssetFormFields
           type={type}
+          label={label}
+          logo={logo}
+          unit={unit}
           quantity={quantity}
           buyPrice={buyPrice}
           error={error}

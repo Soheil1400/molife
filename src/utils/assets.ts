@@ -1,31 +1,101 @@
-import { ASSET_TYPES } from "@/utils/constants";
 import { formatGrouped, formatQuantity } from "@/utils/format";
-import type { AssetCategoryId, AssetType, Locale } from "@/model/constants";
+import { marketLabel } from "@/utils/market-catalog";
+import type { AssetCategoryId, Locale } from "@/model/constants";
 import type { AssetGroup } from "@/model/asset";
 import type { Dictionary } from "@/model/i18n";
+import type { MarketCatalogItem } from "@/model/market";
 import type { AssetRecord } from "@/model/query";
 
-export function assetUnit(type: AssetType, dict: Dictionary) {
+const COIN_IDS = new Set(["quarter", "half", "emami", "bahar"]);
+const OUNCE_IDS = new Set(["gold", "gold_global", "silver"]);
+
+export function quoteIdForAsset(type: string) {
+  return type === "gold_global" ? "gold" : type;
+}
+
+export function quoteIdsForAssets(types: string[]) {
+  const ids = new Set<string>(["usdt"]);
+  for (const type of types) {
+    if (type === "cash" || type === "other") continue;
+    ids.add(quoteIdForAsset(type));
+    if (type === "gold18") ids.add("wallgold");
+  }
+  return [...ids];
+}
+
+export function isHoldableMarketItem(item: Pick<MarketCatalogItem, "unit">) {
+  return item.unit === "toman" || item.unit === "usd";
+}
+
+export function isAllowedAssetType(
+  type: string,
+  catalog: Record<string, MarketCatalogItem | undefined>,
+) {
+  if (type === "cash" || type === "gold_global") return true;
+  const item = catalog[type];
+  return Boolean(item && isHoldableMarketItem(item));
+}
+
+export function catalogItemForAsset(
+  type: string,
+  catalog: Record<string, MarketCatalogItem | undefined>,
+) {
+  return catalog[quoteIdForAsset(type)];
+}
+
+export function assetLabel(
+  type: string,
+  catalog: Record<string, MarketCatalogItem | undefined>,
+  locale: Locale,
+  dict: Dictionary,
+) {
+  if (type === "cash") return dict.cash;
+  if (type === "gold_global") return dict.gold_global;
+  const item = catalog[type];
+  if (item) return marketLabel(item, locale);
+  const legacy = dict[type as keyof Dictionary];
+  return typeof legacy === "string" ? legacy : type;
+}
+
+export function assetLogo(
+  type: string,
+  catalog: Record<string, MarketCatalogItem | undefined>,
+) {
+  if (type === "cash") return "";
+  return catalogItemForAsset(type, catalog)?.logo ?? "";
+}
+
+export function assetUnit(
+  type: string,
+  dict: Dictionary,
+  item?: Pick<MarketCatalogItem, "id" | "category"> | null,
+) {
   if (type === "cash") return dict.toman;
   if (type === "usdt") return dict.usdt;
-  if (type === "gold18") return dict.gram;
-  if (type === "gold_global") return dict.ounce;
   if (type === "btc") return dict.btc;
   if (type === "eth") return dict.eth;
+  if (type === "gold18" || type === "gold24" || item?.category === "onlineGold") {
+    return dict.gram;
+  }
+  if (type === "mesghal") return dict.mesghalUnit;
+  if (OUNCE_IDS.has(type)) return dict.ounce;
+  if (COIN_IDS.has(type)) return dict.coin;
+  if (item?.category === "crypto" || item?.category === "commodities") return dict.unit;
   return dict.share;
 }
 
 export function formatAssetQuantity(
-  type: AssetType,
+  type: string,
   quantity: number,
   locale: Locale,
   dict: Dictionary,
+  item?: Pick<MarketCatalogItem, "id" | "category"> | null,
 ) {
   const amount =
     type === "cash"
       ? formatGrouped(Math.round(quantity), locale)
       : formatQuantity(quantity, locale);
-  return `${amount} ${assetUnit(type, dict)}`;
+  return `${amount} ${assetUnit(type, dict, item)}`;
 }
 
 export function categoryLabel(id: AssetCategoryId, dict: Dictionary) {
@@ -43,13 +113,19 @@ export function pnlClass(pnl: number) {
 }
 
 export function groupAssets(assets: AssetRecord[]): AssetGroup[] {
-  const map = new Map<AssetType, AssetRecord[]>();
+  const map = new Map<string, AssetRecord[]>();
   for (const asset of assets) {
     const list = map.get(asset.type) ?? [];
     list.push(asset);
     map.set(asset.type, list);
   }
-  return ASSET_TYPES.filter((type) => map.has(type)).map((type) => {
+  const types = [...map.keys()];
+  types.sort((left, right) => {
+    if (left === "cash") return -1;
+    if (right === "cash") return 1;
+    return 0;
+  });
+  return types.map((type) => {
     const lots = map.get(type) ?? [];
     const priced = lots.filter((lot) => lot.pnl != null);
     return {

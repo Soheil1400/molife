@@ -265,14 +265,21 @@ function withCacheBust(url: string) {
   return parsed.toString();
 }
 
+const CHROME_UA =
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+const TSETMC_TIMEOUT_MS = 3500;
+const TSETMC_DOWN_TTL_MS = 5 * 60 * 1000;
+const SHAKHESBAN_BOARD_LIMIT = 300;
+
 async function fetchJson(
   url: string,
   bustQuery = true,
   extraHeaders?: Record<string, string>,
+  timeoutMs = 8000,
 ) {
   const response = await fetch(bustQuery ? withCacheBust(url) : url, {
     cache: "no-store",
-    signal: AbortSignal.timeout(8000),
+    signal: AbortSignal.timeout(timeoutMs),
     headers: {
       Accept: "application/json",
       "Cache-Control": "no-cache",
@@ -965,10 +972,25 @@ async function loadTgjuQuotes() {
 }
 
 let goldFundCache: { at: number; data: Record<string, QuoteInput> } | null = null;
+let tsetmcDownUntil = 0;
 
-async function loadGoldFundQuotes() {
-  if (goldFundCache && Date.now() - goldFundCache.at < 2000) return goldFundCache.data;
-  const payload = await fetchJson(TSETMC_MARKET_WATCH, true);
+async function iranTickersById() {
+  const catalog = await getMarketCatalogMap();
+  const tickers: Record<string, string> = { ...GOLD_FUND_TICKERS };
+  for (const item of Object.values(catalog)) {
+    if (
+      item.category === "goldFunds" ||
+      item.category === "iranStocks" ||
+      item.category === "iranLeveraged"
+    ) {
+      tickers[item.id] = normalizeFa(item.fa);
+    }
+  }
+  return tickers;
+}
+
+async function loadTsetmcIranQuotes() {
+  const payload = await fetchJson(TSETMC_MARKET_WATCH, true, undefined, TSETMC_TIMEOUT_MS);
   const rows = Array.isArray(payload?.marketwatch) ? payload.marketwatch : [];
   const byTicker = new Map<string, Record<string, unknown>>();
   const byInsId = new Map<string, Record<string, unknown>>();
@@ -1000,6 +1022,108 @@ async function loadGoldFundQuotes() {
   }
   for (const [id, insId] of Object.entries(TSETMC_INS_ID)) {
     applyRow(id, byInsId.get(insId));
+  }
+  if (Object.keys(mapped).length === 0) {
+    throw new Error("TSETMC market watch returned no Iran quotes");
+  }
+  return mapped;
+}
+
+function quoteFromShakhesban(row: Record<string, unknown> | undefined): QuoteInput | null {
+  if (!row) return null;
+  const last = rialToToman(row.last_price) ?? rialToToman(row.final_price);
+  if (last == null) return null;
+  const yesterday = rialToToman(row.yesterday_price);
+  const changePct = Number(row.change_pct);
+  const change =
+    yesterday != null && yesterday !== 0
+      ? ((last - yesterday) / yesterday) * 100
+      : Number.isFinite(changePct)
+        ? changePct * 100
+        : null;
+  return {
+    price: last,
+    changePercent: change,
+    high: rialToToman(row.high_price),
+    low: rialToToman(row.low_price),
+  };
+}
+
+async function loadShakhesbanBoard(slug: "stock" | "fund") {
+  const headers = { "User-Agent": CHROME_UA, Referer: "https://www.shakhesban.com/" };
+  const first = await fetchJson(
+    `https://www.shakhesban.com/api/board?slug=${slug}&offset=0&limit=${SHAKHESBAN_BOARD_LIMIT}`,
+    false,
+    headers,
+    12000,
+  );
+  const rows = Array.isArray(first?.rows) ? [...first.rows] : [];
+  const total = Number(first?.total) || rows.length;
+  const offsets: number[] = [];
+  for (let offset = rows.length; offset < total; offset += SHAKHESBAN_BOARD_LIMIT) {
+    offsets.push(offset);
+  }
+  const pages = await Promise.all(
+    offsets.map((offset) =>
+      fetchJson(
+        `https://www.shakhesban.com/api/board?slug=${slug}&offset=${offset}&limit=${SHAKHESBAN_BOARD_LIMIT}`,
+        false,
+        headers,
+        12000,
+      ),
+    ),
+  );
+  for (const page of pages) {
+    if (Array.isArray(page?.rows)) rows.push(...page.rows);
+  }
+  return rows as Array<{ quote?: Record<string, unknown> }>;
+}
+
+async function loadShakhesbanIranQuotes() {
+  const [stocks, funds] = await Promise.all([
+    loadShakhesbanBoard("stock"),
+    loadShakhesbanBoard("fund"),
+  ]);
+  const byTicker = new Map<string, Record<string, unknown>>();
+  for (const row of [...stocks, ...funds]) {
+    const ticker = normalizeFa(row?.quote?.symbol);
+    if (!ticker || !row.quote) continue;
+    byTicker.set(ticker, row.quote);
+  }
+  const tickers = await iranTickersById();
+  const mapped: Record<string, QuoteInput> = {};
+  for (const [id, ticker] of Object.entries(tickers)) {
+    const quote = quoteFromShakhesban(byTicker.get(ticker));
+    if (quote) mapped[id] = quote;
+  }
+  if (Object.keys(mapped).length === 0) {
+    throw new Error("Shakhesban returned no Iran quotes");
+  }
+  return mapped;
+}
+
+async function loadGoldFundQuotes(ids: string[]) {
+  if (goldFundCache && Date.now() - goldFundCache.at < 2000) {
+    const missingCached = ids.filter((id) => !goldFundCache?.data[id]);
+    if (missingCached.length === 0) return goldFundCache.data;
+  }
+  const mapped: Record<string, QuoteInput> = { ...(goldFundCache?.data ?? {}) };
+  if (Date.now() >= tsetmcDownUntil) {
+    try {
+      Object.assign(mapped, await loadTsetmcIranQuotes());
+      tsetmcDownUntil = 0;
+    } catch {
+      tsetmcDownUntil = Date.now() + TSETMC_DOWN_TTL_MS;
+    }
+  }
+  const missing = ids.filter((id) => !mapped[id]);
+  if (missing.length > 0) {
+    try {
+      const fallback = await loadShakhesbanIranQuotes();
+      Object.assign(mapped, fallback);
+    } catch {
+      undefined;
+    }
   }
   goldFundCache = { at: Date.now(), data: mapped };
   return mapped;
@@ -1143,13 +1267,13 @@ const freshQuotes = new Map<string, { at: number; quote: MarketQuote }>();
 
 async function loadMarketQuotes(ids: string[]): Promise<MarketQuote[]> {
   const needsTgju = ids.some((id) => TGJU_KEYS[id]);
-  const needsGoldFunds = ids.some((id) => GOLD_FUND_TICKERS[id] || TSETMC_INS_ID[id]);
+  const iranIds = ids.filter((id) => GOLD_FUND_TICKERS[id] || TSETMC_INS_ID[id]);
   const cryptoIds = ids.filter((id) => CRYPTO_GECKO[id]);
   const stockIds = ids.filter((id) => SPARK_IDS.includes(id));
   const onlineGoldIds = ids.filter((id) => ONLINE_GOLD_LOADERS[id]);
   const [tgju, goldFunds, gecko, stocks, onlineGold] = await Promise.all([
     needsTgju ? loadTgjuQuotes().catch(() => ({})) : Promise.resolve({}),
-    needsGoldFunds ? loadGoldFundQuotes().catch(() => ({})) : Promise.resolve({}),
+    iranIds.length > 0 ? loadGoldFundQuotes(iranIds).catch(() => ({})) : Promise.resolve({}),
     cryptoIds.length > 0 ? loadGeckoQuotes(cryptoIds).catch(() => ({})) : Promise.resolve({}),
     stockIds.length > 0 ? loadStockQuotes(stockIds).catch(() => ({})) : Promise.resolve({}),
     onlineGoldIds.length > 0
@@ -1213,22 +1337,4 @@ export function quoteMap(quotes: MarketQuote[]) {
   return Object.fromEntries(quotes.map((quote) => [quote.id, quote]));
 }
 
-export function valueAssetInToman(
-  type: string,
-  quantity: number,
-  quotes: Record<string, MarketQuote | undefined>,
-  manualValue?: number | null,
-) {
-  const usdt = quotes.usdt?.price ?? 0;
-  if (type === "cash") return quantity;
-  if (type === "other") return manualValue ?? 0;
-  if (type === "usdt") return quantity * (quotes.usdt?.price ?? 0);
-  if (type === "gold18") return quantity * (quotes.wallgold?.price ?? 0);
-  if (type === "gold_global") return quantity * (quotes.gold?.price ?? 0) * usdt;
-  if (type === "btc") return quantity * (quotes.btc?.price ?? 0) * usdt;
-  if (type === "eth") return quantity * (quotes.eth?.price ?? 0) * usdt;
-  if (type === "nvda") return quantity * (quotes.nvda?.price ?? 0) * usdt;
-  if (type === "ant") return quantity * (quotes.ant?.price ?? 0) * usdt;
-  if (type === "googl") return quantity * (quotes.googl?.price ?? 0) * usdt;
-  return manualValue ?? 0;
-}
+export { valueAssetInToman } from "@/utils/asset-math";

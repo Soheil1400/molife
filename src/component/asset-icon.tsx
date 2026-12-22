@@ -1,8 +1,7 @@
 import { Banknote } from "lucide-react";
 import { AppImage } from "@/component/app-image";
-import type { AssetType } from "@/model/constants";
 
-const LOGOS: Partial<Record<AssetType, string>> = {
+const LOGOS: Record<string, string> = {
   usdt: "/brands/tether.svg",
   gold18: "/brands/gold.svg",
   gold_global: "/brands/gold.svg",
@@ -15,16 +14,18 @@ const LOGOS: Partial<Record<AssetType, string>> = {
 
 export function AssetIcon({
   type,
+  logo,
   size = 44,
 }: {
-  type: AssetType | string;
+  type: string;
+  logo?: string;
   size?: number;
 }) {
-  const logo = LOGOS[type as AssetType];
-  if (logo) {
+  const src = logo || LOGOS[type];
+  if (src) {
     return (
       <AppImage
-        src={logo}
+        src={src}
         size={size}
         className="rounded-full bg-white object-cover"
       />
@@ -40,4 +41,3 @@ export function AssetIcon({
     </div>
   );
 }
-

@@ -1,14 +1,31 @@
 "use client";
 
-import { FormEvent, useLayoutEffect, useRef, useState } from "react";
+import { FormEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 import { AssetIcon } from "@/component/asset-icon";
 import { AssetFormFields } from "@/component/assets/asset-form-fields";
 import { BackButton } from "@/component/back-button";
-import { categoryLabel } from "@/utils/assets";
-import { ASSET_CATEGORIES } from "@/utils/constants";
-import type { AssetCategoryId, AssetType, Locale } from "@/model/constants";
-
+import { MarketCategoryIcon } from "@/component/markets/market-category-icon";
+import { Skeleton } from "@/component/skeleton";
+import {
+  isHoldableMarketItem,
+  assetLabel,
+  assetLogo,
+  catalogItemForAsset,
+} from "@/utils/assets";
+import {
+  catalogMap,
+  marketItemMatches,
+  marketLabel,
+  normalizeMarketSearch,
+} from "@/utils/market-catalog";
+import type { Locale } from "@/model/constants";
 import type { Dictionary } from "@/model/i18n";
+import type {
+  MarketCatalogItem,
+  MarketCategory,
+  MarketCategoryId,
+} from "@/model/market";
 
 export function AssetAddDrawer({
   visible,
@@ -16,7 +33,6 @@ export function AssetAddDrawer({
   addStep,
   addTitle,
   category,
-  categoryTypes,
   type,
   quantity,
   buyPrice,
@@ -24,8 +40,12 @@ export function AssetAddDrawer({
   locale,
   dict,
   rtl,
+  catalogItems,
+  categories,
+  catalogPending,
   onClose,
   onBack,
+  onPickCash,
   onPickCategory,
   onPickType,
   onQuantity,
@@ -36,36 +56,97 @@ export function AssetAddDrawer({
   adding: boolean;
   addStep: number;
   addTitle: string;
-  category: AssetCategoryId | null;
-  categoryTypes: readonly AssetType[];
-  type: AssetType;
+  category: MarketCategoryId | null;
+  type: string;
   quantity: string;
   buyPrice: string;
   error: string;
   locale: Locale;
   dict: Dictionary;
   rtl: boolean;
+  catalogItems: MarketCatalogItem[];
+  categories: MarketCategory[];
+  catalogPending: boolean;
   onClose: () => void;
   onBack: () => void;
-  onPickCategory: (id: AssetCategoryId) => void;
-  onPickType: (type: AssetType) => void;
+  onPickCash: () => void;
+  onPickCategory: (id: MarketCategoryId) => void;
+  onPickType: (type: string) => void;
   onQuantity: (value: string) => void;
   onBuyPrice: (value: string) => void;
   onSubmit: (event: FormEvent) => void;
 }) {
   const addStepRefs = useRef<Array<HTMLDivElement | null>>([null, null, null]);
   const [addHeight, setAddHeight] = useState<number>();
+  const [query, setQuery] = useState("");
+  const searching = normalizeMarketSearch(query).length > 0;
+  const holdableItems = useMemo(
+    () => catalogItems.filter(isHoldableMarketItem),
+    [catalogItems],
+  );
+  const itemsById = useMemo(() => catalogMap(catalogItems), [catalogItems]);
+  const holdableCategories = useMemo(() => {
+    const ids = new Set(holdableItems.map((item) => item.category));
+    return categories.filter((item) => ids.has(item.id));
+  }, [categories, holdableItems]);
+  const categoryItems = useMemo(() => {
+    if (!category) return [];
+    return holdableItems.filter((item) => item.category === category);
+  }, [category, holdableItems]);
+  const visibleCategories = useMemo(() => {
+    if (!searching) return holdableCategories;
+    return holdableCategories.filter((item) =>
+      normalizeMarketSearch(locale === "fa" ? item.fa : item.en).includes(
+        normalizeMarketSearch(query),
+      ),
+    );
+  }, [holdableCategories, locale, query, searching]);
+  const searchItems = useMemo(() => {
+    if (!searching) return [];
+    const source = category
+      ? holdableItems.filter((item) => item.category === category)
+      : holdableItems;
+    return source.filter((item) => marketItemMatches(item, query, locale));
+  }, [category, holdableItems, locale, query, searching]);
+  const cashMatches =
+    !category &&
+    (!searching ||
+      normalizeMarketSearch(dict.cash).includes(normalizeMarketSearch(query)) ||
+      normalizeMarketSearch(dict.cashCategory).includes(normalizeMarketSearch(query)));
+  const selectedItem = catalogItemForAsset(type, itemsById);
+  const Chevron = locale === "fa" ? ChevronLeft : ChevronRight;
 
   useLayoutEffect(() => {
     if (!adding) return;
     const node = addStepRefs.current[addStep];
     if (!node) return;
-    const update = () => setAddHeight(node.scrollHeight);
+    const update = () => {
+      const max = window.innerHeight * 0.56;
+      setAddHeight(Math.min(node.scrollHeight, max));
+    };
     update();
     const observer = new ResizeObserver(update);
     observer.observe(node);
     return () => observer.disconnect();
-  }, [adding, addStep, category, type, quantity, buyPrice, error, locale]);
+  }, [
+    adding,
+    addStep,
+    category,
+    type,
+    quantity,
+    buyPrice,
+    error,
+    locale,
+    query,
+    catalogPending,
+    categoryItems.length,
+    searchItems.length,
+  ]);
+
+  function pickType(id: string) {
+    setQuery("");
+    onPickType(id);
+  }
 
   return (
     <div className="fixed inset-0 z-40 flex items-end justify-center">
@@ -78,7 +159,7 @@ export function AssetAddDrawer({
         onClick={onClose}
       />
       <div
-        className={`relative w-full max-w-[430px] overflow-hidden rounded-t-[22px] border border-line bg-card px-4 pb-8 pt-3 shadow-[var(--shadow-nav)] transition-transform duration-300 ease-out ${
+        className={`relative max-h-[82dvh] w-full max-w-[430px] overflow-hidden rounded-t-[22px] border border-line bg-card px-4 pb-8 pt-3 shadow-[var(--shadow-nav)] transition-transform duration-300 ease-out ${
           visible ? "translate-y-0" : "translate-y-full"
         }`}
       >
@@ -90,9 +171,23 @@ export function AssetAddDrawer({
             <p className="muted text-sm">{addTitle}</p>
           </div>
         </div>
+        {addStep < 2 ? (
+          <label className="relative mb-4 block">
+            <Search
+              size={18}
+              className="muted pointer-events-none absolute start-3 top-1/2 -translate-y-1/2"
+            />
+            <input
+              className="w-full rounded-2xl border border-line bg-bg py-3 pe-4 ps-10 outline-none"
+              value={query}
+              placeholder={dict.searchMarkets}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+          </label>
+        ) : null}
         <div
           className="overflow-hidden transition-[height] duration-300 ease-out"
-          style={{ height: addHeight }}
+          style={{ height: addHeight, maxHeight: "56dvh" }}
         >
           <div
             className="flex transition-transform duration-300 ease-out"
@@ -105,45 +200,94 @@ export function AssetAddDrawer({
               ref={(node) => {
                 addStepRefs.current[0] = node;
               }}
-              className="w-full shrink-0 space-y-2"
+              className="max-h-[56dvh] w-full shrink-0 space-y-2 overflow-y-auto pb-2"
+              inert={addStep === 0 ? undefined : true}
             >
-              {ASSET_CATEGORIES.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  className="flex w-full items-center rounded-2xl border border-line bg-bg px-4 py-3 text-start"
-                  onClick={() => onPickCategory(item.id)}
-                >
-                  <span className="font-semibold">{categoryLabel(item.id, dict)}</span>
-                </button>
-              ))}
+              {catalogPending ? (
+                <>
+                  <Skeleton className="h-12 w-full rounded-2xl" />
+                  <Skeleton className="h-12 w-full rounded-2xl" />
+                  <Skeleton className="h-12 w-full rounded-2xl" />
+                </>
+              ) : searching ? (
+                <>
+                  {cashMatches ? <CashRow dict={dict} onClick={onPickCash} /> : null}
+                  {!category
+                    ? visibleCategories.map((item) => (
+                        <CategoryRow
+                          key={item.id}
+                          category={item.id}
+                          label={locale === "fa" ? item.fa : item.en}
+                          Chevron={Chevron}
+                          onClick={() => {
+                            setQuery("");
+                            onPickCategory(item.id);
+                          }}
+                        />
+                      ))
+                    : null}
+                  {searchItems.map((item) => (
+                    <ItemRow
+                      key={item.id}
+                      item={item}
+                      locale={locale}
+                      onClick={() => pickType(item.id)}
+                    />
+                  ))}
+                  {!cashMatches &&
+                  visibleCategories.length === 0 &&
+                  searchItems.length === 0 ? (
+                    <p className="muted px-2 py-6 text-center text-sm">{dict.noMarketResults}</p>
+                  ) : null}
+                </>
+              ) : (
+                <>
+                  <CashRow dict={dict} onClick={onPickCash} />
+                  {holdableCategories.map((item) => (
+                    <CategoryRow
+                      key={item.id}
+                      category={item.id}
+                      label={locale === "fa" ? item.fa : item.en}
+                      Chevron={Chevron}
+                      onClick={() => onPickCategory(item.id)}
+                    />
+                  ))}
+                </>
+              )}
             </div>
             <div
               ref={(node) => {
                 addStepRefs.current[1] = node;
               }}
-              className="w-full shrink-0 space-y-2"
+              className="max-h-[56dvh] w-full shrink-0 space-y-2 overflow-y-auto pb-2"
+              inert={addStep === 1 ? undefined : true}
             >
-              {categoryTypes.map((item) => (
-                <button
-                  key={item}
-                  type="button"
-                  className="flex w-full items-center gap-3 rounded-2xl border border-line bg-bg px-3 py-3 text-start"
-                  onClick={() => onPickType(item)}
-                >
-                  <AssetIcon type={item} size={40} />
-                  <span className="font-semibold">{dict[item]}</span>
-                </button>
-              ))}
+              {addStep === 1
+                ? (searching ? searchItems : categoryItems).map((item) => (
+                    <ItemRow
+                      key={item.id}
+                      item={item}
+                      locale={locale}
+                      onClick={() => pickType(item.id)}
+                    />
+                  ))
+                : null}
+              {addStep === 1 && searching && searchItems.length === 0 ? (
+                <p className="muted px-2 py-6 text-center text-sm">{dict.noMarketResults}</p>
+              ) : null}
             </div>
             <div
               ref={(node) => {
                 addStepRefs.current[2] = node;
               }}
               className="w-full shrink-0"
+              inert={addStep === 2 ? undefined : true}
             >
               <AssetFormFields
                 type={type}
+                label={assetLabel(type, itemsById, locale, dict)}
+                logo={assetLogo(type, itemsById)}
+                unit={selectedItem?.unit ?? (type === "gold_global" ? "usd" : null)}
                 quantity={quantity}
                 buyPrice={buyPrice}
                 error={error}
@@ -158,5 +302,65 @@ export function AssetAddDrawer({
         </div>
       </div>
     </div>
+  );
+}
+
+function CashRow({ dict, onClick }: { dict: Dictionary; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      className="flex w-full items-center gap-3 rounded-2xl border border-line bg-bg px-3 py-3 text-start"
+      onClick={onClick}
+    >
+      <AssetIcon type="cash" size={36} />
+      <span className="font-semibold">{dict.cash}</span>
+    </button>
+  );
+}
+
+function CategoryRow({
+  category,
+  label,
+  Chevron,
+  onClick,
+}: {
+  category: MarketCategoryId;
+  label: string;
+  Chevron: typeof ChevronLeft;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className="flex w-full items-center justify-between rounded-[14px] border border-line px-3 py-2.5 text-start font-semibold"
+      onClick={onClick}
+    >
+      <span className="flex items-center gap-3">
+        <MarketCategoryIcon category={category} />
+        <span>{label}</span>
+      </span>
+      <Chevron size={18} className="muted" />
+    </button>
+  );
+}
+
+function ItemRow({
+  item,
+  locale,
+  onClick,
+}: {
+  item: MarketCatalogItem;
+  locale: Locale;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className="flex w-full items-center gap-3 rounded-2xl border border-line bg-bg px-3 py-3 text-start"
+      onClick={onClick}
+    >
+      <AssetIcon type={item.id} logo={item.logo} size={36} />
+      <span className="font-semibold">{marketLabel(item, locale)}</span>
+    </button>
   );
 }

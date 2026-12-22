@@ -1,4 +1,3 @@
-import type { AssetType } from "@/model/constants";
 import type { MarketCatalogResponse, MarketQuote } from "@/model/market";
 
 export type HomeTx = {
@@ -21,7 +20,7 @@ export type HomeTx = {
 export type AssetRecord = {
   id: string;
   name: string;
-  type: AssetType;
+  type: string;
   quantity: number;
   buyPrice: number | null;
   manualValue: number | null;

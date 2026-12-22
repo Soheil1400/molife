@@ -17,16 +17,7 @@ export type IncomeCategory =
   | "investment"
   | "other";
 
-export type AssetType =
-  | "cash"
-  | "usdt"
-  | "gold18"
-  | "gold_global"
-  | "btc"
-  | "eth"
-  | "nvda"
-  | "ant"
-  | "googl";
+export type AssetType = string;
 
 export type AssetCategoryId = "cash" | "tether" | "gold" | "crypto" | "stocks";
 

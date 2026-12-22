@@ -1,7 +1,12 @@
 import { prisma } from "@/server/prisma";
 import { requireUser } from "@/server/require-user";
-import { ASSET_TYPES } from "@/utils/constants";
+import { getMarketCatalogMap } from "@/server/market-catalog";
 import { assetBuyCurrency, costAssetInToman, parseBuyPrice } from "@/utils/asset-math";
+import {
+  catalogItemForAsset,
+  isAllowedAssetType,
+  quoteIdsForAssets,
+} from "@/utils/assets";
 import {
   getMarketQuotes,
   quoteMap,
@@ -12,19 +17,22 @@ export async function GET() {
   const user = await requireUser();
   if (!user) return Response.json({ error: "Unauthorized" }, { status: 401 });
 
-  const [assets, quotes] = await Promise.all([
+  const [assets, catalog] = await Promise.all([
     prisma.asset.findMany({
       where: { userId: user.userId, type: { not: "other" } },
       orderBy: { createdAt: "desc" },
     }),
-    getMarketQuotes(),
+    getMarketCatalogMap(),
   ]);
+  const quotes = await getMarketQuotes(quoteIdsForAssets(assets.map((asset) => asset.type)));
   const map = quoteMap(quotes);
 
   return Response.json(
     {
       quotes,
       assets: assets.map((asset) => {
+        const item = catalogItemForAsset(asset.type, catalog);
+        const unit = item?.unit ?? (asset.type === "gold_global" ? "usd" : null);
         const liveValue = Math.round(
           valueAssetInToman(asset.type, asset.quantity, map, asset.manualValue),
         );
@@ -33,6 +41,7 @@ export async function GET() {
           asset.quantity,
           asset.buyPrice,
           map,
+          unit,
         );
         const costValue = costValueRaw == null ? null : Math.round(costValueRaw);
         return {
@@ -40,7 +49,7 @@ export async function GET() {
           liveValue,
           costValue,
           pnl: costValue == null ? null : liveValue - costValue,
-          buyCurrency: assetBuyCurrency(asset.type),
+          buyCurrency: assetBuyCurrency(asset.type, unit),
         };
       }),
     },
@@ -65,9 +74,10 @@ export async function POST(request: Request) {
     type === "cash" || parsedBuyPrice == null
       ? null
       : parsedBuyPrice;
+  const catalog = await getMarketCatalogMap();
 
   if (
-    !ASSET_TYPES.includes(type as never) ||
+    !isAllowedAssetType(type, catalog) ||
     !Number.isFinite(quantity) ||
     quantity <= 0 ||
     Number.isNaN(parsedBuyPrice)
@@ -94,7 +104,8 @@ export async function DELETE(request: Request) {
   if (!user) return Response.json({ error: "Unauthorized" }, { status: 401 });
 
   const type = new URL(request.url).searchParams.get("type") ?? "";
-  if (!ASSET_TYPES.includes(type as never)) {
+  const catalog = await getMarketCatalogMap();
+  if (!isAllowedAssetType(type, catalog)) {
     return Response.json({ error: "invalid" }, { status: 400 });
   }
 

@@ -5,11 +5,15 @@ import { AssetIcon } from "@/component/asset-icon";
 import { Field } from "@/component/field";
 import { assetBuyCurrency } from "@/utils/asset-math";
 import { formatInputAmount, formatInputDecimal } from "@/utils/format";
-import type { AssetType, Locale } from "@/model/constants";
+import type { Locale } from "@/model/constants";
 import type { Dictionary } from "@/model/i18n";
+import type { MarketUnit } from "@/model/market";
 
 export function AssetFormFields({
   type,
+  label,
+  logo,
+  unit,
   quantity,
   buyPrice,
   error,
@@ -19,7 +23,10 @@ export function AssetFormFields({
   onBuyPrice,
   onSubmit,
 }: {
-  type: AssetType;
+  type: string;
+  label: string;
+  logo?: string;
+  unit?: MarketUnit | null;
   quantity: string;
   buyPrice: string;
   error: string;
@@ -29,7 +36,7 @@ export function AssetFormFields({
   onBuyPrice: (value: string) => void;
   onSubmit: (event: FormEvent) => void;
 }) {
-  const buyCurrency = assetBuyCurrency(type);
+  const buyCurrency = assetBuyCurrency(type, unit);
   const quantityLabel = type === "cash" ? dict.amount : dict.quantity;
   const buyPriceLabel =
     buyCurrency === "usd" ? dict.buyPriceUsd : buyCurrency === "toman" ? dict.buyPriceToman : "";
@@ -37,8 +44,8 @@ export function AssetFormFields({
   return (
     <form className="space-y-4" onSubmit={onSubmit}>
       <div className="flex items-center gap-3">
-        <AssetIcon type={type} />
-        <p className="font-semibold">{dict[type]}</p>
+        <AssetIcon type={type} logo={logo} />
+        <p className="font-semibold">{label}</p>
       </div>
       <Field
         label={quantityLabel}

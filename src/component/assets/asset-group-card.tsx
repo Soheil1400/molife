@@ -10,10 +10,14 @@ import { formatMarketPrice, formatToman } from "@/utils/format";
 import type { AssetGroup } from "@/model/asset";
 import type { Locale } from "@/model/constants";
 import type { Dictionary } from "@/model/i18n";
+import type { MarketCatalogItem } from "@/model/market";
 import type { AssetRecord } from "@/model/query";
 
 export function AssetGroupCard({
   group,
+  label,
+  logo,
+  catalogItem,
   locale,
   dict,
   editing,
@@ -24,6 +28,9 @@ export function AssetGroupCard({
   onDeleteLot,
 }: {
   group: AssetGroup;
+  label: string;
+  logo?: string;
+  catalogItem?: MarketCatalogItem | null;
   locale: Locale;
   dict: Dictionary;
   editing: boolean;
@@ -37,11 +44,11 @@ export function AssetGroupCard({
     <div className="card overflow-hidden">
       <div className="flex items-center justify-between p-4">
         <div className="flex items-center gap-3">
-          <AssetIcon type={group.type} />
+          <AssetIcon type={group.type} logo={logo} />
           <div>
-            <p className="font-semibold">{dict[group.type]}</p>
+            <p className="font-semibold">{label}</p>
             <p className="muted text-xs">
-              {formatAssetQuantity(group.type, group.quantity, locale, dict)}
+              {formatAssetQuantity(group.type, group.quantity, locale, dict, catalogItem)}
             </p>
           </div>
         </div>
@@ -106,6 +113,7 @@ export function AssetGroupCard({
                 <AssetLotRow
                   key={lot.id}
                   lot={lot}
+                  catalogItem={catalogItem}
                   locale={locale}
                   dict={dict}
                   onEdit={() => onEditLot(lot)}
@@ -122,12 +130,14 @@ export function AssetGroupCard({
 
 function AssetLotRow({
   lot,
+  catalogItem,
   locale,
   dict,
   onEdit,
   onDelete,
 }: {
   lot: AssetRecord;
+  catalogItem?: MarketCatalogItem | null;
   locale: Locale;
   dict: Dictionary;
   onEdit: () => void;
@@ -137,7 +147,7 @@ function AssetLotRow({
     <div className="flex items-center gap-3 rounded-xl bg-bg px-3 py-3">
       <div className="grid min-w-0 flex-1 grid-cols-2 gap-x-3 gap-y-1">
         <p className="whitespace-nowrap text-sm font-medium">
-          {formatAssetQuantity(lot.type, lot.quantity, locale, dict)}
+          {formatAssetQuantity(lot.type, lot.quantity, locale, dict, catalogItem)}
         </p>
         <p className="text-end text-sm font-semibold">
           <TomanAmount value={lot.liveValue} locale={locale} dict={dict} />
