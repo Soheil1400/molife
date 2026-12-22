@@ -184,17 +184,16 @@ html[dir="rtl"] select {
 }
 
 .splash-screen {
-  width: min(100%, 430px);
+  width: 100%;
   min-height: 100dvh;
-  margin: 0 auto;
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: center;
   background: #dfe7da;
 }
 
 .splash-image {
-  width: 100%;
+  width: min(100%, 640px);
   height: auto;
   display: block;
 }

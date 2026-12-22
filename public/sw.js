@@ -1,10 +1,11 @@
-const CACHE = "molife-static-v2";
+const CACHE = "molife-static-v4";
 const PRECACHE = [
   "/",
   "/icons/icon-192.png",
   "/icons/icon-512.png",
   "/icons/apple-touch-icon.png",
   "/splash/splash.gif",
+  "/splash/splash-last.png",
 ];
 
 self.addEventListener("install", (event) => {

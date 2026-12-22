@@ -1,12 +1,13 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 const SPLASH_MS = 3000;
 
 export default function SplashPage() {
   const router = useRouter();
+  const [playedOnce, setPlayedOnce] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -35,7 +36,15 @@ export default function SplashPage() {
 
   return (
     <main className="splash-screen">
-      <img src="/splash/splash.gif" alt="مدیر مالی" className="splash-image" />
+      <img
+        src={playedOnce ? "/splash/splash-last.png" : "/splash/splash.gif"}
+        alt="مدیر مالی"
+        className="splash-image"
+        onLoad={() => {
+          if (playedOnce) return;
+          window.setTimeout(() => setPlayedOnce(true), SPLASH_MS);
+        }}
+      />
     </main>
   );
 }
