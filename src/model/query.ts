@@ -52,6 +52,7 @@ export type InstallmentTx = {
   planType: string | null;
   installmentIndex: number | null;
   installmentCount: number | null;
+  installmentPlanId?: string | null;
 };
 
 export type LoanTx = {

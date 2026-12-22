@@ -24,3 +24,25 @@ export type InstallmentMonthGroup = {
   providers: InstallmentProviderGroup[];
   total: number;
 };
+
+export type InstallmentPlanRecord = {
+  id: string;
+  provider: string;
+  planType: string;
+  name: string;
+  totalAmount: number;
+};
+
+export type InstallmentStatusItem = InstallmentPlanRecord & {
+  paid: number;
+  remaining: number;
+  total: number;
+  progress: number;
+};
+
+export type InstallmentStatusSummary = {
+  total: number;
+  paid: number;
+  remaining: number;
+  items: InstallmentStatusItem[];
+};

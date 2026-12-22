@@ -12,15 +12,28 @@ export async function GET() {
   const user = await requireUser();
   if (!user) return Response.json({ error: "Unauthorized" }, { status: 401 });
 
-  const transactions = await prisma.transaction.findMany({
-    where: {
-      userId: user.userId,
-      installmentPlanId: { not: null },
-    },
-    orderBy: [{ date: "asc" }, { installmentIndex: "asc" }],
-  });
+  const [transactions, plans] = await Promise.all([
+    prisma.transaction.findMany({
+      where: {
+        userId: user.userId,
+        installmentPlanId: { not: null },
+      },
+      orderBy: [{ date: "asc" }, { installmentIndex: "asc" }],
+    }),
+    prisma.installmentPlan.findMany({
+      where: { userId: user.userId },
+      orderBy: { createdAt: "desc" },
+      select: {
+        id: true,
+        provider: true,
+        planType: true,
+        name: true,
+        totalAmount: true,
+      },
+    }),
+  ]);
 
-  return Response.json({ transactions });
+  return Response.json({ transactions, plans });
 }
 
 export async function POST(request: Request) {

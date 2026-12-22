@@ -2,12 +2,15 @@
 
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BookOpen } from "lucide-react";
+import { BookOpen, ChartNoAxesColumn, History } from "lucide-react";
 import { BackButton } from "@/component/back-button";
+import { HistoryDrawer } from "@/component/history-drawer";
 import { LoanAddDrawer } from "@/component/loans/loan-add-drawer";
+import { LoanDeleteDrawer } from "@/component/loans/loan-delete-drawer";
 import { LoanGuide } from "@/component/loans/loan-guide";
 import { LoanGuideDrawer } from "@/component/loans/loan-guide-drawer";
 import { LoanMonthCard } from "@/component/loans/loan-month-card";
+import { LoanStatusDrawer } from "@/component/loans/loan-status-drawer";
 import { PageHeader } from "@/component/page-header";
 import { PlusIcon } from "@/component/plus-icon";
 import { useApp } from "@/component/providers";
@@ -16,7 +19,9 @@ import { Snackbar } from "@/component/snackbar";
 import { api } from "@/utils/client";
 import { parseAmount, parseDecimal } from "@/utils/format";
 import { addJalaliMonths } from "@/utils/jalali";
+import { isPastDue } from "@/utils/due-date";
 import { groupLoans } from "@/utils/loan-groups";
+import { summarizeLoans } from "@/utils/loan-status";
 import { loansQuery, queryKeys } from "@/utils/queries";
 import { useJalaliToday } from "@/utils/use-jalali-today";
 import { useLoanCatalog } from "@/utils/use-loan-catalog";
@@ -30,12 +35,18 @@ export function LoansView() {
   const loansQueryResult = useQuery(loansQuery());
   const catalog = useLoanCatalog();
   const transactions = loansQueryResult.data?.transactions;
+  const plans = loansQueryResult.data?.plans ?? [];
   const loading = !today || loansQueryResult.isPending || catalog.isPending;
-  const [openKeys, setOpenKeys] = useState<string[]>([]);
   const [adding, setAdding] = useState(false);
   const [visible, setVisible] = useState(false);
   const [guiding, setGuiding] = useState(false);
   const [guideVisible, setGuideVisible] = useState(false);
+  const [statusOpen, setStatusOpen] = useState(false);
+  const [statusVisible, setStatusVisible] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [historyVisible, setHistoryVisible] = useState(false);
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+  const [deleteVisible, setDeleteVisible] = useState(false);
   const [step, setStep] = useState(0);
   const [bank, setBank] = useState<string | null>(null);
   const [amount, setAmount] = useState("");
@@ -49,14 +60,31 @@ export function LoansView() {
   const snackTimer = useRef<number | null>(null);
   const rtl = locale === "fa";
 
+  const bankIds = catalog.banks.map((item) => item.id);
+  const upcomingLoans = useMemo(() => {
+    if (!today) return [];
+    return (transactions ?? []).filter((tx) => !isPastDue(tx, today));
+  }, [transactions, today]);
+  const pastLoans = useMemo(() => {
+    if (!today) return [];
+    return (transactions ?? []).filter((tx) => isPastDue(tx, today));
+  }, [transactions, today]);
   const groups = useMemo(() => {
     if (!today) return [];
-    return groupLoans(
-      transactions ?? [],
-      today,
-      catalog.banks.map((item) => item.id),
-    );
-  }, [transactions, today, catalog.banks]);
+    return groupLoans(upcomingLoans, today, bankIds);
+  }, [upcomingLoans, today, bankIds]);
+  const historyGroups = useMemo(() => {
+    if (!today) return [];
+    return groupLoans(pastLoans, today, bankIds);
+  }, [pastLoans, today, bankIds]);
+  const hasLoans = plans.length > 0 || (transactions ?? []).length > 0;
+
+  const status = useMemo(() => {
+    if (!today) {
+      return { borrowed: 0, paid: 0, remaining: 0, items: [] };
+    }
+    return summarizeLoans(plans, transactions ?? [], today);
+  }, [plans, transactions, today]);
 
   useEffect(() => {
     return () => {
@@ -120,15 +148,39 @@ export function LoansView() {
     window.setTimeout(() => setGuiding(false), 280);
   }
 
+  function openStatus() {
+    setStatusOpen(true);
+    requestAnimationFrame(() => setStatusVisible(true));
+  }
+
+  function closeStatus() {
+    setStatusVisible(false);
+    window.setTimeout(() => setStatusOpen(false), 280);
+  }
+
+  function openHistory() {
+    setHistoryOpen(true);
+    requestAnimationFrame(() => setHistoryVisible(true));
+  }
+
+  function closeHistory() {
+    setHistoryVisible(false);
+    window.setTimeout(() => setHistoryOpen(false), 280);
+  }
+
+  function askDelete(id: string) {
+    setPendingDeleteId(id);
+    requestAnimationFrame(() => setDeleteVisible(true));
+  }
+
+  function closeDelete() {
+    setDeleteVisible(false);
+    window.setTimeout(() => setPendingDeleteId(null), 280);
+  }
+
   function pickGuideOffer(offer: LoanOfferRecord) {
     closeGuide();
     window.setTimeout(() => openDrawer(offer), 280);
-  }
-
-  function toggle(key: string) {
-    setOpenKeys((current) =>
-      current.includes(key) ? current.filter((item) => item !== key) : [...current, key],
-    );
   }
 
   const saveLoan = useMutation({
@@ -165,6 +217,7 @@ export function LoansView() {
         queryClient.invalidateQueries({ queryKey: ["transactions"] }),
         queryClient.invalidateQueries({ queryKey: ["stats"] }),
       ]);
+      closeDelete();
       showSnack(dict.loanDeleted);
     },
     onError: () => showSnack(dict.error, "err"),
@@ -209,10 +262,10 @@ export function LoansView() {
       <PageHeader className="flex items-center justify-between">
         <h1 className="text-2xl font-bold">{dict.loans}</h1>
         <div className="flex items-center gap-2">
-          {groups.length > 0 ? (
+          {hasLoans ? (
             <button
               type="button"
-              className="card flex h-11 items-center gap-2 rounded-lg px-3 text-sm font-semibold"
+              className="card flex h-11 items-center gap-2 rounded-[14px] px-3 text-sm font-semibold"
               onClick={openGuide}
             >
               <BookOpen size={16} />
@@ -221,7 +274,7 @@ export function LoansView() {
           ) : null}
           <button
             type="button"
-            className="accent-btn flex h-11 items-center gap-2 rounded-lg px-3 text-sm font-semibold"
+            className="accent-btn flex h-11 items-center gap-2 rounded-[14px] px-3 text-sm font-semibold"
             onClick={() => openDrawer()}
           >
             <PlusIcon size={16} />
@@ -231,7 +284,7 @@ export function LoansView() {
         </div>
       </PageHeader>
 
-      {groups.length === 0 ? (
+      {!hasLoans ? (
         <LoanGuide
           locale={locale}
           dict={dict}
@@ -241,19 +294,36 @@ export function LoansView() {
         />
       ) : (
         <div className="space-y-4">
-          {groups.map((group) => (
-            <LoanMonthCard
-              key={group.key}
-              group={group}
-              locale={locale}
-              dict={dict}
-              openKeys={openKeys}
-              onToggle={toggle}
-              onDelete={(id) => {
-                if (window.confirm(dict.confirmDelete)) deleteLoan.mutate(id);
-              }}
-            />
-          ))}
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              className="card flex h-12 items-center justify-center gap-2 rounded-[14px] px-3 text-sm font-semibold"
+              onClick={openStatus}
+            >
+              <ChartNoAxesColumn size={16} />
+              {dict.loanStatus}
+            </button>
+            <button
+              type="button"
+              className="card flex h-12 items-center justify-center gap-2 rounded-[14px] px-3 text-sm font-semibold"
+              onClick={openHistory}
+            >
+              <History size={16} />
+              {dict.history}
+            </button>
+          </div>
+          {groups.length === 0 ? (
+            <p className="muted text-sm">{dict.emptyUpcomingLoans}</p>
+          ) : (
+            groups.map((group) => (
+              <LoanMonthCard
+                key={group.key}
+                group={group}
+                locale={locale}
+                dict={dict}
+              />
+            ))
+          )}
         </div>
       )}
 
@@ -266,6 +336,46 @@ export function LoansView() {
           bankLabel={(id) => catalog.bankLabel(id, locale)}
           onClose={closeGuide}
           onPick={pickGuideOffer}
+        />
+      ) : null}
+
+      {historyOpen ? (
+        <HistoryDrawer
+          visible={historyVisible}
+          title={dict.history}
+          empty={historyGroups.length === 0}
+          dict={dict}
+          onClose={closeHistory}
+        >
+          {historyGroups.map((group) => (
+            <LoanMonthCard
+              key={group.key}
+              group={group}
+              locale={locale}
+              dict={dict}
+            />
+          ))}
+        </HistoryDrawer>
+      ) : null}
+
+      {statusOpen ? (
+        <LoanStatusDrawer
+          visible={statusVisible}
+          locale={locale}
+          dict={dict}
+          summary={status}
+          bankLabel={(id) => catalog.bankLabel(id, locale)}
+          onClose={closeStatus}
+          onDelete={askDelete}
+        />
+      ) : null}
+
+      {pendingDeleteId ? (
+        <LoanDeleteDrawer
+          visible={deleteVisible}
+          dict={dict}
+          onClose={closeDelete}
+          onConfirm={() => deleteLoan.mutate(pendingDeleteId)}
         />
       ) : null}
 

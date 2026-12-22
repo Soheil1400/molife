@@ -42,4 +42,31 @@ export type LoanCatalogResponse = {
   offers: LoanOfferRecord[];
 };
 
+export type LoanPlanRecord = {
+  id: string;
+  bank: string;
+  principal: number;
+  annualRate: number;
+  months: number;
+  monthlyPayment: number;
+  startYear: number;
+  startMonth: number;
+  startDay: number;
+};
+
+export type LoanStatusItem = LoanPlanRecord & {
+  paid: number;
+  remaining: number;
+  total: number;
+  paidCount: number;
+  progress: number;
+};
+
+export type LoanStatusSummary = {
+  borrowed: number;
+  paid: number;
+  remaining: number;
+  items: LoanStatusItem[];
+};
+
 export type { JalaliDate };

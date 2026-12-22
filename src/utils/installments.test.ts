@@ -6,7 +6,9 @@ import {
   plansForProvider,
   splitAmount,
 } from "@/utils/installments";
+import { isPastDue } from "@/utils/due-date";
 import { groupInstallments, monthStamp, providerOrder } from "@/utils/installment-groups";
+import { summarizeInstallments } from "@/utils/installment-status";
 import type { InstallmentTx } from "@/model/query";
 
 describe("installments", () => {
@@ -72,5 +74,46 @@ describe("installments", () => {
     expect(groups.map((group) => group.key)).toEqual(["1405-8", "1405-10"]);
     expect(monthStamp(1405, 10)).toBeGreaterThan(monthStamp(1405, 8));
     expect(providerOrder("snapp")).toBeLessThan(providerOrder("tara"));
+  });
+
+  it("treats dates before today as history and finished plans as 100 percent", () => {
+    expect(isPastDue({ jalaliYear: 1405, jalaliMonth: 9, jalaliDay: 30 }, { year: 1405, month: 10, day: 1 })).toBe(true);
+    expect(isPastDue({ jalaliYear: 1405, jalaliMonth: 10, jalaliDay: 1 }, { year: 1405, month: 10, day: 1 })).toBe(false);
+
+    const summary = summarizeInstallments(
+      [{ id: "plan-1", provider: "snapp", planType: "four_store", name: "لپتاپ", totalAmount: 200 }],
+      [
+        {
+          id: "a",
+          name: "لپتاپ",
+          amount: 100,
+          jalaliYear: 1405,
+          jalaliMonth: 9,
+          jalaliDay: 1,
+          provider: "snapp",
+          planType: "four_store",
+          installmentIndex: 1,
+          installmentCount: 2,
+          installmentPlanId: "plan-1",
+        },
+        {
+          id: "b",
+          name: "لپتاپ",
+          amount: 100,
+          jalaliYear: 1405,
+          jalaliMonth: 10,
+          jalaliDay: 1,
+          provider: "snapp",
+          planType: "four_store",
+          installmentIndex: 2,
+          installmentCount: 2,
+          installmentPlanId: "plan-1",
+        },
+      ],
+      { year: 1405, month: 10, day: 1 },
+    );
+    expect(summary.paid).toBe(200);
+    expect(summary.remaining).toBe(0);
+    expect(summary.items[0]?.progress).toBe(100);
   });
 });

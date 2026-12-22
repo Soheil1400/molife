@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BANK_SEED, LOAN_OFFER_SEED } from "@/server/loan-seed-catalog";
 import { groupLoans } from "@/utils/loan-groups";
+import { summarizeLoans } from "@/utils/loan-status";
 import { buildLoanSchedule, monthlyLoanPayment } from "@/utils/loans";
 import type { LoanTx } from "@/model/query";
 
@@ -57,5 +58,54 @@ describe("loans", () => {
     expect(groups).toHaveLength(1);
     expect(groups[0]?.total).toBe(150);
     expect(groups[0]?.banks.map((item) => item.bank)).toEqual(["melli", "mellat"]);
+  });
+
+  it("marks a finished loan as 100 percent repaid", () => {
+    const summary = summarizeLoans(
+      [
+        {
+          id: "loan-1",
+          bank: "melli",
+          principal: 200,
+          annualRate: 0,
+          months: 2,
+          monthlyPayment: 100,
+          startYear: 1405,
+          startMonth: 9,
+          startDay: 1,
+        },
+      ],
+      [
+        {
+          id: "a",
+          name: "بانک ملی",
+          amount: 100,
+          jalaliYear: 1405,
+          jalaliMonth: 9,
+          jalaliDay: 1,
+          provider: "melli",
+          installmentIndex: 1,
+          installmentCount: 2,
+          loanPlanId: "loan-1",
+        },
+        {
+          id: "b",
+          name: "بانک ملی",
+          amount: 100,
+          jalaliYear: 1405,
+          jalaliMonth: 10,
+          jalaliDay: 1,
+          provider: "melli",
+          installmentIndex: 2,
+          installmentCount: 2,
+          loanPlanId: "loan-1",
+        },
+      ],
+      { year: 1405, month: 10, day: 1 },
+    );
+    expect(summary.borrowed).toBe(200);
+    expect(summary.paid).toBe(200);
+    expect(summary.remaining).toBe(0);
+    expect(summary.items[0]?.progress).toBe(100);
   });
 });

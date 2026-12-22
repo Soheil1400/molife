@@ -8,7 +8,8 @@ import type {
   MarketsResponse,
   StatsResponse,
 } from "@/model/query";
-import type { LoanCatalogResponse } from "@/model/loan";
+import type { InstallmentPlanRecord } from "@/model/installment";
+import type { LoanCatalogResponse, LoanPlanRecord } from "@/model/loan";
 import type { MarketCatalogResponse, MarketReturns } from "@/model/market";
 import type { UserProfile } from "@/utils/profile";
 
@@ -63,14 +64,15 @@ export function statsQuery(year: number, month: number) {
 export function installmentsQuery() {
   return queryOptions({
     queryKey: queryKeys.installments,
-    queryFn: () => api<{ transactions: InstallmentTx[] }>("/api/installments"),
+    queryFn: () =>
+      api<{ transactions: InstallmentTx[]; plans: InstallmentPlanRecord[] }>("/api/installments"),
   });
 }
 
 export function loansQuery() {
   return queryOptions({
     queryKey: queryKeys.loans,
-    queryFn: () => api<{ transactions: LoanTx[] }>("/api/loans"),
+    queryFn: () => api<{ transactions: LoanTx[]; plans: LoanPlanRecord[] }>("/api/loans"),
   });
 }
 
