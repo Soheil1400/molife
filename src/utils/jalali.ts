@@ -95,3 +95,15 @@ export function monthLabel(month: number, locale: "fa" | "en") {
   const list = locale === "fa" ? JALALI_MONTHS_FA : JALALI_MONTHS_EN;
   return list[month - 1] ?? "";
 }
+
+export function formatJalaliMonthYear(
+  year: number,
+  month: number,
+  locale: "fa" | "en",
+) {
+  const yearLabel =
+    locale === "fa"
+      ? String(year).replace(/\d/g, (digit) => "۰۱۲۳۴۵۶۷۸۹"[Number(digit)])
+      : String(year);
+  return `${monthLabel(month, locale)} ${yearLabel}`;
+}

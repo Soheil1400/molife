@@ -47,7 +47,9 @@ export function MarketsView() {
         locale === "fa" ? "fa-IR" : "en-US",
       )
     : "";
-  const loading = order == null || (order.length > 0 && marketsQueryResult.isPending);
+  const loading =
+    order == null ||
+    (order.length > 0 && marketsQueryResult.isPending && !marketsQueryResult.data);
   const returnsState: MarketReturns | "loading" | undefined = !detailId
     ? undefined
     : returnsQueryResult.isPending

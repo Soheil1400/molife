@@ -35,7 +35,7 @@ export function MarketDetailDrawer({
         onClick={onClose}
       />
       <div
-        className={`relative max-h-[82dvh] w-full max-w-[430px] overflow-y-auto rounded-t-[22px] border border-line bg-card px-4 pb-8 pt-3 shadow-[var(--shadow-nav)] transition-transform duration-300 ease-out ${
+        className={`relative max-h-[82dvh] w-full max-w-[430px] overflow-y-auto rounded-t-[22px] border border-line bg-card px-4 pb-5 pt-3 shadow-[var(--shadow-nav)] transition-transform duration-300 ease-out ${
           visible ? "translate-y-0" : "translate-y-full"
         }`}
       >
@@ -53,7 +53,7 @@ export function MarketDetailDrawer({
   );
 }
 
-function MarketDetailBody({
+export function MarketDetailBody({
   quote,
   locale,
   dict,

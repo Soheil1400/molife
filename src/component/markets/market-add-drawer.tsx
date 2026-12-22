@@ -1,11 +1,25 @@
 "use client";
 
-import { Check, ChevronDown } from "lucide-react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Check, ChevronLeft, ChevronRight, CircleAlert, Search } from "lucide-react";
+import { BackButton } from "@/component/back-button";
+import { MarketCategoryIcon } from "@/component/markets/market-category-icon";
+import { MarketDetailBody } from "@/component/markets/market-detail-drawer";
 import { PlusIcon } from "@/component/plus-icon";
-import { MARKET_CATALOG, MARKET_CATEGORIES, marketLabel } from "@/utils/market-catalog";
+import { Skeleton } from "@/component/skeleton";
+import {
+  MARKET_CATALOG,
+  MARKET_CATALOG_MAP,
+  MARKET_CATEGORIES,
+  marketItemMatches,
+  marketLabel,
+  normalizeMarketSearch,
+} from "@/utils/market-catalog";
+import { marketReturnsQuery, marketsQuery } from "@/utils/queries";
 import type { Locale } from "@/model/constants";
 import type { Dictionary } from "@/model/i18n";
-import type { MarketCategoryId } from "@/model/market";
+import type { MarketCatalogItem, MarketCategoryId, MarketReturns } from "@/model/market";
 
 export function MarketAddDrawer({
   visible,
@@ -26,6 +40,105 @@ export function MarketAddDrawer({
   onToggleCategory: (id: MarketCategoryId) => void;
   onAdd: (id: string) => void;
 }) {
+  const [query, setQuery] = useState("");
+  const [previewId, setPreviewId] = useState<string | null>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const [trackHeight, setTrackHeight] = useState<number>();
+  const searching = normalizeMarketSearch(query).length > 0;
+  const category = MARKET_CATEGORIES.find((item) => item.id === openCategory) ?? null;
+  const previewItem = previewId ? MARKET_CATALOG_MAP[previewId] : null;
+  const previewAdded = previewId ? watchlist.includes(previewId) : false;
+  const showBack = Boolean(openCategory) || Boolean(previewId);
+  const slideCount = searching ? 2 : 3;
+  const slideIndex = previewId ? (searching ? 1 : 2) : openCategory && !searching ? 1 : 0;
+
+  const categoryItems = useMemo(() => {
+    if (!openCategory) return [];
+    return MARKET_CATALOG.filter((item) => item.category === openCategory);
+  }, [openCategory]);
+
+  const visibleCategories = useMemo(() => {
+    if (!searching) return MARKET_CATEGORIES;
+    return MARKET_CATEGORIES.filter((item) =>
+      normalizeMarketSearch(locale === "fa" ? item.fa : item.en).includes(
+        normalizeMarketSearch(query),
+      ),
+    );
+  }, [locale, query, searching]);
+
+  const searchItems = useMemo(() => {
+    if (!searching) return [];
+    const source = openCategory
+      ? MARKET_CATALOG.filter((item) => item.category === openCategory)
+      : MARKET_CATALOG;
+    return source.filter((item) => marketItemMatches(item, query, locale));
+  }, [locale, openCategory, query, searching]);
+
+  const previewQuoteQuery = useQuery({
+    ...marketsQuery(previewId ? [previewId] : []),
+    enabled: Boolean(previewId),
+  });
+  const previewReturnsQuery = useQuery({
+    ...marketReturnsQuery(previewId ?? ""),
+    enabled: Boolean(previewId),
+  });
+  const previewQuote = previewQuoteQuery.data?.quotes.find((item) => item.id === previewId);
+  const previewReturns: MarketReturns | "loading" | undefined = !previewId
+    ? undefined
+    : previewReturnsQuery.isPending
+      ? "loading"
+      : (previewReturnsQuery.data ?? {
+          id: previewId,
+          month: null,
+          quarter: null,
+          half: null,
+          year: null,
+        });
+
+  useLayoutEffect(() => {
+    const track = trackRef.current;
+    if (!track) return;
+    const pane = track.children[slideIndex] as HTMLElement | undefined;
+    if (!pane) return;
+
+    const update = () => {
+      const max = window.innerHeight * 0.56;
+      setTrackHeight(Math.min(pane.scrollHeight, max));
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(pane);
+    return () => observer.disconnect();
+  }, [
+    slideIndex,
+    previewId,
+    previewQuote,
+    previewReturns,
+    searching,
+    openCategory,
+    categoryItems.length,
+    searchItems.length,
+    visible,
+  ]);
+
+  const Chevron = locale === "fa" ? ChevronLeft : ChevronRight;
+  const title = previewItem
+    ? marketLabel(previewItem.id, locale)
+    : showBack && category
+      ? locale === "fa"
+        ? category.fa
+        : category.en
+      : dict.addMarketItem;
+
+  function goBack() {
+    if (previewId) {
+      setPreviewId(null);
+      return;
+    }
+    setQuery("");
+    if (openCategory) onToggleCategory(openCategory);
+  }
+
   return (
     <div className="fixed inset-0 z-40 flex items-end justify-center">
       <button
@@ -37,79 +150,242 @@ export function MarketAddDrawer({
         onClick={onClose}
       />
       <div
-        className={`relative max-h-[82dvh] w-full max-w-[430px] overflow-hidden rounded-t-[22px] border border-line bg-card px-4 pb-8 pt-3 shadow-[var(--shadow-nav)] transition-transform duration-300 ease-out ${
+        className={`relative max-h-[82dvh] w-full max-w-[430px] overflow-hidden rounded-t-[22px] border border-line bg-card px-4 pb-5 pt-3 shadow-[var(--shadow-nav)] transition-transform duration-300 ease-out ${
           visible ? "translate-y-0" : "translate-y-full"
         }`}
       >
         <div className="mx-auto mb-4 h-1.5 w-12 rounded-full bg-line" />
-        <div className="mb-4">
-          <p className="text-lg font-bold">{dict.addMarketItem}</p>
+        <div className="mb-4 flex items-center gap-3">
+          {showBack ? <BackButton onClick={goBack} /> : null}
+          <p className="min-w-0 flex-1 truncate text-lg font-bold">{title}</p>
+          {previewId ? (
+            previewAdded ? (
+              <span className="muted flex items-center gap-1 text-xs">
+                <Check size={14} />
+                {dict.alreadyAdded}
+              </span>
+            ) : (
+              <button
+                type="button"
+                className="card flex h-11 w-11 items-center justify-center bg-accent text-accent-ink"
+                aria-label={dict.addMarket}
+                onClick={() => onAdd(previewId)}
+              >
+                <PlusIcon size={18} />
+              </button>
+            )
+          ) : null}
         </div>
-        <div className="max-h-[64dvh] space-y-2 overflow-y-auto pb-4">
-          {MARKET_CATEGORIES.map((category) => {
-            const open = openCategory === category.id;
-            const items = MARKET_CATALOG.filter((item) => item.category === category.id);
-            return (
-              <div key={category.id} className="overflow-hidden rounded-[14px] border border-line">
-                <button
-                  type="button"
-                  className="flex w-full items-center justify-between px-4 py-3 text-start font-semibold"
-                  onClick={() => onToggleCategory(category.id)}
-                >
-                  <span>{locale === "fa" ? category.fa : category.en}</span>
-                  <ChevronDown
-                    size={18}
-                    className={`muted transition-transform duration-200 ${open ? "rotate-180" : ""}`}
+        {previewId ? null : (
+          <label className="relative mb-4 block">
+            <Search
+              size={18}
+              className="muted pointer-events-none absolute start-3 top-1/2 -translate-y-1/2"
+            />
+            <input
+              className="w-full rounded-2xl border border-line bg-bg py-3 pe-4 ps-10 outline-none"
+              value={query}
+              placeholder={dict.searchMarkets}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+          </label>
+        )}
+        <div
+          className="overflow-hidden transition-[height] duration-300 ease-out"
+          style={{ height: trackHeight, maxHeight: "56dvh" }}
+        >
+          <div
+            ref={trackRef}
+            className="flex items-start transition-transform duration-300 ease-out"
+            style={{
+              width: `${slideCount * 100}%`,
+              transform: slideTransform(slideIndex, slideCount, locale),
+            }}
+          >
+            {searching ? (
+              <div
+                className="max-h-[56dvh] space-y-1 overflow-y-auto pb-2"
+                style={{ width: `${100 / slideCount}%` }}
+              >
+                {visibleCategories.length === 0 && searchItems.length === 0 ? (
+                  <p className="muted px-2 py-6 text-center text-sm">{dict.noMarketResults}</p>
+                ) : null}
+                {!openCategory
+                  ? visibleCategories.map((item) => (
+                      <MarketCategoryRow
+                        key={item.id}
+                        category={item.id}
+                        label={locale === "fa" ? item.fa : item.en}
+                        Chevron={Chevron}
+                        onClick={() => {
+                          setQuery("");
+                          onToggleCategory(item.id);
+                        }}
+                      />
+                    ))
+                  : null}
+                {searchItems.map((item) => (
+                  <MarketPickRow
+                    key={item.id}
+                    item={item}
+                    locale={locale}
+                    dict={dict}
+                    added={watchlist.includes(item.id)}
+                    onAdd={onAdd}
+                    onInfo={setPreviewId}
                   />
-                </button>
+                ))}
+              </div>
+            ) : (
+              <>
                 <div
-                  className={`grid transition-[grid-template-rows] duration-300 ease-out ${
-                    open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
-                  }`}
+                  className="max-h-[56dvh] space-y-2 overflow-y-auto pb-2 pe-1"
+                  style={{ width: `${100 / slideCount}%` }}
                 >
-                  <div className="overflow-hidden">
-                    <div className="space-y-1 px-2 pb-2">
-                      {items.map((item) => {
-                        const added = watchlist.includes(item.id);
-                        return (
-                          <button
-                            key={item.id}
-                            type="button"
-                            className="flex w-full items-center justify-between rounded-xl px-2 py-2 text-start"
-                            onClick={() => onAdd(item.id)}
-                            disabled={added}
-                          >
-                            <span className="flex items-center gap-3">
-                              <img
-                                src={item.logo}
-                                alt=""
-                                className="h-9 w-9 rounded-full bg-white object-cover"
-                              />
-                              <span className="font-medium">
-                                {marketLabel(item.id, locale)}
-                              </span>
-                            </span>
-                            {added ? (
-                              <span className="muted flex items-center gap-1 text-xs">
-                                <Check size={14} />
-                                {dict.alreadyAdded}
-                              </span>
-                            ) : (
-                              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent text-accent-ink">
-                                <PlusIcon size={16} />
-                              </span>
-                            )}
-                          </button>
-                        );
-                      })}
+                  {MARKET_CATEGORIES.map((item) => (
+                    <MarketCategoryRow
+                      key={item.id}
+                      category={item.id}
+                      label={locale === "fa" ? item.fa : item.en}
+                      Chevron={Chevron}
+                      onClick={() => onToggleCategory(item.id)}
+                    />
+                  ))}
+                </div>
+                <div
+                  className="max-h-[56dvh] space-y-1 overflow-y-auto pb-2 ps-1"
+                  style={{ width: `${100 / slideCount}%` }}
+                >
+                  {categoryItems.map((item) => (
+                    <MarketPickRow
+                      key={item.id}
+                      item={item}
+                      locale={locale}
+                      dict={dict}
+                      added={watchlist.includes(item.id)}
+                      onAdd={onAdd}
+                      onInfo={setPreviewId}
+                    />
+                  ))}
+                </div>
+              </>
+            )}
+            <div
+              className="max-h-[56dvh] overflow-y-auto pb-1"
+              style={{ width: `${100 / slideCount}%` }}
+            >
+              {previewQuote ? (
+                <MarketDetailBody
+                  quote={previewQuote}
+                  locale={locale}
+                  dict={dict}
+                  returnsState={previewReturns}
+                />
+              ) : previewQuoteQuery.isError ? (
+                <p className="muted px-2 py-6 text-center text-sm">{dict.error}</p>
+              ) : previewId ? (
+                <div className="space-y-3 px-1">
+                  <div className="flex items-center gap-3">
+                    <Skeleton className="h-12 w-12 rounded-full" />
+                    <div className="space-y-2">
+                      <Skeleton className="h-4 w-28" />
+                      <Skeleton className="h-3 w-20" />
                     </div>
                   </div>
+                  <Skeleton className="h-28 w-full rounded-xl" />
+                  <Skeleton className="h-16 w-full rounded-xl" />
                 </div>
-              </div>
-            );
-          })}
+              ) : null}
+            </div>
+          </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+function slideTransform(index: number, count: number, locale: Locale) {
+  if (index === 0) return "translateX(0)";
+  const pct = (index * 100) / count;
+  return locale === "fa" ? `translateX(${pct}%)` : `translateX(-${pct}%)`;
+}
+
+function MarketCategoryRow({
+  category,
+  label,
+  Chevron,
+  onClick,
+}: {
+  category: MarketCategoryId;
+  label: string;
+  Chevron: typeof ChevronLeft;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className="flex w-full items-center justify-between rounded-[14px] border border-line px-3 py-2.5 text-start font-semibold"
+      onClick={onClick}
+    >
+      <span className="flex items-center gap-3">
+        <MarketCategoryIcon category={category} />
+        <span>{label}</span>
+      </span>
+      <Chevron size={18} className="muted" />
+    </button>
+  );
+}
+
+function MarketPickRow({
+  item,
+  locale,
+  dict,
+  added,
+  onAdd,
+  onInfo,
+}: {
+  item: MarketCatalogItem;
+  locale: Locale;
+  dict: Dictionary;
+  added: boolean;
+  onAdd: (id: string) => void;
+  onInfo: (id: string) => void;
+}) {
+  return (
+    <div className="flex w-full items-center justify-between rounded-xl px-2 py-2 text-start">
+      <span className="flex min-w-0 items-center gap-2">
+        <button
+          type="button"
+          className="muted flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-line bg-bg"
+          aria-label={dict.marketInfo}
+          onClick={() => onInfo(item.id)}
+        >
+          <CircleAlert size={16} />
+        </button>
+        <img
+          src={item.logo}
+          alt=""
+          className="h-9 w-9 shrink-0 rounded-full bg-white object-cover"
+        />
+        <span className="truncate font-medium">{marketLabel(item.id, locale)}</span>
+      </span>
+      <span className="flex shrink-0 items-center">
+        {added ? (
+          <span className="muted flex items-center gap-1 text-xs">
+            <Check size={14} />
+            {dict.alreadyAdded}
+          </span>
+        ) : (
+          <button
+            type="button"
+            className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent text-accent-ink"
+            aria-label={dict.addMarket}
+            onClick={() => onAdd(item.id)}
+          >
+            <PlusIcon size={16} />
+          </button>
+        )}
+      </span>
     </div>
   );
 }

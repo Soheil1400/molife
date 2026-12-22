@@ -1,3 +1,4 @@
+import { TSETMC_INS_CODE } from "@/server/tsetmc-iran";
 import { isMarketId } from "@/utils/market-catalog";
 import type { MarketReturns } from "@/model/market";
 
@@ -37,6 +38,36 @@ const CRYPTO_GECKO: Record<string, string> = {
   dai: "dai",
   xlm: "stellar",
   bch: "bitcoin-cash",
+  wbt: "whitebit",
+  cc: "canton-network",
+  ltc: "litecoin",
+  rlusd: "ripple-usd",
+  xaut: "tether-gold",
+  near: "near",
+  usdg: "global-dollar",
+  uni: "uniswap",
+  avax: "avalanche-2",
+  pyusd: "paypal-usd",
+  sui: "sui",
+  gram: "the-open-network",
+  hbar: "hedera-hashgraph",
+  usd1: "usd1-wlfi",
+  tao: "bittensor",
+  shib: "shiba-inu",
+  cro: "crypto-com-chain",
+  qnt: "quant-network",
+  okb: "okb",
+  pepe: "pepe",
+  ena: "ethena",
+  paxg: "pax-gold",
+  usdd: "usdd",
+  vvv: "venice-token",
+  aave: "aave",
+  jst: "just",
+  meme: "memecore",
+  rain: "rain",
+  htx: "htx-dao",
+  morpho: "morpho",
 };
 
 const CRYPTO_YAHOO: Record<string, string> = {
@@ -60,6 +91,28 @@ const CRYPTO_YAHOO: Record<string, string> = {
   dai: "DAI-USD",
   xlm: "XLM-USD",
   bch: "BCH-USD",
+  wbt: "WBT-USD",
+  ltc: "LTC-USD",
+  rlusd: "RLUSD-USD",
+  xaut: "XAUT-USD",
+  near: "NEAR-USD",
+  uni: "UNI7083-USD",
+  avax: "AVAX-USD",
+  pyusd: "PYUSD-USD",
+  sui: "SUI20947-USD",
+  gram: "GRAM-USD",
+  hbar: "HBAR-USD",
+  tao: "TAO22974-USD",
+  shib: "SHIB-USD",
+  cro: "CRO-USD",
+  qnt: "QNT-USD",
+  okb: "OKB-USD",
+  pepe: "PEPE24478-USD",
+  ena: "ENA-USD",
+  paxg: "PAXG-USD",
+  usdd: "USDD-USD",
+  aave: "AAVE-USD",
+  jst: "JST-USD",
 };
 
 const YAHOO_SYMBOLS: Record<string, string> = {
@@ -72,6 +125,7 @@ const YAHOO_SYMBOLS: Record<string, string> = {
   bond10: "^TNX",
   bond2: "2YY=F",
   sp500: "^GSPC",
+  nasdaq: "^IXIC",
   aapl: "AAPL",
   googl: "GOOGL",
   nvda: "NVDA",
@@ -92,6 +146,34 @@ const YAHOO_SYMBOLS: Record<string, string> = {
   xom: "XOM",
   jnj: "JNJ",
   ma: "MA",
+  csco: "CSCO",
+  abbv: "ABBV",
+  pltr: "PLTR",
+  cost: "COST",
+  panw: "PANW",
+  cvx: "CVX",
+  pg: "PG",
+  ko: "KO",
+  orcl: "ORCL",
+  ge: "GE",
+  mrk: "MRK",
+  hd: "HD",
+  bac: "BAC",
+  intc: "INTC",
+  unh: "UNH",
+  anet: "ANET",
+  pm: "PM",
+  rtx: "RTX",
+  txn: "TXN",
+  tmo: "TMO",
+  cat: "CAT",
+  ibm: "IBM",
+  crwd: "CRWD",
+  ms: "MS",
+  nflx: "NFLX",
+  amgn: "AMGN",
+  amat: "AMAT",
+  lrcx: "LRCX",
 };
 
 const TGJU_SYMBOLS: Record<string, string> = {
@@ -234,8 +316,9 @@ async function loadTgjuPoints(id: string) {
 }
 
 async function loadGoldFundPoints(id: string) {
+  const ins = GOLD_FUND_INS[id] ?? TSETMC_INS_CODE[id];
   const data = await fetchJson(
-    `https://cdn.tsetmc.com/api/ClosingPrice/GetClosingPriceDailyList/${GOLD_FUND_INS[id]}/500`,
+    `https://cdn.tsetmc.com/api/ClosingPrice/GetClosingPriceDailyList/${ins}/500`,
   );
   const rows = Array.isArray(data?.closingPriceDaily) ? data.closingPriceDaily : [];
   return rows.map((row: { dEven?: unknown; pClosing?: unknown; pDrCotVal?: unknown }) => {
@@ -297,7 +380,7 @@ async function loadPoints(id: string): Promise<Point[]> {
   }
   if (YAHOO_SYMBOLS[id]) return loadYahooPoints(YAHOO_SYMBOLS[id]);
   if (TGJU_SYMBOLS[id]) return loadTgjuPoints(id);
-  if (GOLD_FUND_INS[id]) return loadGoldFundPoints(id);
+  if (GOLD_FUND_INS[id] || TSETMC_INS_CODE[id]) return loadGoldFundPoints(id);
   if (id === "wallgold") return loadWallgoldPoints();
   if (id === "talasea") return loadTalaseaPoints();
   if (id === "milli") return loadMilliPoints();

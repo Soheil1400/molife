@@ -8,6 +8,7 @@ import type {
   StatsResponse,
 } from "@/model/query";
 import type { MarketReturns } from "@/model/market";
+import type { UserProfile } from "@/utils/profile";
 
 export type {
   AssetRecord,
@@ -24,6 +25,7 @@ export const queryKeys = {
   installments: ["installments"] as const,
   markets: (ids: string[]) => ["markets", ids.join(",")] as const,
   marketReturns: (id: string) => ["market-returns", id] as const,
+  profile: ["profile"] as const,
 };
 
 export function transactionsQuery(year: number, month: number) {
@@ -59,6 +61,13 @@ export function installmentsQuery() {
   });
 }
 
+export function profileQuery() {
+  return queryOptions({
+    queryKey: queryKeys.profile,
+    queryFn: () => api<{ profile: UserProfile }>("/api/profile"),
+  });
+}
+
 export function marketsQuery(ids: string[]) {
   return queryOptions({
     queryKey: queryKeys.markets(ids),
@@ -66,6 +75,7 @@ export function marketsQuery(ids: string[]) {
     enabled: ids.length > 0,
     refetchInterval: 5000,
     staleTime: 0,
+    placeholderData: (previous) => previous,
   });
 }
 

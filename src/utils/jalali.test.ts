@@ -4,6 +4,7 @@ import {
   daysInJalaliMonth,
   getJalaliParts,
   jalaliToDate,
+  formatJalaliMonthYear,
   monthLabel,
   shiftJalaliMonth,
 } from "@/utils/jalali";
@@ -34,6 +35,11 @@ describe("jalali", () => {
       day: 30,
     });
     expect(addJalaliMonths(1404, 11, 30, 1).day).toBe(29);
+  });
+
+  it("formats month and year", () => {
+    expect(formatJalaliMonthYear(1405, 11, "fa")).toBe("بهمن ۱۴۰۵");
+    expect(formatJalaliMonthYear(1405, 11, "en")).toBe("Bahman 1405");
   });
 
   it("returns month labels", () => {

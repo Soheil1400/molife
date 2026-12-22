@@ -6,7 +6,9 @@ export type MarketCategoryId =
   | "commodities"
   | "goldFunds"
   | "onlineGold"
-  | "domestic";
+  | "domestic"
+  | "iranStocks"
+  | "iranLeveraged";
 
 export type MarketCatalogItem = {
   id: string;
@@ -15,6 +17,7 @@ export type MarketCatalogItem = {
   en: string;
   unit: MarketUnit;
   logo: string;
+  keywords?: string;
 };
 
 export type MarketQuote = {

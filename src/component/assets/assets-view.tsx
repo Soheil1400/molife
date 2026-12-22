@@ -8,6 +8,7 @@ import { AssetAddDrawer } from "@/component/assets/asset-add-drawer";
 import { AssetDeleteDrawer } from "@/component/assets/asset-delete-drawer";
 import { AssetEditDrawer } from "@/component/assets/asset-edit-drawer";
 import { AssetGroupCard } from "@/component/assets/asset-group-card";
+import { GoalProgress } from "@/component/goal-progress";
 import { PlusIcon } from "@/component/plus-icon";
 import { PageHeader } from "@/component/page-header";
 import { ProfileButton } from "@/component/profile-button";
@@ -25,7 +26,7 @@ import {
   parseAmount,
   parseDecimal,
 } from "@/utils/format";
-import { assetsQuery, queryKeys } from "@/utils/queries";
+import { assetsQuery, profileQuery, queryKeys } from "@/utils/queries";
 import type { AssetCategoryId, AssetType } from "@/model/constants";
 import type { AssetRecord } from "@/model/query";
 import type { Snack } from "@/model/ui";
@@ -34,6 +35,7 @@ export function AssetsView() {
   const { dict, locale } = useApp();
   const queryClient = useQueryClient();
   const assetsQueryResult = useQuery(assetsQuery());
+  const profileQueryResult = useQuery(profileQuery());
   const assets = assetsQueryResult.data?.assets;
   const [adding, setAdding] = useState(false);
   const [addVisible, setAddVisible] = useState(false);
@@ -307,6 +309,14 @@ export function AssetsView() {
           <AnimatedNumber value={total} format={(value) => formatToman(value, locale)} />
         </p>
         <p className="muted mt-2 text-xs">{dict.netWorthHint}</p>
+        {profileQueryResult.data?.profile ? (
+          <GoalProgress
+            current={total}
+            goalAmount={profileQueryResult.data.profile.goalAmount}
+            locale={locale}
+            dict={dict}
+          />
+        ) : null}
       </section>
 
       {(error && !adding && !editingLot) || assetsQueryResult.isError ? (

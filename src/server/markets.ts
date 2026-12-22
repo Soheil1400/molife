@@ -3,6 +3,7 @@ import {
   MARKET_CATALOG_MAP,
   isMarketId,
 } from "@/utils/market-catalog";
+import { TSETMC_INS_ID } from "@/server/tsetmc-iran";
 import type { MarketQuote, MarketUnit } from "@/model/market";
 
 export type { MarketQuote, MarketUnit };
@@ -43,6 +44,36 @@ const CRYPTO_GECKO: Record<string, string> = {
   dai: "dai",
   xlm: "stellar",
   bch: "bitcoin-cash",
+  wbt: "whitebit",
+  cc: "canton-network",
+  ltc: "litecoin",
+  rlusd: "ripple-usd",
+  xaut: "tether-gold",
+  near: "near",
+  usdg: "global-dollar",
+  uni: "uniswap",
+  avax: "avalanche-2",
+  pyusd: "paypal-usd",
+  sui: "sui",
+  gram: "the-open-network",
+  hbar: "hedera-hashgraph",
+  usd1: "usd1-wlfi",
+  tao: "bittensor",
+  shib: "shiba-inu",
+  cro: "crypto-com-chain",
+  qnt: "quant-network",
+  okb: "okb",
+  pepe: "pepe",
+  ena: "ethena",
+  paxg: "pax-gold",
+  usdd: "usdd",
+  vvv: "venice-token",
+  aave: "aave",
+  jst: "just",
+  meme: "memecore",
+  rain: "rain",
+  htx: "htx-dao",
+  morpho: "morpho",
 };
 
 const CRYPTO_YAHOO: Record<string, string> = {
@@ -66,6 +97,28 @@ const CRYPTO_YAHOO: Record<string, string> = {
   dai: "DAI-USD",
   xlm: "XLM-USD",
   bch: "BCH-USD",
+  wbt: "WBT-USD",
+  ltc: "LTC-USD",
+  rlusd: "RLUSD-USD",
+  xaut: "XAUT-USD",
+  near: "NEAR-USD",
+  uni: "UNI7083-USD",
+  avax: "AVAX-USD",
+  pyusd: "PYUSD-USD",
+  sui: "SUI20947-USD",
+  gram: "GRAM-USD",
+  hbar: "HBAR-USD",
+  tao: "TAO22974-USD",
+  shib: "SHIB-USD",
+  cro: "CRO-USD",
+  qnt: "QNT-USD",
+  okb: "OKB-USD",
+  pepe: "PEPE24478-USD",
+  ena: "ENA-USD",
+  paxg: "PAXG-USD",
+  usdd: "USDD-USD",
+  aave: "AAVE-USD",
+  jst: "JST-USD",
 };
 
 const YAHOO_SYMBOLS: Record<string, { symbol: string; live?: boolean }> = {
@@ -78,6 +131,7 @@ const YAHOO_SYMBOLS: Record<string, { symbol: string; live?: boolean }> = {
   bond10: { symbol: "^TNX" },
   bond2: { symbol: "2YY=F" },
   sp500: { symbol: "^GSPC" },
+  nasdaq: { symbol: "^IXIC" },
   aapl: { symbol: "AAPL" },
   googl: { symbol: "GOOGL" },
   nvda: { symbol: "NVDA" },
@@ -98,6 +152,34 @@ const YAHOO_SYMBOLS: Record<string, { symbol: string; live?: boolean }> = {
   xom: { symbol: "XOM" },
   jnj: { symbol: "JNJ" },
   ma: { symbol: "MA" },
+  csco: { symbol: "CSCO" },
+  abbv: { symbol: "ABBV" },
+  pltr: { symbol: "PLTR" },
+  cost: { symbol: "COST" },
+  panw: { symbol: "PANW" },
+  cvx: { symbol: "CVX" },
+  pg: { symbol: "PG" },
+  ko: { symbol: "KO" },
+  orcl: { symbol: "ORCL" },
+  ge: { symbol: "GE" },
+  mrk: { symbol: "MRK" },
+  hd: { symbol: "HD" },
+  bac: { symbol: "BAC" },
+  intc: { symbol: "INTC" },
+  unh: { symbol: "UNH" },
+  anet: { symbol: "ANET" },
+  pm: { symbol: "PM" },
+  rtx: { symbol: "RTX" },
+  txn: { symbol: "TXN" },
+  tmo: { symbol: "TMO" },
+  cat: { symbol: "CAT" },
+  ibm: { symbol: "IBM" },
+  crwd: { symbol: "CRWD" },
+  ms: { symbol: "MS" },
+  nflx: { symbol: "NFLX" },
+  amgn: { symbol: "AMGN" },
+  amat: { symbol: "AMAT" },
+  lrcx: { symbol: "LRCX" },
 };
 
 const TGJU_KEYS: Record<string, string> = {
@@ -326,6 +408,34 @@ const FINNHUB_SYMBOLS: Record<string, string> = {
   xom: "XOM",
   jnj: "JNJ",
   ma: "MA",
+  csco: "CSCO",
+  abbv: "ABBV",
+  pltr: "PLTR",
+  cost: "COST",
+  panw: "PANW",
+  cvx: "CVX",
+  pg: "PG",
+  ko: "KO",
+  orcl: "ORCL",
+  ge: "GE",
+  mrk: "MRK",
+  hd: "HD",
+  bac: "BAC",
+  intc: "INTC",
+  unh: "UNH",
+  anet: "ANET",
+  pm: "PM",
+  rtx: "RTX",
+  txn: "TXN",
+  tmo: "TMO",
+  cat: "CAT",
+  ibm: "IBM",
+  crwd: "CRWD",
+  ms: "MS",
+  nflx: "NFLX",
+  amgn: "AMGN",
+  amat: "AMAT",
+  lrcx: "LRCX",
 };
 
 const SPARK_IDS = Object.keys(YAHOO_SYMBOLS).filter(
@@ -340,23 +450,26 @@ const METAL_SYMBOLS: Record<string, string> = {
 
 async function yahooSparkQuotes(symbols: string[]) {
   if (symbols.length === 0) return {};
-  const data = await fetchJson(
-    `https://query1.finance.yahoo.com/v7/finance/spark?symbols=${encodeURIComponent(symbols.join(","))}&range=1d&interval=5m`,
-    false,
-  );
   const mapped: Record<string, QuoteInput> = {};
-  for (const item of data?.spark?.result ?? []) {
-    const symbol = String(item?.symbol ?? "");
-    const meta = item?.response?.[0]?.meta;
-    const price = Number(meta?.regularMarketPrice);
-    if (!symbol || !Number.isFinite(price)) continue;
-    const change = Number(meta?.regularMarketChangePercent);
-    mapped[symbol] = {
-      price,
-      changePercent: Number.isFinite(change) ? change : null,
-      high: finiteOrNull(meta?.regularMarketDayHigh),
-      low: finiteOrNull(meta?.regularMarketDayLow),
-    };
+  for (let index = 0; index < symbols.length; index += 20) {
+    const chunk = symbols.slice(index, index + 20);
+    const data = await fetchJson(
+      `https://query1.finance.yahoo.com/v7/finance/spark?symbols=${encodeURIComponent(chunk.join(","))}&range=1d&interval=5m`,
+      false,
+    );
+    for (const item of data?.spark?.result ?? []) {
+      const symbol = String(item?.symbol ?? "");
+      const meta = item?.response?.[0]?.meta;
+      const price = Number(meta?.regularMarketPrice);
+      if (!symbol || !Number.isFinite(price)) continue;
+      const change = Number(meta?.regularMarketChangePercent);
+      mapped[symbol] = {
+        price,
+        changePercent: Number.isFinite(change) ? change : null,
+        high: finiteOrNull(meta?.regularMarketDayHigh),
+        low: finiteOrNull(meta?.regularMarketDayLow),
+      };
+    }
   }
   return mapped;
 }
@@ -791,7 +904,7 @@ async function loadGeckoQuotes(ids: string[]) {
   const geckoIds = Object.values(CRYPTO_GECKO);
   if (geckoIds.length === 0) return {};
   const data = await fetchJson(
-    `https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=${geckoIds.join(",")}&price_change_percentage=24h`,
+    `https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=${geckoIds.join(",")}&price_change_percentage=24h&per_page=250`,
     false,
   );
   const byGecko = new Map(
@@ -861,19 +974,20 @@ async function loadGoldFundQuotes() {
   const payload = await fetchJson(TSETMC_MARKET_WATCH, true);
   const rows = Array.isArray(payload?.marketwatch) ? payload.marketwatch : [];
   const byTicker = new Map<string, Record<string, unknown>>();
+  const byInsId = new Map<string, Record<string, unknown>>();
   for (const row of rows) {
     const insId = String(row?.insID ?? "");
+    if (insId) byInsId.set(insId, row);
     if (!insId.startsWith("IRTK")) continue;
     const ticker = normalizeFa(row?.lva);
     if (!ticker || /\d$/.test(ticker)) continue;
     byTicker.set(ticker, row);
   }
   const mapped: Record<string, QuoteInput> = {};
-  for (const [id, ticker] of Object.entries(GOLD_FUND_TICKERS)) {
-    const row = byTicker.get(ticker);
-    if (!row) continue;
+  const applyRow = (id: string, row: Record<string, unknown> | undefined) => {
+    if (!row) return;
     const last = rialToToman(row.pdv) ?? rialToToman(row.pcl) ?? rialToToman(row.pClosing);
-    if (last == null) continue;
+    if (last == null) return;
     const yesterday = rialToToman(row.py) ?? rialToToman(row.yClose);
     const change =
       yesterday != null && yesterday !== 0 ? ((last - yesterday) / yesterday) * 100 : null;
@@ -883,6 +997,12 @@ async function loadGoldFundQuotes() {
       high: rialToToman(row.pmx) ?? rialToToman(row.priceMax),
       low: rialToToman(row.pmn) ?? rialToToman(row.priceMin),
     };
+  };
+  for (const [id, ticker] of Object.entries(GOLD_FUND_TICKERS)) {
+    applyRow(id, byTicker.get(ticker));
+  }
+  for (const [id, insId] of Object.entries(TSETMC_INS_ID)) {
+    applyRow(id, byInsId.get(insId));
   }
   goldFundCache = { at: Date.now(), data: mapped };
   return mapped;
@@ -974,10 +1094,10 @@ async function loadQuote(
   if (id === "silver") return safeQuote(id, loadSilverQuote);
   if (id === "copper") return safeQuote(id, loadCopperQuote);
   if (id === "brent") return safeQuote(id, loadBrentQuote);
-  if (GOLD_FUND_TICKERS[id]) {
+  if (GOLD_FUND_TICKERS[id] || TSETMC_INS_ID[id]) {
     return safeQuote(id, async () => {
       const quote = extras.goldFunds[id];
-      if (!quote) throw new Error(`No gold fund price for ${id}`);
+      if (!quote) throw new Error(`No TSETMC price for ${id}`);
       return quote;
     });
   }
@@ -1020,7 +1140,7 @@ const freshQuotes = new Map<string, { at: number; quote: MarketQuote }>();
 
 async function loadMarketQuotes(ids: string[]): Promise<MarketQuote[]> {
   const needsTgju = ids.some((id) => TGJU_KEYS[id]);
-  const needsGoldFunds = ids.some((id) => GOLD_FUND_TICKERS[id]);
+  const needsGoldFunds = ids.some((id) => GOLD_FUND_TICKERS[id] || TSETMC_INS_ID[id]);
   const cryptoIds = ids.filter((id) => CRYPTO_GECKO[id]);
   const stockIds = ids.filter((id) => SPARK_IDS.includes(id));
   const onlineGoldIds = ids.filter((id) => ONLINE_GOLD_LOADERS[id]);

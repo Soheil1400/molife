@@ -12,7 +12,9 @@ import { useApp } from "@/component/providers";
 import { CardSkeleton, Skeleton } from "@/component/skeleton";
 import { sumLiveValue } from "@/utils/assets";
 import { sumByType } from "@/utils/home";
-import { assetsQuery, transactionsQuery } from "@/utils/queries";
+import { assetsQuery, profileQuery, transactionsQuery } from "@/utils/queries";
+import { formatJalaliMonthYear } from "@/utils/jalali";
+import { welcomeTitle } from "@/utils/profile";
 import { useJalaliToday } from "@/utils/use-jalali-today";
 
 export function HomeView() {
@@ -23,11 +25,16 @@ export function HomeView() {
     enabled: Boolean(today),
   });
   const assetsQueryResult = useQuery(assetsQuery());
+  const profileQueryResult = useQuery(profileQuery());
 
   const transactions = transactionsQueryResult.data?.transactions ?? [];
   const totalAssets = sumLiveValue(assetsQueryResult.data?.assets ?? []);
+  const profile = profileQueryResult.data?.profile;
   const loading =
-    !today || transactionsQueryResult.isPending || assetsQueryResult.isPending;
+    !today ||
+    transactionsQueryResult.isPending ||
+    assetsQueryResult.isPending ||
+    profileQueryResult.isPending;
 
   const income = sumByType(transactions, "income");
   const expense = sumByType(transactions, "expense");
@@ -59,7 +66,21 @@ export function HomeView() {
       <PageHeader className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <BrandLogo size={44} />
-          <h1 className="text-2xl font-bold">{dict.appName}</h1>
+          {profileQueryResult.isPending ? (
+            <div className="space-y-1">
+              <Skeleton className="h-4 w-36" />
+              <Skeleton className="h-3 w-20" />
+            </div>
+          ) : (
+            <div>
+              <h1 className="text-sm font-bold leading-snug">
+                {welcomeTitle(profile?.firstName ?? "", locale, dict.appName)}
+              </h1>
+              <p className="muted mt-0.5 text-xs">
+                {formatJalaliMonthYear(today.year, today.month, locale)}
+              </p>
+            </div>
+          )}
         </div>
         <ProfileButton />
       </PageHeader>
@@ -84,6 +105,7 @@ export function HomeView() {
             expense={expense}
             locale={locale}
             dict={dict}
+            goalAmount={profile?.goalAmount ?? null}
           />
 
           <Link

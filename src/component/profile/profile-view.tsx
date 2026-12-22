@@ -1,16 +1,82 @@
 "use client";
 
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useQueryClient } from "@tanstack/react-query";
-import { Languages, LogOut, Moon, Sun } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Languages, LogOut, Moon, Sun, Target, UserRound } from "lucide-react";
 import { BackButton } from "@/component/back-button";
+import { Field } from "@/component/field";
 import { PageHeader } from "@/component/page-header";
 import { useApp } from "@/component/providers";
+import { Skeleton } from "@/component/skeleton";
+import { Snackbar } from "@/component/snackbar";
+import { api } from "@/utils/client";
+import { formatInputAmount, parseAmount, toLatinDigits } from "@/utils/format";
+import { profileQuery, queryKeys } from "@/utils/queries";
+import type { UserProfile } from "@/utils/profile";
+import type { Snack } from "@/model/ui";
 
 export function ProfileView() {
   const { dict, locale, theme, setLocale, setTheme } = useApp();
   const router = useRouter();
   const queryClient = useQueryClient();
+  const profileQueryResult = useQuery(profileQuery());
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [job, setJob] = useState("");
+  const [age, setAge] = useState("");
+  const [goalAmount, setGoalAmount] = useState("");
+  const [hydrated, setHydrated] = useState(false);
+  const [error, setError] = useState("");
+  const [snack, setSnack] = useState<Snack | null>(null);
+  const snackTimer = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (snackTimer.current) window.clearTimeout(snackTimer.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    const profile = profileQueryResult.data?.profile;
+    if (!profile || hydrated) return;
+    setFirstName(profile.firstName);
+    setLastName(profile.lastName);
+    setJob(profile.job);
+    setAge(profile.age == null ? "" : String(profile.age));
+    setGoalAmount(
+      profile.goalAmount == null
+        ? ""
+        : formatInputAmount(String(Math.round(profile.goalAmount)), locale),
+    );
+    setHydrated(true);
+  }, [hydrated, locale, profileQueryResult.data]);
+
+  function showSnack(text: string, tone: Snack["tone"] = "ok") {
+    if (snackTimer.current) window.clearTimeout(snackTimer.current);
+    setSnack({ text, tone });
+    snackTimer.current = window.setTimeout(() => {
+      setSnack(null);
+      snackTimer.current = null;
+    }, 3200);
+  }
+
+  const saveProfile = useMutation({
+    mutationFn: (payload: UserProfile) =>
+      api<{ profile: UserProfile }>("/api/profile", {
+        method: "PATCH",
+        body: JSON.stringify(payload),
+      }),
+    onSuccess: async (data) => {
+      queryClient.setQueryData(queryKeys.profile, data);
+      setError("");
+      showSnack(dict.profileSaved);
+    },
+    onError: () => {
+      setError(dict.error);
+      showSnack(dict.error, "err");
+    },
+  });
 
   async function logout() {
     await fetch("/api/auth/logout", { method: "POST" });
@@ -19,12 +85,83 @@ export function ProfileView() {
     router.refresh();
   }
 
+  function onSubmit(event: FormEvent) {
+    event.preventDefault();
+    const parsedAge = age.trim() ? Number(toLatinDigits(age).replace(/[^\d]/g, "")) : null;
+    const parsedGoal = goalAmount.trim() ? parseAmount(goalAmount) : null;
+    if (parsedAge != null && (parsedAge < 1 || parsedAge > 120)) {
+      setError(dict.required);
+      showSnack(dict.required, "warn");
+      return;
+    }
+    if (parsedGoal != null && parsedGoal <= 0) {
+      setError(dict.required);
+      showSnack(dict.required, "warn");
+      return;
+    }
+    saveProfile.mutate({
+      firstName: firstName.trim(),
+      lastName: lastName.trim(),
+      job: job.trim(),
+      age: parsedAge,
+      goalTitle: "",
+      goalAmount: parsedGoal,
+    });
+  }
+
   return (
     <main className="px-4 pb-6">
       <PageHeader className="flex items-center justify-between">
         <h1 className="text-2xl font-bold">{dict.profile}</h1>
         <BackButton href="/home" />
       </PageHeader>
+
+      {profileQueryResult.isPending ? (
+        <section className="card mb-4 space-y-3 p-5">
+          <Skeleton className="h-5 w-24" />
+          <Skeleton className="h-12 w-full" />
+          <Skeleton className="h-12 w-full" />
+          <Skeleton className="h-12 w-full" />
+        </section>
+      ) : (
+        <form className="mb-4 space-y-4" onSubmit={onSubmit}>
+          <section className="card space-y-4 p-5">
+            <div className="flex items-center gap-2">
+              <UserRound size={18} />
+              <h2 className="font-semibold">{dict.personalInfo}</h2>
+            </div>
+            <Field label={dict.firstName} value={firstName} onChange={setFirstName} />
+            <Field label={dict.lastName} value={lastName} onChange={setLastName} />
+            <Field label={dict.job} value={job} onChange={setJob} />
+            <Field
+              label={dict.age}
+              value={age}
+              onChange={(value) => setAge(toLatinDigits(value).replace(/[^\d]/g, "").slice(0, 3))}
+            />
+          </section>
+          <section className="card space-y-4 p-5">
+            <div className="flex items-center gap-2">
+              <Target size={18} />
+              <h2 className="font-semibold">{dict.financialGoal}</h2>
+            </div>
+            <Field
+              label={dict.goalAmount}
+              value={goalAmount}
+              onChange={(value) => setGoalAmount(formatInputAmount(value, locale))}
+            />
+          </section>
+          {error || profileQueryResult.isError ? (
+            <p className="text-sm text-danger">{error || dict.error}</p>
+          ) : null}
+          <button
+            className="accent-btn w-full rounded-lg py-3 font-semibold"
+            disabled={saveProfile.isPending}
+          >
+            {dict.save}
+          </button>
+        </form>
+      )}
+
       <section className="card mb-4 p-5">
         <div className="mb-3 flex items-center gap-2">
           <Languages size={18} />
@@ -72,6 +209,7 @@ export function ProfileView() {
         <LogOut size={18} />
         {dict.logout}
       </button>
+      {snack ? <Snackbar snack={snack} /> : null}
     </main>
   );
 }
