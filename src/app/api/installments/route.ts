@@ -1,0 +1,103 @@
+import { prisma } from "@/lib/prisma";
+import { requireUser } from "@/lib/require-user";
+import { EXPENSE_CATEGORIES } from "@/lib/constants";
+import { jalaliToDate } from "@/lib/jalali";
+import {
+  buildInstallmentSchedule,
+  isInstallmentPlanType,
+  isInstallmentProvider,
+} from "@/lib/installments";
+
+export async function GET() {
+  const user = await requireUser();
+  if (!user) return Response.json({ error: "Unauthorized" }, { status: 401 });
+
+  const transactions = await prisma.transaction.findMany({
+    where: {
+      userId: user.userId,
+      installmentPlanId: { not: null },
+    },
+    orderBy: [{ date: "asc" }, { installmentIndex: "asc" }],
+  });
+
+  return Response.json({ transactions });
+}
+
+export async function POST(request: Request) {
+  const user = await requireUser();
+  if (!user) return Response.json({ error: "Unauthorized" }, { status: 401 });
+
+  const body = await request.json().catch(() => null);
+  const name = String(body?.name ?? "").trim();
+  const amount = Math.round(Number(body?.amount));
+  const category = String(body?.category ?? "");
+  const provider = String(body?.provider ?? "");
+  const planType = String(body?.planType ?? "");
+  const year = Number(body?.year);
+  const month = Number(body?.month);
+  const day = Number(body?.day);
+
+  if (
+    !name ||
+    !Number.isFinite(amount) ||
+    amount <= 0 ||
+    !EXPENSE_CATEGORIES.includes(category as never) ||
+    !isInstallmentProvider(provider) ||
+    !isInstallmentPlanType(planType) ||
+    !Number.isInteger(year) ||
+    !Number.isInteger(month) ||
+    !Number.isInteger(day) ||
+    year < 1300 ||
+    month < 1 ||
+    month > 12 ||
+    day < 1 ||
+    day > 31
+  ) {
+    return Response.json({ error: "invalid" }, { status: 400 });
+  }
+
+  const schedule = buildInstallmentSchedule(
+    provider,
+    planType,
+    { year, month, day },
+    amount,
+  );
+  if (schedule.length === 0) {
+    return Response.json({ error: "invalid" }, { status: 400 });
+  }
+
+  const plan = await prisma.installmentPlan.create({
+    data: {
+      userId: user.userId,
+      provider,
+      planType,
+      name,
+      totalAmount: amount,
+      category,
+      purchaseYear: year,
+      purchaseMonth: month,
+      purchaseDay: day,
+      transactions: {
+        create: schedule.map((item) => ({
+          userId: user.userId,
+          type: "expense",
+          name,
+          amount: item.amount,
+          quantity: 1,
+          category,
+          date: jalaliToDate(item.year, item.month, item.day),
+          jalaliYear: item.year,
+          jalaliMonth: item.month,
+          jalaliDay: item.day,
+          installmentIndex: item.index,
+          installmentCount: schedule.length,
+          provider,
+          planType,
+        })),
+      },
+    },
+    include: { transactions: true },
+  });
+
+  return Response.json({ plan });
+}

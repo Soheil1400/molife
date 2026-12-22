@@ -1,0 +1,66 @@
+import { prisma } from "@/lib/prisma";
+import { requireUser } from "@/lib/require-user";
+import { getJalaliParts } from "@/lib/jalali";
+
+export async function GET(request: Request) {
+  const user = await requireUser();
+  if (!user) return Response.json({ error: "Unauthorized" }, { status: 401 });
+
+  const { searchParams } = new URL(request.url);
+  const today = getJalaliParts();
+  const year = Number(searchParams.get("year")) || today.year;
+  const monthParam = searchParams.get("month");
+  const month = monthParam ? Number(monthParam) : 0;
+
+  const transactions = await prisma.transaction.findMany({
+    where: {
+      userId: user.userId,
+      jalaliYear: year,
+      ...(month > 0 ? { jalaliMonth: month } : {}),
+    },
+  });
+
+  const monthly = Array.from({ length: 12 }, (_, index) => ({
+    month: index + 1,
+    income: 0,
+    expense: 0,
+  }));
+
+  const categories: Record<string, number> = {};
+  const incomeCategories: Record<string, number> = {};
+  let income = 0;
+  let expense = 0;
+
+  for (const tx of transactions) {
+    if (tx.type === "income") {
+      income += tx.amount;
+      monthly[tx.jalaliMonth - 1].income += tx.amount;
+      incomeCategories[tx.category] = (incomeCategories[tx.category] ?? 0) + tx.amount;
+    } else {
+      expense += tx.amount;
+      monthly[tx.jalaliMonth - 1].expense += tx.amount;
+      categories[tx.category] = (categories[tx.category] ?? 0) + tx.amount;
+    }
+  }
+
+  const years = await prisma.transaction.findMany({
+    where: { userId: user.userId },
+    distinct: ["jalaliYear"],
+    select: { jalaliYear: true },
+    orderBy: { jalaliYear: "desc" },
+  });
+
+  return Response.json({
+    year,
+    month,
+    income,
+    expense,
+    balance: income - expense,
+    monthly,
+    categories,
+    incomeCategories,
+    years: years.map((item) => item.jalaliYear),
+    currentYear: today.year,
+    currentMonth: today.month,
+  });
+}

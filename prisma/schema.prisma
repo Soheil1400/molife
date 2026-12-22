@@ -1,0 +1,78 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id               String            @id @default(cuid())
+  name             String
+  email            String            @unique
+  passwordHash     String
+  createdAt        DateTime          @default(now())
+  transactions     Transaction[]
+  assets           Asset[]
+  installmentPlans InstallmentPlan[]
+}
+
+model Transaction {
+  id                 String           @id @default(cuid())
+  userId             String
+  user               User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type               String
+  name               String
+  amount             Int
+  quantity           Float            @default(1)
+  category           String
+  date               DateTime
+  jalaliYear         Int
+  jalaliMonth        Int
+  jalaliDay          Int
+  installmentPlanId  String?
+  installmentPlan    InstallmentPlan? @relation(fields: [installmentPlanId], references: [id], onDelete: SetNull)
+  installmentIndex   Int?
+  installmentCount   Int?
+  provider           String?
+  planType           String?
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  @@index([userId, jalaliYear, jalaliMonth])
+  @@index([userId, installmentPlanId])
+}
+
+model InstallmentPlan {
+  id             String        @id @default(cuid())
+  userId         String
+  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider       String
+  planType       String
+  name           String
+  totalAmount    Int
+  category       String
+  purchaseYear   Int
+  purchaseMonth  Int
+  purchaseDay    Int
+  createdAt      DateTime      @default(now())
+  transactions   Transaction[]
+
+  @@index([userId])
+}
+
+model Asset {
+  id           String   @id @default(cuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name         String
+  type         String
+  quantity     Float
+  buyPrice     Float?
+  manualValue  Int?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([userId])
+}

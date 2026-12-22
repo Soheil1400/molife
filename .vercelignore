@@ -1,0 +1,6 @@
+.env
+.env.*
+.dev.db
+dev.db
+dev.db-journal
+tmp-*

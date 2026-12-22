@@ -1,0 +1,24 @@
+import { compare } from "bcryptjs";
+import { prisma } from "@/lib/prisma";
+import { setSessionCookie } from "@/lib/session";
+
+export async function POST(request: Request) {
+  const body = await request.json().catch(() => null);
+  const email = String(body?.email ?? "").trim().toLowerCase();
+  const password = String(body?.password ?? "");
+
+  const user = await prisma.user.findUnique({ where: { email } });
+  if (!user || !(await compare(password, user.passwordHash))) {
+    return Response.json({ error: "loginFailed" }, { status: 401 });
+  }
+
+  await setSessionCookie({
+    userId: user.id,
+    email: user.email,
+    name: user.name,
+  });
+
+  return Response.json({
+    user: { id: user.id, name: user.name, email: user.email },
+  });
+}
