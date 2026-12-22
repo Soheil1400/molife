@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowDownLeft, ArrowUpRight, ChevronLeft, Wallet } from "lucide-react";
+import { BrandLogo } from "@/components/brand-logo";
 import { ProfileButton } from "@/components/profile-button";
 import { ProviderIcon } from "@/components/provider-icon";
 import { useApp } from "@/components/providers";
-import { CardSkeleton, PageHeaderSkeleton, Skeleton } from "@/components/skeleton";
+import { CardSkeleton, Skeleton } from "@/components/skeleton";
 import { TxIcon } from "@/components/tx-icon";
 import { TX_SAVED_EVENT } from "@/components/add-transaction-drawer";
 import { api } from "@/lib/client";
@@ -87,7 +88,13 @@ export default function HomePage() {
   if (!today) {
     return (
       <main className="px-4 pt-6">
-        <PageHeaderSkeleton />
+        <div className="mb-5 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <Skeleton className="h-11 w-11 rounded-xl" />
+            <Skeleton className="h-7 w-28" />
+          </div>
+          <Skeleton className="h-11 w-11 rounded-lg" />
+        </div>
         <section className="card mb-4 space-y-4 p-5">
           <Skeleton className="h-8 w-44" />
           <div className="grid grid-cols-2 gap-3">
@@ -103,7 +110,10 @@ export default function HomePage() {
   return (
     <main className="px-4 pt-6">
       <header className="mb-5 flex items-center justify-between">
-        <h1 className="text-2xl font-bold">{dict.appName}</h1>
+        <div className="flex items-center gap-3">
+          <BrandLogo size={44} />
+          <h1 className="text-2xl font-bold">{dict.appName}</h1>
+        </div>
         <ProfileButton />
       </header>
 

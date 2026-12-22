@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
-import { LockKeyhole, Mail, UserRound, Wallet } from "lucide-react";
+import { LockKeyhole, Mail, UserRound } from "lucide-react";
 import { BackButton } from "@/components/back-button";
+import { BrandLogo } from "@/components/brand-logo";
 import { useApp } from "@/components/providers";
 
 export default function RegisterPage() {
@@ -40,9 +41,7 @@ export default function RegisterPage() {
       <div className="card p-6">
         <div className="mb-6 flex items-center gap-3">
           <BackButton href="/login" />
-          <div className="accent-btn flex h-12 w-12 items-center justify-center rounded-lg">
-            <Wallet size={22} />
-          </div>
+          <BrandLogo size={48} />
           <div>
             <h1 className="text-2xl font-bold">{dict.appName}</h1>
             <p className="muted text-sm">{dict.createAccount}</p>

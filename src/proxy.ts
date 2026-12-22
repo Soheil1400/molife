@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { SESSION_COOKIE } from "@/lib/session-cookie";
 
-const PUBLIC_PATHS = ["/login", "/register"];
+const PUBLIC_PATHS = ["/", "/login", "/register"];
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -13,7 +13,13 @@ export function proxy(request: NextRequest) {
     pathname.startsWith("/_next") ||
     pathname.startsWith("/brands") ||
     pathname.startsWith("/fonts") ||
-    pathname === "/favicon.ico";
+    pathname.startsWith("/icons") ||
+    pathname.startsWith("/splash") ||
+    pathname.startsWith("/icon") ||
+    pathname.startsWith("/apple-icon") ||
+    pathname === "/favicon.ico" ||
+    pathname === "/sw.js" ||
+    pathname === "/manifest.webmanifest";
 
   if (isStatic || isAuthApi) {
     return NextResponse.next();
@@ -27,12 +33,8 @@ export function proxy(request: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  if (hasSession && (isPublic || pathname === "/")) {
+  if (hasSession && (pathname === "/login" || pathname === "/register")) {
     return NextResponse.redirect(new URL("/home", request.url));
-  }
-
-  if (!hasSession && pathname === "/") {
-    return NextResponse.redirect(new URL("/login", request.url));
   }
 
   return NextResponse.next();

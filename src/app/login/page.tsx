@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
-import { LockKeyhole, Mail, Wallet } from "lucide-react";
+import { LockKeyhole, Mail } from "lucide-react";
+import { BrandLogo } from "@/components/brand-logo";
 import { useApp } from "@/components/providers";
 
 export default function LoginPage() {
@@ -49,9 +50,7 @@ export default function LoginPage() {
     <div className="phone-shell flex min-h-dvh flex-col justify-center px-5 py-10">
       <div className="card p-6">
         <div className="mb-6 flex items-center gap-3">
-          <div className="accent-btn flex h-12 w-12 items-center justify-center rounded-lg">
-            <Wallet size={22} />
-          </div>
+          <BrandLogo size={48} />
           <div>
             <h1 className="text-2xl font-bold">{dict.appName}</h1>
             <p className="muted text-sm">{dict.welcomeBack}</p>

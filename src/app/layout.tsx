@@ -1,6 +1,7 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { Providers } from "@/components/providers";
+import { RegisterSW } from "@/components/register-sw";
 import "./globals.css";
 
 const vazirmatn = localFont({
@@ -17,13 +18,35 @@ const vazirmatn = localFont({
 export const metadata: Metadata = {
   title: "مدیر مالی",
   description: "مدیریت خرج، درآمد، دارایی و قیمت‌های زنده",
+  applicationName: "مدیر مالی",
+  appleWebApp: {
+    capable: true,
+    title: "مدیر مالی",
+    statusBarStyle: "default",
+  },
+  formatDetection: {
+    telephone: false,
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#eef0ea" },
+    { media: "(prefers-color-scheme: dark)", color: "#101210" },
+  ],
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="fa" dir="rtl" className={`${vazirmatn.variable} h-full antialiased`}>
       <body className="min-h-full bg-bg text-ink">
-        <Providers>{children}</Providers>
+        <Providers>
+          <RegisterSW />
+          {children}
+        </Providers>
       </body>
     </html>
   );

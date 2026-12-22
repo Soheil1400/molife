@@ -1,3 +1,41 @@
-export default function HomePage() {
-  return null;
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
+
+const SPLASH_MS = 3000;
+
+export default function SplashPage() {
+  const router = useRouter();
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function enterApp() {
+      const started = Date.now();
+      let loggedIn = false;
+      try {
+        const response = await fetch("/api/auth/me", { cache: "no-store" });
+        loggedIn = response.ok;
+      } catch {
+        loggedIn = false;
+      }
+
+      const remaining = Math.max(0, SPLASH_MS - (Date.now() - started));
+      await new Promise((resolve) => setTimeout(resolve, remaining));
+      if (cancelled) return;
+      router.replace(loggedIn ? "/home" : "/login");
+    }
+
+    enterApp();
+    return () => {
+      cancelled = true;
+    };
+  }, [router]);
+
+  return (
+    <main className="splash-screen">
+      <img src="/splash/splash.gif" alt="مدیر مالی" className="splash-image" />
+    </main>
+  );
 }
