@@ -1,13 +1,19 @@
 import { prisma } from "@/server/prisma";
 import { setSessionCookie } from "@/server/session";
-
-const DEMO_EMAIL = "test@example.com";
+import { DEMO_EMAIL, DEMO_PROFILE, demoProfileNeedsFill } from "@/utils/demo-profile";
 
 export async function POST() {
-  const user = await prisma.user.findUnique({ where: { email: DEMO_EMAIL } });
-  if (!user) {
+  const existing = await prisma.user.findUnique({ where: { email: DEMO_EMAIL } });
+  if (!existing) {
     return Response.json({ error: "demoUnavailable" }, { status: 404 });
   }
+
+  const user = demoProfileNeedsFill(existing)
+    ? await prisma.user.update({
+        where: { id: existing.id },
+        data: DEMO_PROFILE,
+      })
+    : existing;
 
   await setSessionCookie({
     userId: user.id,

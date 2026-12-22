@@ -59,10 +59,31 @@ export function GoalProgress({
 
   const mood = goalMood(percent);
   return (
-    <div className="mt-4">
+    <div className="mt-3 pt-8">
       <div className="flex items-center gap-2">
         <span className="flex shrink-0 items-center gap-1 text-sm font-bold">
-          <span aria-hidden>{goalEmoji(percent)}</span>
+          <span className="relative inline-flex">
+            <span className="goal-quote">
+              {dict[MOOD_COPY[mood]]}
+              <svg className="goal-quote-tail" viewBox="0 0 18 16" aria-hidden>
+                <path
+                  d="M0 5C1.2 8.2 4.2 12.2 9.2 15.2C6.6 11.4 9.4 7.2 17 5V0H0Z"
+                  fill="var(--bg-elevated)"
+                />
+                <path
+                  d="M0.8 5.2C2 8.2 4.6 12 9.2 14.6C6.8 11.2 9.4 7.4 16.2 5.2"
+                  fill="none"
+                  stroke="color-mix(in srgb, var(--text) 72%, transparent)"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </span>
+            <span aria-hidden className="text-base leading-none">
+              {goalEmoji(percent)}
+            </span>
+          </span>
           {formatGoalPercent(percent, locale)}
         </span>
         <div
@@ -86,9 +107,6 @@ export function GoalProgress({
           <Pencil size={14} />
         </Link>
       </div>
-      <p className="muted mt-2 rounded-lg bg-bg px-2.5 py-1.5 text-[11px] leading-4">
-        {dict[MOOD_COPY[mood]]}
-      </p>
     </div>
   );
 }

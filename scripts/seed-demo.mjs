@@ -114,6 +114,19 @@ for (const asset of assets) {
   await request("/api/assets", { method: "POST", cookie, body: asset });
 }
 
+await request("/api/profile", {
+  method: "PATCH",
+  cookie,
+  body: {
+    firstName: "آریا",
+    lastName: "محمدی",
+    job: "طراح محصول",
+    age: 28,
+    goalTitle: "",
+    goalAmount: 4000000000,
+  },
+});
+
 const stats = await request("/api/stats?year=1405", { cookie });
 const assetsAfter = await request("/api/assets", { cookie });
 const home = await request("/api/transactions?year=1405&month=9", { cookie });
