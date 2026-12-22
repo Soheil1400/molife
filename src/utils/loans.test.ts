@@ -1,0 +1,61 @@
+import { describe, expect, it } from "vitest";
+import { BANK_SEED, LOAN_OFFER_SEED } from "@/server/loan-seed-catalog";
+import { groupLoans } from "@/utils/loan-groups";
+import { buildLoanSchedule, monthlyLoanPayment } from "@/utils/loans";
+import type { LoanTx } from "@/model/query";
+
+describe("loans", () => {
+  it("lists every bank and the eight Credino offers", () => {
+    expect(BANK_SEED.length).toBeGreaterThan(LOAN_OFFER_SEED.length);
+    expect(LOAN_OFFER_SEED).toHaveLength(8);
+    expect(BANK_SEED[0]?.id).toBe("blubank");
+    expect(BANK_SEED.some((bank) => bank.id === "melli")).toBe(true);
+    expect(BANK_SEED.some((bank) => bank.id === "snapp")).toBe(false);
+  });
+
+  it("builds a full repayment schedule through the last installment", () => {
+    expect(monthlyLoanPayment(1_200_000, 0, 12)).toBe(100_000);
+    const schedule = buildLoanSchedule(1_200_000, 0, 12, {
+      year: 1405,
+      month: 10,
+      day: 5,
+    });
+    expect(schedule).toHaveLength(12);
+    expect(schedule[0]).toMatchObject({ year: 1405, month: 10, day: 5, amount: 100_000, index: 1 });
+    expect(schedule[11]).toMatchObject({ year: 1406, month: 9, index: 12 });
+    expect(schedule.reduce((sum, item) => sum + item.amount, 0)).toBe(1_200_000);
+  });
+
+  it("groups monthly loan totals by bank", () => {
+    const items: LoanTx[] = [
+      {
+        id: "a",
+        name: "بانک ملی",
+        amount: 100,
+        jalaliYear: 1405,
+        jalaliMonth: 10,
+        jalaliDay: 1,
+        provider: "melli",
+        installmentIndex: 1,
+        installmentCount: 12,
+        loanPlanId: "loan-1",
+      },
+      {
+        id: "b",
+        name: "بانک ملت",
+        amount: 50,
+        jalaliYear: 1405,
+        jalaliMonth: 10,
+        jalaliDay: 1,
+        provider: "mellat",
+        installmentIndex: 1,
+        installmentCount: 6,
+        loanPlanId: "loan-2",
+      },
+    ];
+    const groups = groupLoans(items, { year: 1405, month: 10 });
+    expect(groups).toHaveLength(1);
+    expect(groups[0]?.total).toBe(150);
+    expect(groups[0]?.banks.map((item) => item.bank)).toEqual(["melli", "mellat"]);
+  });
+});

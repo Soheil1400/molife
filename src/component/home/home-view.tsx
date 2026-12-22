@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronLeft, Wallet } from "lucide-react";
+import { ChevronLeft, HandCoins, Wallet } from "lucide-react";
 import { BrandLogo } from "@/component/brand-logo";
 import { HomeSummary } from "@/component/home/home-summary";
 import { HomeTxList } from "@/component/home/home-tx-list";
@@ -94,7 +94,10 @@ export function HomeView() {
               <Skeleton className="h-16" />
             </div>
           </section>
-          <Skeleton className="mb-4 h-16" />
+          <div className="mb-4 grid grid-cols-2 gap-3">
+            <Skeleton className="h-16" />
+            <Skeleton className="h-16" />
+          </div>
           <CardSkeleton rows={4} />
         </>
       ) : (
@@ -108,21 +111,35 @@ export function HomeView() {
             goalAmount={profile?.goalAmount ?? null}
           />
 
-          <Link
-            href="/installments"
-            className="card mb-4 flex items-center justify-between p-4"
-          >
-            <span className="flex items-center gap-3">
-              <span className="flex h-11 w-11 items-center justify-center rounded-lg bg-bg">
-                <Wallet size={20} />
+          <div className="mb-4 grid grid-cols-2 gap-3">
+            <Link
+              href="/installments"
+              className="card flex items-center justify-between p-4"
+            >
+              <span className="flex items-center gap-3">
+                <span className="flex h-11 w-11 items-center justify-center rounded-lg bg-bg">
+                  <Wallet size={20} />
+                </span>
+                <span className="font-semibold">{dict.installments}</span>
               </span>
-              <span className="font-semibold">{dict.installments}</span>
-            </span>
-            <ChevronLeft
-              size={18}
-              className={`muted ${locale === "en" ? "rotate-180" : ""}`}
-            />
-          </Link>
+              <ChevronLeft
+                size={18}
+                className={`muted ${locale === "en" ? "rotate-180" : ""}`}
+              />
+            </Link>
+            <Link href="/loans" className="card flex items-center justify-between p-4">
+              <span className="flex items-center gap-3">
+                <span className="flex h-11 w-11 items-center justify-center rounded-lg bg-bg">
+                  <HandCoins size={20} />
+                </span>
+                <span className="font-semibold">{dict.loans}</span>
+              </span>
+              <ChevronLeft
+                size={18}
+                className={`muted ${locale === "en" ? "rotate-180" : ""}`}
+              />
+            </Link>
+          </div>
 
           <HomeTxList transactions={transactions} locale={locale} dict={dict} />
         </>

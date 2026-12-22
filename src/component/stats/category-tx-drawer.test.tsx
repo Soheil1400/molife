@@ -1,9 +1,11 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CategoryTxDrawer } from "@/component/stats/category-tx-drawer";
 import { t } from "@/utils/i18n";
 import type { HomeTx } from "@/model/query";
+import type { ReactNode } from "react";
 
 const dict = t("fa");
 
@@ -23,11 +25,17 @@ const tx: HomeTx = {
   provider: null,
   installmentIndex: null,
   installmentCount: null,
+  loanPlanId: null,
 };
+
+function renderDrawer(ui: ReactNode) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
+}
 
 describe("CategoryTxDrawer", () => {
   it("lists the category transactions", () => {
-    render(
+    renderDrawer(
       <CategoryTxDrawer
         visible
         category="daily"
@@ -48,7 +56,7 @@ describe("CategoryTxDrawer", () => {
   it("closes from the overlay", async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();
-    render(
+    renderDrawer(
       <CategoryTxDrawer
         visible
         category="daily"

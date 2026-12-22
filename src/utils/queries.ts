@@ -4,9 +4,11 @@ import type {
   AssetRecord,
   HomeTx,
   InstallmentTx,
+  LoanTx,
   MarketsResponse,
   StatsResponse,
 } from "@/model/query";
+import type { LoanCatalogResponse } from "@/model/loan";
 import type { MarketCatalogResponse, MarketReturns } from "@/model/market";
 import type { UserProfile } from "@/utils/profile";
 
@@ -14,6 +16,7 @@ export type {
   AssetRecord,
   HomeTx,
   InstallmentTx,
+  LoanTx,
   MarketsResponse,
   StatsResponse,
 };
@@ -23,6 +26,8 @@ export const queryKeys = {
   assets: ["assets"] as const,
   stats: (year: number, month: number) => ["stats", year, month] as const,
   installments: ["installments"] as const,
+  loans: ["loans"] as const,
+  loanCatalog: ["loan-catalog"] as const,
   markets: (ids: string[]) => ["markets", ids.join(",")] as const,
   marketReturns: (id: string) => ["market-returns", id] as const,
   marketCatalog: ["market-catalog"] as const,
@@ -59,6 +64,21 @@ export function installmentsQuery() {
   return queryOptions({
     queryKey: queryKeys.installments,
     queryFn: () => api<{ transactions: InstallmentTx[] }>("/api/installments"),
+  });
+}
+
+export function loansQuery() {
+  return queryOptions({
+    queryKey: queryKeys.loans,
+    queryFn: () => api<{ transactions: LoanTx[] }>("/api/loans"),
+  });
+}
+
+export function loanCatalogQuery() {
+  return queryOptions({
+    queryKey: queryKeys.loanCatalog,
+    queryFn: () => api<LoanCatalogResponse>("/api/loans/catalog"),
+    staleTime: 5 * 60_000,
   });
 }
 
@@ -110,5 +130,6 @@ export async function invalidateTransactionQueries(queryClient: QueryClient) {
     queryClient.invalidateQueries({ queryKey: ["transactions"] }),
     queryClient.invalidateQueries({ queryKey: ["stats"] }),
     queryClient.invalidateQueries({ queryKey: ["installments"] }),
+    queryClient.invalidateQueries({ queryKey: ["loans"] }),
   ]);
 }

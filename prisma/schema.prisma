@@ -21,6 +21,7 @@ model User {
   transactions     Transaction[]
   assets           Asset[]
   installmentPlans InstallmentPlan[]
+  loanPlans        LoanPlan[]
 }
 
 model Transaction {
@@ -38,6 +39,8 @@ model Transaction {
   jalaliDay          Int
   installmentPlanId  String?
   installmentPlan    InstallmentPlan? @relation(fields: [installmentPlanId], references: [id], onDelete: SetNull)
+  loanPlanId         String?
+  loanPlan           LoanPlan?        @relation(fields: [loanPlanId], references: [id], onDelete: SetNull)
   installmentIndex   Int?
   installmentCount   Int?
   provider           String?
@@ -47,6 +50,7 @@ model Transaction {
 
   @@index([userId, jalaliYear, jalaliMonth])
   @@index([userId, installmentPlanId])
+  @@index([userId, loanPlanId])
 }
 
 model InstallmentPlan {
@@ -63,6 +67,24 @@ model InstallmentPlan {
   purchaseDay    Int
   createdAt      DateTime      @default(now())
   transactions   Transaction[]
+
+  @@index([userId])
+}
+
+model LoanPlan {
+  id              String        @id @default(cuid())
+  userId          String
+  user            User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bank            String
+  principal       Int
+  annualRate      Float
+  months          Int
+  monthlyPayment  Int
+  startYear       Int
+  startMonth      Int
+  startDay        Int
+  createdAt       DateTime      @default(now())
+  transactions    Transaction[]
 
   @@index([userId])
 }
@@ -104,4 +126,28 @@ model MarketItem {
   sortOrder     Int
 
   @@index([categoryId, sortOrder])
+}
+
+model Bank {
+  id        String      @id
+  fa        String
+  en        String
+  logo      String
+  sortOrder Int
+  offers    LoanOffer[]
+}
+
+model LoanOffer {
+  id        String @id
+  bankId    String
+  bank      Bank   @relation(fields: [bankId], references: [id], onDelete: Restrict)
+  titleFa   String
+  titleEn   String
+  kind      String
+  rate      Float
+  noteFa    String
+  noteEn    String
+  sortOrder Int
+
+  @@index([bankId, sortOrder])
 }

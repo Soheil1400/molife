@@ -17,6 +17,7 @@ export type {
   InstallmentProviderGroup,
   JalaliDate,
 } from "@/model/installment";
+export type { LoanBankGroup, LoanDue, LoanMonthGroup } from "@/model/loan";
 export type {
   MarketCatalogItem,
   MarketCategoryId,
@@ -28,6 +29,7 @@ export type {
   AssetRecord,
   HomeTx,
   InstallmentTx,
+  LoanTx,
   MarketsResponse,
   StatsResponse,
 } from "@/model/query";

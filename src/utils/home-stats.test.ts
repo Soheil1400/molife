@@ -16,6 +16,7 @@ const txs: HomeTx[] = [
     provider: null,
     installmentIndex: null,
     installmentCount: null,
+    loanPlanId: null,
   },
   {
     id: "2",
@@ -29,6 +30,7 @@ const txs: HomeTx[] = [
     provider: null,
     installmentIndex: null,
     installmentCount: null,
+    loanPlanId: null,
   },
 ];
 

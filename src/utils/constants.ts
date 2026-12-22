@@ -8,6 +8,7 @@ export const EXPENSE_CATEGORIES = [
   "fun",
   "goods",
   "clothing",
+  "loan",
 ] as const;
 
 export const INCOME_CATEGORIES = [

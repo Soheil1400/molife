@@ -22,6 +22,7 @@ export function JalaliDateField({
   onChange,
   className,
   compact = false,
+  allowFuture = false,
   onOpenChange,
 }: {
   year: number;
@@ -31,6 +32,7 @@ export function JalaliDateField({
   onChange: (next: { year: number; month: number; day: number }) => void;
   className?: string;
   compact?: boolean;
+  allowFuture?: boolean;
   onOpenChange?: (open: boolean) => void;
 }) {
   const { dict, locale } = useApp();
@@ -42,6 +44,7 @@ export function JalaliDateField({
   const NextIcon = rtl ? ChevronLeft : ChevronRight;
   const weekdays = locale === "fa" ? WEEKDAYS_FA : WEEKDAYS_EN;
   const minYear = today.year - 2;
+  const maxYear = allowFuture ? today.year + 15 : today.year;
 
   const cells = useMemo(() => {
     const start = (jalaliWeekday(viewYear, viewMonth, 1) + 1) % 7;
@@ -53,7 +56,7 @@ export function JalaliDateField({
   }, [viewMonth, viewYear]);
 
   const canPrev = viewYear > minYear || (viewYear === minYear && viewMonth > 1);
-  const canNext = viewYear < today.year || (viewYear === today.year && viewMonth < 12);
+  const canNext = viewYear < maxYear || (viewYear === maxYear && viewMonth < 12);
 
   function openCalendar() {
     const next = !open;
@@ -65,7 +68,7 @@ export function JalaliDateField({
 
   function go(delta: number) {
     const next = shiftJalaliMonth(viewYear, viewMonth, delta);
-    if (next.year < minYear || next.year > today.year) return;
+    if (next.year < minYear || next.year > maxYear) return;
     setViewYear(next.year);
     setViewMonth(next.month);
   }

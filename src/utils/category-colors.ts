@@ -8,6 +8,7 @@ export const CATEGORY_COLORS: Record<string, string> = {
   fun: "#ec4899",
   goods: "#14b8a6",
   clothing: "#f97316",
+  loan: "#0f766e",
   salary: "#22c55e",
   freelance: "#0ea5e9",
   gift: "#eab308",

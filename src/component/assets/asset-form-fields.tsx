@@ -43,6 +43,7 @@ export function AssetFormFields({
       <Field
         label={quantityLabel}
         value={quantity}
+        inputMode={type === "cash" ? "numeric" : "decimal"}
         onChange={(value) =>
           onQuantity(
             type === "cash"
@@ -55,6 +56,7 @@ export function AssetFormFields({
         <Field
           label={buyPriceLabel}
           value={buyPrice}
+          inputMode={buyCurrency === "usd" ? "decimal" : "numeric"}
           onChange={(value) =>
             onBuyPrice(
               buyCurrency === "usd"

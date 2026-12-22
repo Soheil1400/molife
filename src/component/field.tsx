@@ -3,11 +3,13 @@ export function Field({
   value,
   onChange,
   placeholder,
+  inputMode,
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
+  inputMode?: "numeric" | "decimal" | "text";
 }) {
   return (
     <label className="block">
@@ -16,6 +18,7 @@ export function Field({
         className="w-full rounded-2xl border border-line bg-bg px-4 py-3 outline-none"
         value={value}
         placeholder={placeholder}
+        inputMode={inputMode}
         onChange={(event) => onChange(event.target.value)}
       />
     </label>

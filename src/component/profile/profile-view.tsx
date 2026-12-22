@@ -136,6 +136,7 @@ export function ProfileView() {
             <Field
               label={dict.age}
               value={age}
+              inputMode="numeric"
               onChange={(value) => setAge(toLatinDigits(value).replace(/[^\d]/g, "").slice(0, 3))}
             />
           </section>
@@ -147,6 +148,7 @@ export function ProfileView() {
             <Field
               label={dict.goalAmount}
               value={goalAmount}
+              inputMode="numeric"
               onChange={(value) => setGoalAmount(formatInputAmount(value, locale))}
             />
           </section>

@@ -1,8 +1,12 @@
+"use client";
+
 import Link from "next/link";
+import { BankIcon } from "@/component/bank-icon";
 import { ProviderIcon } from "@/component/provider-icon";
 import { TxIcon } from "@/component/tx-icon";
-import { formatPlainNumber, formatToman } from "@/utils/format";
-import { monthLabel } from "@/utils/jalali";
+import { formatToman } from "@/utils/format";
+import { useLoanCatalog } from "@/utils/use-loan-catalog";
+import { isLoanTx, transactionSubtitle } from "@/utils/tx-meta";
 import type { Locale } from "@/model/constants";
 import type { Dictionary } from "@/model/i18n";
 import type { HomeTx } from "@/model/query";
@@ -16,6 +20,7 @@ export function HomeTxList({
   locale: Locale;
   dict: Dictionary;
 }) {
+  const catalog = useLoanCatalog();
   return (
     <section className="card p-5">
       <div className="mb-4 flex items-center justify-between">
@@ -31,19 +36,19 @@ export function HomeTxList({
         {transactions.slice(0, 8).map((tx) => (
           <div key={tx.id} className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              {tx.provider ? (
+              {isLoanTx(tx) && tx.provider ? (
+                <BankIcon bank={tx.provider} size={44} />
+              ) : tx.provider ? (
                 <ProviderIcon provider={tx.provider} size={44} />
               ) : (
                 <TxIcon category={tx.category} colored />
               )}
               <div>
-                <p className="font-medium">{tx.name}</p>
+                <p className="font-medium">
+                  {isLoanTx(tx) && tx.provider ? catalog.bankLabel(tx.provider, locale) : tx.name}
+                </p>
                 <p className="muted text-xs">
-                  {tx.provider
-                    ? `${dict[tx.provider as keyof typeof dict] ?? tx.provider} · ${dict.installmentOf} ${formatPlainNumber(tx.installmentIndex ?? 1, locale)}/${formatPlainNumber(tx.installmentCount ?? 1, locale)}`
-                    : (dict[tx.category as keyof typeof dict] ?? tx.category)}{" "}
-                  · {formatPlainNumber(tx.jalaliDay, locale)}{" "}
-                  {monthLabel(tx.jalaliMonth, locale)}
+                  {transactionSubtitle(tx, dict, locale, catalog.bankLabel)}
                 </p>
               </div>
             </div>

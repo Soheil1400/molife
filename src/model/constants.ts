@@ -7,7 +7,8 @@ export type ExpenseCategory =
   | "transport"
   | "fun"
   | "goods"
-  | "clothing";
+  | "clothing"
+  | "loan";
 
 export type IncomeCategory =
   | "salary"
