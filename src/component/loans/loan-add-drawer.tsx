@@ -275,15 +275,15 @@ export function LoanAddDrawer({
                 <div className="grid grid-cols-3 gap-2">
                   <div className="rounded-2xl bg-bg p-3">
                     <p className="muted text-xs">{dict.loanAmount}</p>
-                    <p className="mt-1 text-sm font-semibold">{formatToman(parsedAmount, locale)}</p>
+                    <p className="mt-1 text-xs font-semibold">{formatToman(parsedAmount, locale)}</p>
                   </div>
                   <div className="rounded-2xl bg-bg p-3">
                     <p className="muted text-xs">{dict.loanTotalRepayment}</p>
-                    <p className="mt-1 text-sm font-semibold">{formatToman(totalRepayment, locale)}</p>
+                    <p className="mt-1 text-xs font-semibold">{formatToman(totalRepayment, locale)}</p>
                   </div>
                   <div className="rounded-2xl bg-bg p-3">
                     <p className="muted text-xs">{dict.loanInterestAmount}</p>
-                    <p className="mt-1 text-sm font-semibold">{formatToman(interestAmount, locale)}</p>
+                    <p className="mt-1 text-xs font-semibold">{formatToman(interestAmount, locale)}</p>
                   </div>
                 </div>
                 <div className="overflow-hidden rounded-2xl border border-line">
