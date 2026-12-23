@@ -44,7 +44,7 @@ export function LoanStatusDrawer({
         <div className="mt-4 rounded-2xl bg-bg px-4 py-3">
           <p className="muted text-xs">{dict.loanBorrowedTotal}</p>
           <p className="mt-1 text-xl font-bold">{formatToman(summary.borrowed, locale)}</p>
-          <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
+          <div className="mt-3 grid grid-cols-2 gap-2 text-[11px] leading-4">
             <p className="rounded-lg bg-card px-3 py-2">
               <span className="muted">{dict.loanPaid}: </span>
               {formatToman(summary.paid, locale)}
@@ -72,7 +72,7 @@ export function LoanStatusDrawer({
                   onClick={() => onDelete(item.id)}
                 />
               </div>
-              <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
+              <div className="mt-3 grid grid-cols-2 gap-2 text-[11px] leading-4">
                 <p>
                   <span className="muted">{dict.loanPaid}: </span>
                   {formatToman(item.paid, locale)}

@@ -24,7 +24,7 @@ export function BottomNav({ onAdd }: { onAdd: () => void }) {
         <div className="flex w-full max-w-[398px] items-center justify-between rounded-full border border-line bg-card px-3 py-2 shadow-[var(--shadow-nav)]">
           {items.map((item) => {
             const Icon = item.icon;
-            const active = pathname === item.href;
+            const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
             if (item.primary) {
               return (
                 <button

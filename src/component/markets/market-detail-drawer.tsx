@@ -91,6 +91,14 @@ export function MarketDetailBody({
   const label = marketLabelById(items, quote.id, locale);
   const tomanDigits = quoteDigits(quote);
   const category = categories.find((entry) => entry.id === item?.category);
+  const timestamp = quote.sourceUpdatedAt === undefined ? quote.updatedAt : quote.sourceUpdatedAt;
+  const updatedTime = timestamp?.includes("T") && Number.isFinite(Date.parse(timestamp))
+    ? new Date(timestamp).toLocaleTimeString(locale === "fa" ? "fa-IR" : "en-US", {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+      })
+    : "—";
   return (
     <>
       <div className="mb-4 flex items-center gap-3">
@@ -137,16 +145,7 @@ export function MarketDetailBody({
           </p>
           <p className="rounded-lg bg-card px-3 py-2 text-end">
             <span className="muted">{dict.lastUpdate}: </span>
-            {quote.sourceUpdatedAt === undefined
-              ? new Date(quote.updatedAt).toLocaleTimeString(locale === "fa" ? "fa-IR" : "en-US")
-              : quote.sourceUpdatedAt === null
-                ? "—"
-                : quote.sourceUpdatedAt.length === 10
-                  ? new Date(quote.sourceUpdatedAt).toLocaleDateString(
-                      locale === "fa" ? "fa-IR" : "en-US",
-                      { timeZone: "UTC" },
-                    )
-                  : new Date(quote.sourceUpdatedAt).toLocaleString(locale === "fa" ? "fa-IR" : "en-US")}
+            {updatedTime}
           </p>
           <p className="rounded-lg bg-card px-3 py-2">
             <span className="muted">{dict.lowPrice}: </span>
@@ -172,7 +171,7 @@ export function MarketDetailBody({
         returnsState={returnsState}
       />
       <MarketHistoryChart
-        key={quote.id}
+        key={`history-${quote.id}`}
         returnsState={returnsState}
         locale={locale}
         unit={quote.unit}

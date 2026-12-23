@@ -5,7 +5,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { move } from "@dnd-kit/helpers";
 import { DragDropProvider } from "@dnd-kit/react";
 import { isSortable } from "@dnd-kit/react/sortable";
-import { Pencil } from "lucide-react";
+import { Bitcoin, Coins, Pencil } from "lucide-react";
+import Link from "next/link";
 import { RefreshButton } from "@/component/action-icons";
 import { MarketAddDrawer } from "@/component/markets/market-add-drawer";
 import { MarketDetailDrawer } from "@/component/markets/market-detail-drawer";
@@ -130,6 +131,19 @@ export function MarketsView() {
     applyWatchlist(readOrder(catalogQueryResult.data.items.map((item) => item.id)));
   }, [catalogQueryResult.data]);
 
+  const marketLinks = (
+    <nav aria-label={locale === "fa" ? "دسته‌های بازار" : "Market categories"} className="mb-4 grid grid-cols-2 gap-3">
+      <Link href="/markets/gold" className="card flex min-h-11 items-center justify-center gap-2 px-3 py-2 text-sm font-semibold">
+        <Coins size={18} aria-hidden="true" />
+        {locale === "fa" ? "بازار طلا" : "Gold market"}
+      </Link>
+      <Link href="/markets/crypto" className="card flex min-h-11 items-center justify-center gap-2 px-3 py-2 text-sm font-semibold">
+        <Bitcoin size={18} aria-hidden="true" />
+        {locale === "fa" ? "کریپتو" : "Crypto"}
+      </Link>
+    </nav>
+  );
+
   const watchlist = order ?? [];
   const ordered = useMemo(() => orderQuotes(order ?? [], quotes), [quotes, order]);
 
@@ -140,6 +154,7 @@ export function MarketsView() {
           <h1 className="text-2xl font-bold">{dict.livePrices}</h1>
           <ProfileButton />
         </PageHeader>
+        {marketLinks}
         <div className="card p-6 text-center">
           <p className="muted">{dict.error}</p>
         </div>
@@ -151,6 +166,7 @@ export function MarketsView() {
     return (
       <main className="px-4 pb-6">
         <PageHeaderSkeleton />
+        {marketLinks}
         <Skeleton className="mb-4 h-3 w-36" />
         <QuoteSkeleton count={7} />
       </main>
@@ -187,6 +203,7 @@ export function MarketsView() {
           <ProfileButton />
         </div>
       </PageHeader>
+      {marketLinks}
       {updatedLabel ? (
         <p className="muted mb-4 text-xs">
           {dict.lastUpdate}: {updatedLabel}

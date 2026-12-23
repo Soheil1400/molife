@@ -138,6 +138,37 @@ export function groupAssets(assets: AssetRecord[]): AssetGroup[] {
   });
 }
 
+const ASSET_ORDER_KEY = "mm_asset_group_order";
+
+export function readAssetGroupOrder(): string[] {
+  try {
+    const value: unknown = JSON.parse(localStorage.getItem(ASSET_ORDER_KEY) ?? "null");
+    return Array.isArray(value) ? value.filter((id): id is string => typeof id === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+export function persistAssetGroupOrder(ids: string[]) {
+  try {
+    localStorage.setItem(ASSET_ORDER_KEY, JSON.stringify(ids));
+  } catch {
+    // The current order still applies when browser storage is unavailable.
+  }
+}
+
+export function orderAssetGroups(groups: AssetGroup[], ids: string[]): AssetGroup[] {
+  const remaining = new Map(groups.map((group) => [group.type, group]));
+  const ordered: AssetGroup[] = [];
+  for (const id of ids) {
+    const group = remaining.get(id);
+    if (!group) continue;
+    ordered.push(group);
+    remaining.delete(id);
+  }
+  return [...ordered, ...remaining.values()];
+}
+
 export function sumLiveValue(assets: AssetRecord[]) {
   return assets.reduce((sum, asset) => sum + asset.liveValue, 0);
 }

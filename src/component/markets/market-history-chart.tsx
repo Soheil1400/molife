@@ -54,6 +54,13 @@ export function MarketHistoryChart({
     dateStyle: "medium",
     timeZone: "UTC",
   });
+  const tickFormat = new Intl.NumberFormat(fa ? "fa-IR" : "en-US", {
+    notation: unit === "percent" ? "standard" : "compact",
+    maximumSignificantDigits: 5,
+  });
+  const preciseTickFormat = new Intl.NumberFormat(fa ? "fa-IR" : "en-US", {
+    maximumSignificantDigits: 12,
+  });
   const options: ChartOptions<"line"> = {
     responsive: true,
     maintainAspectRatio: false,
@@ -63,7 +70,29 @@ export function MarketHistoryChart({
     layout: { padding: { left: 4, right: 6, top: 8, bottom: 4 } },
     scales: {
       x: { type: "linear", display: false },
-      y: { type: "linear", display: false, grace: "12%" },
+      y: {
+        type: "linear",
+        position: fa ? "right" : "left",
+        grace: "12%",
+        border: { display: false },
+        grid: {
+          drawTicks: false,
+          color: ({ chart }) => getComputedStyle(chart.canvas).getPropertyValue("--line").trim() || "#e4e7df",
+        },
+        ticks: {
+          count: 6,
+          autoSkip: false,
+          padding: 6,
+          color: ({ chart }) => getComputedStyle(chart.canvas).getPropertyValue("--muted").trim() || "#7a8178",
+          font: ({ chart }) => ({ family: getComputedStyle(chart.canvas).fontFamily, size: 9 }),
+          callback: (value, _index, ticks) => {
+            const distinct = new Set(ticks.map((tick) => tickFormat.format(tick.value)));
+            const formatter = distinct.size === ticks.length ? tickFormat : preciseTickFormat;
+            const label = formatter.format(Number(value));
+            return unit === "percent" ? `${label}%` : label;
+          },
+        },
+      },
     },
     plugins: {
       legend: { display: false },

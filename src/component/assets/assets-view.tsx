@@ -2,12 +2,15 @@
 
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { arrayMove } from "@dnd-kit/helpers";
+import { DragDropProvider } from "@dnd-kit/react";
+import { isSortable } from "@dnd-kit/react/sortable";
 import { Pencil } from "lucide-react";
 import { AnimatedNumber } from "@/component/animated-number";
 import { AssetAddDrawer } from "@/component/assets/asset-add-drawer";
 import { AssetDeleteDrawer } from "@/component/assets/asset-delete-drawer";
 import { AssetEditDrawer } from "@/component/assets/asset-edit-drawer";
-import { AssetGroupCard } from "@/component/assets/asset-group-card";
+import { SortableAssetGroupCard } from "@/component/assets/asset-group-card";
 import { GoalProgress } from "@/component/goal-progress";
 import { PlusIcon } from "@/component/plus-icon";
 import { PageHeader } from "@/component/page-header";
@@ -21,6 +24,9 @@ import {
   assetLogo,
   catalogItemForAsset,
   groupAssets,
+  orderAssetGroups,
+  persistAssetGroupOrder,
+  readAssetGroupOrder,
   sumLiveValue,
 } from "@/utils/assets";
 import { api } from "@/utils/client";
@@ -65,7 +71,15 @@ export function AssetsView() {
   const [snack, setSnack] = useState<Snack | null>(null);
   const snackTimer = useRef<number | null>(null);
 
-  const groups = useMemo(() => groupAssets(assets ?? []), [assets]);
+  const [groupOrder, setGroupOrder] = useState<string[]>([]);
+  const groups = useMemo(
+    () => orderAssetGroups(groupAssets(assets ?? []), groupOrder),
+    [assets, groupOrder],
+  );
+
+  useEffect(() => {
+    setGroupOrder(readAssetGroupOrder());
+  }, []);
   const selectedItem = catalogItemForAsset(type, catalogById);
   const buyCurrency = assetBuyCurrency(
     type,
@@ -340,30 +354,47 @@ export function AssetsView() {
         <p className="mb-3 text-sm text-danger">{error || dict.error}</p>
       ) : null}
       {groups.length === 0 ? <p className="muted">{dict.emptyAssets}</p> : null}
-      <div className="space-y-3">
-        {groups.map((group) => {
-          const item = catalogItemForAsset(group.type, catalogById);
-          return (
-            <AssetGroupCard
-              key={group.type}
-              group={group}
-              label={assetLabel(group.type, catalogById, locale, dict)}
-              logo={assetLogo(group.type, catalogById)}
-              catalogItem={item}
-              locale={locale}
-              dict={dict}
-              editing={editing}
-              expanded={expandedType === group.type}
-              onToggle={() =>
-                setExpandedType((current) => (current === group.type ? null : group.type))
-              }
-              onDeleteGroup={() => openDeleteDrawer(group.type)}
-              onEditLot={startEdit}
-              onDeleteLot={openDeleteLotDrawer}
-            />
-          );
-        })}
-      </div>
+      <DragDropProvider
+        onDragEnd={(event) => {
+          if (event.canceled || editing) return;
+          const { source } = event.operation;
+          if (!isSortable(source) || source.initialIndex === source.index) return;
+          const ids = groups.map((group) => group.type);
+          const from = ids.indexOf(String(source.id));
+          const to = source.index;
+          if (from < 0 || !Number.isInteger(to) || to < 0 || to >= ids.length || from === to) return;
+          const next = arrayMove(ids, from, to);
+          setGroupOrder(next);
+          persistAssetGroupOrder(next);
+        }}
+      >
+        <div className="space-y-3">
+          {groups.map((group, index) => {
+            const item = catalogItemForAsset(group.type, catalogById);
+            return (
+              <SortableAssetGroupCard
+                key={group.type}
+                index={index}
+                reorderable={groups.length > 1}
+                group={group}
+                label={assetLabel(group.type, catalogById, locale, dict)}
+                logo={assetLogo(group.type, catalogById)}
+                catalogItem={item}
+                locale={locale}
+                dict={dict}
+                editing={editing}
+                expanded={expandedType === group.type}
+                onToggle={() =>
+                  setExpandedType((current) => (current === group.type ? null : group.type))
+                }
+                onDeleteGroup={() => openDeleteDrawer(group.type)}
+                onEditLot={startEdit}
+                onDeleteLot={openDeleteLotDrawer}
+              />
+            );
+          })}
+        </div>
+      </DragDropProvider>
 
       {adding ? (
         <AssetAddDrawer

@@ -1,6 +1,9 @@
 "use client";
 
-import { ChevronDown, Pencil } from "lucide-react";
+import { RestrictToVerticalAxis } from "@dnd-kit/abstract/modifiers";
+import { useSortable } from "@dnd-kit/react/sortable";
+import type { ComponentProps, ReactNode } from "react";
+import { ChevronDown, GripVertical, Pencil } from "lucide-react";
 import { TrashButton } from "@/component/action-icons";
 import { AnimatedNumber } from "@/component/animated-number";
 import { AssetIcon } from "@/component/asset-icon";
@@ -12,6 +15,34 @@ import type { Locale } from "@/model/constants";
 import type { Dictionary } from "@/model/i18n";
 import type { MarketCatalogItem } from "@/model/market";
 import type { AssetRecord } from "@/model/query";
+
+export function SortableAssetGroupCard({
+  index,
+  reorderable,
+  ...props
+}: ComponentProps<typeof AssetGroupCard> & { index: number; reorderable: boolean }) {
+  const { ref, handleRef, isDragging } = useSortable({
+    id: props.group.type,
+    index,
+    disabled: props.editing || !reorderable,
+    modifiers: [RestrictToVerticalAxis],
+  });
+
+  return (
+    <div ref={ref} className={`quote-card ${isDragging ? "is-dragging rounded-2xl ring-2 ring-accent" : ""}`}>
+      <AssetGroupCard {...props} dragHandle={reorderable && !props.editing ? (
+        <button
+          ref={handleRef}
+          type="button"
+          className="drag-handle muted flex h-10 w-7 shrink-0 items-center justify-center"
+          aria-label={`${props.dict.reorder} ${props.label}`}
+        >
+          <GripVertical size={18} />
+        </button>
+      ) : undefined} />
+    </div>
+  );
+}
 
 export function AssetGroupCard({
   group,
@@ -26,6 +57,7 @@ export function AssetGroupCard({
   onDeleteGroup,
   onEditLot,
   onDeleteLot,
+  dragHandle,
 }: {
   group: AssetGroup;
   label: string;
@@ -39,11 +71,13 @@ export function AssetGroupCard({
   onDeleteGroup: () => void;
   onEditLot: (lot: AssetRecord) => void;
   onDeleteLot: (lot: AssetRecord) => void;
+  dragHandle?: ReactNode;
 }) {
   return (
     <div className="card overflow-hidden">
-      <div className="flex items-center justify-between p-4">
-        <div className="flex items-center gap-3">
+      <div className="flex items-center justify-between gap-2 p-4">
+        <div className="flex min-w-0 items-center gap-2">
+          {dragHandle}
           <AssetIcon type={group.type} logo={logo} />
           <div>
             <p className="font-semibold">{label}</p>

@@ -3,6 +3,7 @@
 import { RestrictToVerticalAxis } from "@dnd-kit/abstract/modifiers";
 import { useSortable } from "@dnd-kit/react/sortable";
 import { GripVertical } from "lucide-react";
+import type { ReactNode } from "react";
 import { TrashButton } from "@/component/action-icons";
 import { AnimatedNumber } from "@/component/animated-number";
 import { AppImage } from "@/component/app-image";
@@ -40,7 +41,6 @@ export function QuoteRow({
   onRemove: () => void;
   onOpen: () => void;
 }) {
-  const tomanDigits = quoteDigits(quote);
   const { ref, handleRef, isDragging } = useSortable({
     id: quote.id,
     index,
@@ -64,25 +64,75 @@ export function QuoteRow({
         onOpen();
       }}
     >
+      <QuoteContent
+        quote={quote}
+        locale={locale}
+        label={label}
+        staleLabel={staleLabel}
+        lowLabel={lowLabel}
+        highLabel={highLabel}
+        action={editing ? (
+          <TrashButton
+            className="flex h-11 w-8 items-center justify-center text-danger"
+            aria-label={removeLabel}
+            onClick={onRemove}
+            size={18}
+          />
+        ) : (
+          <button
+            ref={handleRef}
+            type="button"
+            className="drag-handle muted flex h-11 w-8 items-center justify-center"
+            aria-label={reorderLabel}
+          >
+            <GripVertical size={18} />
+          </button>
+        )}
+      />
+    </div>
+  );
+}
+
+type QuoteContentProps = {
+  quote: MarketQuote;
+  locale: Locale;
+  label: string;
+  staleLabel: string;
+  lowLabel: string;
+  highLabel: string;
+};
+
+export function MarketQuoteCard(
+  { onOpen, ...props }: QuoteContentProps & { onOpen: () => void },
+) {
+  return (
+    <div className="card quote-card relative p-4">
+      <QuoteContent {...props} />
+      <button
+        type="button"
+        aria-label={props.label}
+        onClick={onOpen}
+        className="absolute inset-0 w-full cursor-pointer rounded-[inherit] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+      />
+    </div>
+  );
+}
+
+function QuoteContent({
+  quote,
+  locale,
+  label,
+  staleLabel,
+  lowLabel,
+  highLabel,
+  action,
+}: QuoteContentProps & { action?: ReactNode }) {
+  const tomanDigits = quoteDigits(quote);
+  return (
+    <>
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          {editing ? (
-            <TrashButton
-              className="flex h-11 w-8 items-center justify-center text-danger"
-              aria-label={removeLabel}
-              onClick={onRemove}
-              size={18}
-            />
-          ) : (
-            <button
-              ref={handleRef}
-              type="button"
-              className="drag-handle muted flex h-11 w-8 items-center justify-center"
-              aria-label={reorderLabel}
-            >
-              <GripVertical size={18} />
-            </button>
-          )}
+          {action}
           <AppImage
             src={quote.logo}
             size={44}
@@ -119,6 +169,6 @@ export function QuoteRow({
           </p>
         </div>
       ) : null}
-    </div>
+    </>
   );
 }
