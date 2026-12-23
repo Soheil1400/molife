@@ -1,0 +1,151 @@
+"use client";
+
+import { useState } from "react";
+import {
+  Chart as ChartJS,
+  Filler,
+  LinearScale,
+  LineElement,
+  PointElement,
+  Tooltip,
+  type ChartOptions,
+} from "chart.js";
+import { Line } from "react-chartjs-2";
+import type { Locale } from "@/model/constants";
+import type { MarketReturns, MarketUnit } from "@/model/market";
+import { formatMarketPrice, formatPercent } from "@/utils/format";
+import {
+  MARKET_RANGES,
+  marketHistoryChange,
+  marketHistoryRange,
+  type MarketRange,
+} from "@/utils/market-history";
+
+ChartJS.register(LinearScale, LineElement, PointElement, Filler, Tooltip);
+
+const ranges = Object.keys(MARKET_RANGES) as MarketRange[];
+
+export function MarketHistoryChart({
+  returnsState,
+  locale,
+  unit,
+  tomanDigits,
+  labels,
+}: {
+  returnsState: MarketReturns | "loading" | undefined;
+  locale: Locale;
+  unit: MarketUnit;
+  tomanDigits?: number;
+  labels: Record<MarketRange, string>;
+}) {
+  const [range, setRange] = useState<MarketRange>("month");
+  const fa = locale === "fa";
+  const heading = fa ? "نمودار تغییرات" : "Market history";
+  const loading = returnsState === "loading" || returnsState == null;
+  const data = returnsState === "loading" ? undefined : returnsState;
+  const points = marketHistoryRange(data?.history ?? [], range);
+  const latest = points.at(-1);
+  const change = marketHistoryChange(points);
+  const trend = change == null || change === 0 ? 0 : Math.sign(change);
+  const color = trend > 0 ? "#0e986e" : trend < 0 ? "#e05262" : "#7a8178";
+  const formatValue = (value: number) => formatMarketPrice(value, unit, locale, tomanDigits);
+  const date = new Intl.DateTimeFormat(fa ? "fa-IR" : "en-US", {
+    dateStyle: "medium",
+    timeZone: "UTC",
+  });
+  const options: ChartOptions<"line"> = {
+    responsive: true,
+    maintainAspectRatio: false,
+    animation: false,
+    parsing: false,
+    interaction: { mode: "nearest", axis: "x", intersect: false },
+    layout: { padding: { left: 4, right: 6, top: 8, bottom: 4 } },
+    scales: {
+      x: { type: "linear", display: false },
+      y: { type: "linear", display: false, grace: "12%" },
+    },
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        rtl: fa,
+        callbacks: {
+          title: ([item]) => {
+            const time = item?.parsed.x;
+            return time == null ? "" : date.format(time * 1000);
+          },
+          label: ({ parsed }) => parsed.y == null ? "" : formatValue(parsed.y),
+        },
+      },
+    },
+  };
+
+  return (
+    <section aria-label={heading} className="mb-4 rounded-2xl bg-bg p-4">
+      <h3 className="muted text-xs font-semibold">{heading}</h3>
+      {latest && change != null ? (
+        <div className="mt-1" aria-live="polite">
+          <p className="text-xl font-bold tabular-nums">{formatValue(latest.p)}</p>
+          <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+            <span className={trend > 0 ? "font-bold text-income" : trend < 0 ? "font-bold text-danger" : "muted"}>
+              {formatPercent(change, locale)}
+            </span>
+            <span className="muted" dir="auto">
+              {date.formatRange(points[0].t * 1000, latest.t * 1000)}
+            </span>
+          </p>
+        </div>
+      ) : null}
+      <div className="relative my-2 h-32 sm:h-36">
+        {latest ? (
+          <Line
+            role="img"
+            aria-label={`${heading} · ${labels[range]}`}
+            options={options}
+            data={{
+              datasets: [{
+                data: points.map((point) => ({ x: point.t, y: point.p })),
+                borderColor: color,
+                backgroundColor: ({ chart }) => {
+                  const area = chart.chartArea;
+                  if (!area) return `${color}22`;
+                  const gradient = chart.ctx.createLinearGradient(0, area.top, 0, area.bottom);
+                  gradient.addColorStop(0, `${color}45`);
+                  gradient.addColorStop(1, `${color}00`);
+                  return gradient;
+                },
+                fill: "start",
+                borderWidth: 2,
+                capBezierPoints: true,
+                cubicInterpolationMode: "monotone",
+                pointRadius: (point) => point.dataIndex === points.length - 1 ? 2 : 0,
+                pointHoverRadius: 4,
+              }],
+            }}
+          />
+        ) : loading ? (
+          <div className="h-full animate-pulse rounded-xl bg-card" role="status" aria-label={fa ? "در حال دریافت تاریخچه" : "Loading history"} />
+        ) : (
+          <p className="muted flex h-full items-center justify-center text-center text-sm" role="status">
+            {fa ? "دادهٔ کافی برای این بازه نیست" : "Not enough data for this period"}
+          </p>
+        )}
+      </div>
+      <div className="grid grid-cols-4 gap-1" role="group" aria-label={fa ? "بازهٔ نمودار" : "Chart period"}>
+        {ranges.map((key) => (
+          <button
+            key={key}
+            type="button"
+            onClick={() => setRange(key)}
+            aria-pressed={key === range}
+            className={`rounded-full py-2 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${key === range ? "bg-ink text-card" : "muted hover:bg-card"}`}
+          >
+            {labels[key]}
+          </button>
+        ))}
+      </div>
+      {latest && data?.historySource ? (
+        <p className="muted mt-2 text-end text-[10px]" dir="ltr">{data.historySource}</p>
+      ) : null}
+    </section>
+  );
+}
