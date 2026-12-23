@@ -1,21 +1,21 @@
+import { getTreasuryHistory, isTreasuryYield } from "@/server/treasury-yields";
 import { TSETMC_INS_CODE } from "@/server/tsetmc-iran";
 import { getMarketCatalogMap, isKnownMarketId } from "@/server/market-catalog";
-import type { MarketReturns } from "@/model/market";
+import type { MarketHistoryPoint, MarketReturns } from "@/model/market";
+import {
+  MARKET_RANGES,
+  marketHistoryChange,
+  marketHistoryRange,
+  normalizeMarketHistory,
+  type MarketRange,
+} from "@/utils/market-history";
 
 export type { MarketReturns };
 
-type Point = { t: number; p: number };
+type Point = MarketHistoryPoint;
 
 const DAY = 86_400;
-const WINDOW_GAP = 14 * DAY;
 const CACHE_TTL_MS = 6 * 60 * 60 * 1000;
-
-const WINDOWS = {
-  month: 30,
-  quarter: 90,
-  half: 180,
-  year: 365,
-} as const;
 
 const CRYPTO_GECKO: Record<string, string> = {
   btc: "bitcoin",
@@ -116,14 +116,10 @@ const CRYPTO_YAHOO: Record<string, string> = {
 };
 
 const YAHOO_SYMBOLS: Record<string, string> = {
-  gold: "GC=F",
   silver: "SI=F",
   copper: "HG=F",
   brent: "BZ=F",
   wti: "CL=F",
-  bond30: "^TYX",
-  bond10: "^TNX",
-  bond2: "2YY=F",
   sp500: "^GSPC",
   nasdaq: "^IXIC",
   aapl: "AAPL",
@@ -177,6 +173,7 @@ const YAHOO_SYMBOLS: Record<string, string> = {
 };
 
 const TGJU_SYMBOLS: Record<string, string> = {
+  gold: "ONS",
   usdt: "crypto-tether-irr",
   quarter: "ROB",
   half: "NIM",
@@ -241,23 +238,14 @@ function roundPercent(value: number) {
 }
 
 function returnsFromPoints(id: string, points: Point[]): MarketReturns {
-  const series = points
-    .filter((point) => Number.isFinite(point.t) && Number.isFinite(point.p) && point.p > 0)
-    .sort((left, right) => left.t - right.t);
-  if (series.length < 2) return emptyReturns(id);
-  const latest = series[series.length - 1];
-  const result = emptyReturns(id);
-  for (const [key, days] of Object.entries(WINDOWS) as Array<[keyof typeof WINDOWS, number]>) {
-    const target = latest.t - days * DAY;
-    let past: Point | null = null;
-    for (const point of series) {
-      if (point.t <= target) past = point;
-      else break;
-    }
-    if (!past && series[0].t - target <= WINDOW_GAP) past = series[0];
-    if (!past) continue;
-    if (past.t <= target && target - past.t > WINDOW_GAP) continue;
-    result[key] = roundPercent(((latest.p - past.p) / past.p) * 100);
+  const history = normalizeMarketHistory(points);
+  const result: MarketReturns = { ...emptyReturns(id), history };
+  if (id === "gold") result.historySource = "TGJU · ONS";
+  if (id === "silver") result.historySource = "Yahoo Finance · SI=F";
+
+  for (const range of Object.keys(MARKET_RANGES) as MarketRange[]) {
+    const change = marketHistoryChange(marketHistoryRange(history, range));
+    result[range] = change == null ? null : roundPercent(change);
   }
   return result;
 }
@@ -412,6 +400,7 @@ async function loadMilliPoints() {
 
 async function loadPoints(id: string): Promise<Point[]> {
   if (NO_HISTORY.has(id)) return [];
+  if (isTreasuryYield(id)) return getTreasuryHistory(id);
   if (CRYPTO_GECKO[id]) {
     try {
       return await loadGeckoPoints(id);
@@ -436,9 +425,10 @@ export async function getMarketReturns(id: string): Promise<MarketReturns> {
   if (cached && Date.now() - cached.at < CACHE_TTL_MS) return cached.value;
   try {
     const value = returnsFromPoints(id, await loadPoints(id));
-    cache.set(id, { at: Date.now(), value });
+    if (!value.history?.length && cached?.value.history?.length) return cached.value;
+    if (value.history?.length || NO_HISTORY.has(id)) cache.set(id, { at: Date.now(), value });
     return value;
   } catch {
-    return emptyReturns(id);
+    return cached?.value ?? emptyReturns(id);
   }
 }

@@ -46,7 +46,10 @@ export type MarketQuote = {
   logo: string;
   stale: boolean;
   updatedAt: string;
+  sourceUpdatedAt?: string | null;
 };
+
+export type MarketHistoryPoint = { t: number; p: number };
 
 export type MarketReturns = {
   id: string;
@@ -54,4 +57,6 @@ export type MarketReturns = {
   quarter: number | null;
   half: number | null;
   year: number | null;
+  history?: MarketHistoryPoint[];
+  historySource?: string;
 };

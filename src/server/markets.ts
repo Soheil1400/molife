@@ -1,3 +1,4 @@
+import { getTreasuryHistory, isTreasuryYield } from "@/server/treasury-yields";
 import { ASSET_QUOTE_IDS } from "@/utils/market-catalog";
 import { getMarketCatalogMap } from "@/server/market-catalog";
 import { TSETMC_INS_ID } from "@/server/tsetmc-iran";
@@ -8,6 +9,7 @@ export type { MarketQuote, MarketUnit };
 type QuoteInput = {
   price: number;
   changePercent: number | null;
+  sourceUpdatedAt?: string | null;
   high?: number | null;
   low?: number | null;
 };
@@ -18,6 +20,7 @@ type CacheEntry = {
   high: number | null;
   low: number | null;
   updatedAt: string;
+  sourceUpdatedAt?: string | null;
 };
 
 const CRYPTO_GECKO: Record<string, string> = {
@@ -119,14 +122,6 @@ const CRYPTO_YAHOO: Record<string, string> = {
 };
 
 const YAHOO_SYMBOLS: Record<string, { symbol: string; live?: boolean }> = {
-  gold: { symbol: "GC=F", live: true },
-  silver: { symbol: "SI=F", live: true },
-  copper: { symbol: "HG=F", live: true },
-  brent: { symbol: "BZ=F", live: true },
-  wti: { symbol: "CL=F", live: true },
-  bond30: { symbol: "^TYX" },
-  bond10: { symbol: "^TNX" },
-  bond2: { symbol: "2YY=F" },
   sp500: { symbol: "^GSPC" },
   nasdaq: { symbol: "^IXIC" },
   aapl: { symbol: "AAPL" },
@@ -369,7 +364,7 @@ function roundedOrNull(value: unknown) {
   return number == null ? null : Math.round(number);
 }
 
-async function yahooQuote(symbol: string, live = false) {
+async function yahooQuote(symbol: string, live = false, includeSourceTime = false) {
   const query = live ? "interval=1m&range=1d" : "interval=1d&range=5d";
   const data = await fetchJson(
     `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?${query}`,
@@ -378,12 +373,23 @@ async function yahooQuote(symbol: string, live = false) {
   const meta = result?.meta;
   const closes = (result?.indicators?.quote?.[0]?.close ?? []) as Array<number | null>;
   const lastClose = [...closes].reverse().find((value) => Number.isFinite(value));
-  const price = Number(live ? (lastClose ?? meta?.regularMarketPrice) : meta?.regularMarketPrice);
-  if (!Number.isFinite(price)) throw new Error(`No Yahoo price for ${symbol}`);
-  const change = Number(meta?.regularMarketChangePercent);
+  const price = Number(live && !includeSourceTime ? (lastClose ?? meta?.regularMarketPrice) : meta?.regularMarketPrice);
+  if (!Number.isFinite(price) || (includeSourceTime && meta?.regularMarketPrice == null)) {
+    throw new Error(`No Yahoo price for ${symbol}`);
+  }
+  const previous = finiteOrNull(meta?.chartPreviousClose ?? meta?.previousClose);
+  const change = finiteOrNull(meta?.regularMarketChangePercent);
+  const sourceTime = finiteOrNull(meta?.regularMarketTime);
   return {
     price,
-    changePercent: Number.isFinite(change) ? change : null,
+    changePercent: change ?? (includeSourceTime && previous != null && previous !== 0
+      ? ((price - previous) / previous) * 100
+      : null),
+    ...(includeSourceTime && {
+      sourceUpdatedAt: sourceTime && sourceTime > 0
+        ? new Date(sourceTime * 1000).toISOString()
+        : null,
+    }),
     high: finiteOrNull(meta?.regularMarketDayHigh),
     low: finiteOrNull(meta?.regularMarketDayLow),
   };
@@ -442,15 +448,7 @@ const FINNHUB_SYMBOLS: Record<string, string> = {
   lrcx: "LRCX",
 };
 
-const SPARK_IDS = Object.keys(YAHOO_SYMBOLS).filter(
-  (id) => !["gold", "silver", "copper", "brent"].includes(id),
-);
-
-const METAL_SYMBOLS: Record<string, string> = {
-  gold: "XAU",
-  silver: "XAG",
-  copper: "HG",
-};
+const SPARK_IDS = Object.keys(YAHOO_SYMBOLS);
 
 async function yahooSparkQuotes(symbols: string[]) {
   if (symbols.length === 0) return {};
@@ -525,57 +523,22 @@ async function loadStockQuotes(ids: string[]) {
   return mapped;
 }
 
-async function goldApiPrice(symbol: string) {
+async function goldApiQuote(symbol: string): Promise<QuoteInput> {
   const data = await fetchJson(`https://api.gold-api.com/price/${symbol}`, false);
   const price = Number(data?.price);
   if (!Number.isFinite(price) || price <= 0) {
-    throw new Error(`No gold-api price for ${symbol}`);
+    throw new Error(`No Gold API price for ${symbol}`);
   }
-  return price;
+  const timestamp = typeof data?.updatedAt === "string" ? Date.parse(data.updatedAt) : NaN;
+  return {
+    price,
+    changePercent: null,
+    sourceUpdatedAt: Number.isFinite(timestamp) ? new Date(timestamp).toISOString() : null,
+  };
 }
 
-async function metalQuote(id: string, fallback: () => Promise<QuoteInput>) {
-  try {
-    const price = await goldApiPrice(METAL_SYMBOLS[id]);
-    try {
-      const extra = await fallback();
-      return {
-        price,
-        changePercent: extra.changePercent,
-        high: extra.high ?? null,
-        low: extra.low ?? null,
-      };
-    } catch {
-      return { price, changePercent: null, high: null, low: null };
-    }
-  } catch {
-    return fallback();
-  }
-}
-
-const FUTURES_MONTH_CODES = ["F", "G", "H", "J", "K", "M", "N", "Q", "U", "V", "X", "Z"] as const;
-
-function upcomingFuturesSymbols(root: string, exchange: string, months = 6) {
-  const now = new Date();
-  const symbols: string[] = [];
-  for (let offset = 0; offset < months; offset += 1) {
-    const date = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + offset, 1));
-    const code = FUTURES_MONTH_CODES[date.getUTCMonth()];
-    const year = String(date.getUTCFullYear()).slice(-2);
-    symbols.push(`${root}${code}${year}.${exchange}`);
-  }
-  return symbols;
-}
-
-async function yahooFrontMonthQuote(root: string, exchange: string, fallback: string) {
-  for (const symbol of upcomingFuturesSymbols(root, exchange)) {
-    try {
-      return await yahooQuote(symbol, true);
-    } catch {
-      continue;
-    }
-  }
-  return yahooQuote(fallback, true);
+async function goldApiPrice(symbol: string) {
+  return (await goldApiQuote(symbol)).price;
 }
 
 async function tradingViewQuote(ticker: string) {
@@ -598,10 +561,10 @@ async function tradingViewQuote(ticker: string) {
   const row = data?.data?.[0]?.d as Array<number | null> | undefined;
   const price = Number(row?.[0]);
   if (!Number.isFinite(price)) throw new Error(`No TradingView price for ${ticker}`);
-  const change = Number(row?.[1]);
+  const change = row?.[1];
   return {
     price,
-    changePercent: Number.isFinite(change) ? change : null,
+    changePercent: typeof change === "number" && Number.isFinite(change) ? change : null,
     high: finiteOrNull(row?.[2]),
     low: finiteOrNull(row?.[3]),
   };
@@ -868,34 +831,70 @@ const ONLINE_GOLD_LOADERS: Record<string, () => Promise<QuoteInput>> = {
   tabdeal: loadTabdealGoldQuote,
 };
 
-async function loadGoldQuote() {
-  return metalQuote("gold", async () => {
-    try {
-      return await tradingViewQuote("TVC:GOLD");
-    } catch {
-      return yahooQuote("GC=F", true);
-    }
-  });
+const TREASURY_TICKERS: Record<string, string> = {
+  bond2: "TVC:US02Y",
+  bond10: "TVC:US10Y",
+  bond30: "TVC:US30Y",
+};
+
+async function loadMarketSession(ticker: string): Promise<QuoteInput> {
+  const quote = await tradingViewQuote(ticker);
+  if (quote.price <= 0 || quote.changePercent == null || quote.high == null ||
+      quote.low == null || quote.low > quote.price || quote.high < quote.price) {
+    throw new Error(`Incomplete TradingView session for ${ticker}`);
+  }
+  // The scanner does not provide a verified timestamp for the quoted price.
+  return { ...quote, sourceUpdatedAt: null };
 }
 
-async function loadSilverQuote() {
-  return metalQuote("silver", () => yahooQuote("SI=F", true));
+async function loadTreasuryYield(id: string): Promise<QuoteInput> {
+  try {
+    return await loadMarketSession(TREASURY_TICKERS[id]);
+  } catch {
+    const history = await getTreasuryHistory(id);
+    const latest = history.at(-1);
+    const previous = history.at(-2);
+    if (!latest) throw new Error(`No Treasury yield for ${id}`);
+    const changePercent = previous && previous.p !== 0
+      ? ((latest.p - previous.p) / previous.p) * 100
+      : null;
+    return {
+      price: latest.p,
+      changePercent,
+      sourceUpdatedAt: new Date(latest.t * 1000).toISOString().slice(0, 10),
+    };
+  }
+}
+
+async function loadSpotMetalQuote(symbol: "XAU" | "XAG"): Promise<QuoteInput> {
+  try {
+    return await loadMarketSession(`OANDA:${symbol}USD`);
+  } catch {
+    return goldApiQuote(symbol);
+  }
 }
 
 async function loadCopperQuote() {
-  return metalQuote("copper", () => yahooQuote("HG=F", true));
+  try {
+    return await loadMarketSession("COMEX:HG1!");
+  } catch {
+    return yahooQuote("HG=F", true, true);
+  }
 }
 
-async function loadBrentQuote() {
+async function loadOilQuote(id: "brent" | "wti"): Promise<QuoteInput> {
+  const brent = id === "brent";
   try {
-    return await tradingViewQuote("NYMEX:BZ1!");
+    return await yahooQuote(brent ? "BZ=F" : "CL=F", true, true);
   } catch {
-    try {
-      return await tradingViewQuote("TVC:UKOIL");
-    } catch {
-      return yahooFrontMonthQuote("BZ", "NYM", "BZ=F");
-    }
+    const quote = await tradingViewQuote(brent ? "NYMEX:BZ1!" : "NYMEX:CL1!");
+    if (quote.price === 0) throw new Error(`No TradingView price for ${id}`);
+    return { ...quote, sourceUpdatedAt: null };
   }
+}
+
+function tracksSourceDate(id: string) {
+  return ["gold", "silver", "copper", "brent", "wti"].includes(id) || isTreasuryYield(id);
 }
 
 let geckoCache: { at: number; data: Record<string, QuoteInput> } | null = null;
@@ -1138,6 +1137,7 @@ function metaFor(id: string) {
 function remember(id: string, quote: QuoteInput) {
   const meta = metaFor(id);
   const updatedAt = new Date().toISOString();
+  const { sourceUpdatedAt } = quote;
   const high = quote.high ?? null;
   const low = quote.low ?? null;
   lastGood.set(id, {
@@ -1146,6 +1146,7 @@ function remember(id: string, quote: QuoteInput) {
     high,
     low,
     updatedAt,
+    sourceUpdatedAt,
   });
   return {
     id,
@@ -1157,6 +1158,7 @@ function remember(id: string, quote: QuoteInput) {
     logo: meta.logo,
     stale: false,
     updatedAt,
+    sourceUpdatedAt,
   } satisfies MarketQuote;
 }
 
@@ -1172,6 +1174,7 @@ function fallback(id: string): MarketQuote {
     unit: meta.unit,
     logo: meta.logo,
     stale: true,
+    sourceUpdatedAt: tracksSourceDate(id) ? cached?.sourceUpdatedAt ?? null : undefined,
     updatedAt: cached?.updatedAt ?? new Date().toISOString(),
   };
 }
@@ -1217,10 +1220,11 @@ async function loadQuote(
       return quote;
     });
   }
-  if (id === "gold") return safeQuote(id, loadGoldQuote);
-  if (id === "silver") return safeQuote(id, loadSilverQuote);
+  if (id === "gold") return safeQuote(id, () => loadSpotMetalQuote("XAU"));
+  if (id === "silver") return safeQuote(id, () => loadSpotMetalQuote("XAG"));
   if (id === "copper") return safeQuote(id, loadCopperQuote);
-  if (id === "brent") return safeQuote(id, loadBrentQuote);
+  if (id === "brent" || id === "wti") return safeQuote(id, () => loadOilQuote(id));
+  if (isTreasuryYield(id)) return safeQuote(id, () => loadTreasuryYield(id));
   if (GOLD_FUND_TICKERS[id] || TSETMC_INS_ID[id]) {
     return safeQuote(id, async () => {
       const quote = extras.goldFunds[id];
@@ -1325,8 +1329,10 @@ export async function getMarketQuotes(
     const loaded = await task;
     const at = Date.now();
     for (const quote of loaded) {
-      if (!quote.stale && quote.price > 0) {
+      if (!quote.stale && (quote.price > 0 || isTreasuryYield(quote.id))) {
         freshQuotes.set(quote.id, { at, quote });
+      } else if (quote.stale && tracksSourceDate(quote.id)) {
+        freshQuotes.delete(quote.id);
       }
     }
   }

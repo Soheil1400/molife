@@ -2,6 +2,7 @@
 
 import { AnimatedNumber } from "@/component/animated-number";
 import { AppImage } from "@/component/app-image";
+import { MarketHistoryChart } from "@/component/markets/market-history-chart";
 import { MarketDescription } from "@/component/markets/market-description";
 import { ReturnsGrid } from "@/component/markets/returns-grid";
 import { formatMarketPrice, formatPercent } from "@/utils/format";
@@ -136,9 +137,16 @@ export function MarketDetailBody({
           </p>
           <p className="rounded-lg bg-card px-3 py-2 text-end">
             <span className="muted">{dict.lastUpdate}: </span>
-            {new Date(quote.updatedAt).toLocaleTimeString(
-              locale === "fa" ? "fa-IR" : "en-US",
-            )}
+            {quote.sourceUpdatedAt === undefined
+              ? new Date(quote.updatedAt).toLocaleTimeString(locale === "fa" ? "fa-IR" : "en-US")
+              : quote.sourceUpdatedAt === null
+                ? "—"
+                : quote.sourceUpdatedAt.length === 10
+                  ? new Date(quote.sourceUpdatedAt).toLocaleDateString(
+                      locale === "fa" ? "fa-IR" : "en-US",
+                      { timeZone: "UTC" },
+                    )
+                  : new Date(quote.sourceUpdatedAt).toLocaleString(locale === "fa" ? "fa-IR" : "en-US")}
           </p>
           <p className="rounded-lg bg-card px-3 py-2">
             <span className="muted">{dict.lowPrice}: </span>
@@ -162,6 +170,19 @@ export function MarketDetailBody({
         halfLabel={dict.returnHalf}
         yearLabel={dict.returnYear}
         returnsState={returnsState}
+      />
+      <MarketHistoryChart
+        key={quote.id}
+        returnsState={returnsState}
+        locale={locale}
+        unit={quote.unit}
+        tomanDigits={tomanDigits}
+        labels={{
+          month: dict.returnMonth,
+          quarter: dict.returnQuarter,
+          half: dict.returnHalf,
+          year: dict.returnYear,
+        }}
       />
       <MarketDescription
         key={quote.id}

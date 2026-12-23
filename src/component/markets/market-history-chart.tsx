@@ -39,6 +39,7 @@ export function MarketHistoryChart({
   labels: Record<MarketRange, string>;
 }) {
   const [range, setRange] = useState<MarketRange>("month");
+  const selectedIndex = ranges.indexOf(range);
   const fa = locale === "fa";
   const heading = fa ? "نمودار تغییرات" : "Market history";
   const loading = returnsState === "loading" || returnsState == null;
@@ -68,6 +69,15 @@ export function MarketHistoryChart({
       legend: { display: false },
       tooltip: {
         rtl: fa,
+        titleFont: ({ chart }) => ({
+          family: getComputedStyle(chart.canvas).fontFamily,
+          size: 12,
+          weight: 700,
+        }),
+        bodyFont: ({ chart }) => ({
+          family: getComputedStyle(chart.canvas).fontFamily,
+          size: 11,
+        }),
         callbacks: {
           title: ([item]) => {
             const time = item?.parsed.x;
@@ -80,7 +90,7 @@ export function MarketHistoryChart({
   };
 
   return (
-    <section aria-label={heading} className="mb-4 rounded-2xl bg-bg p-4">
+    <section aria-label={heading} className="my-4 rounded-2xl bg-bg p-4">
       <h3 className="muted text-xs font-semibold">{heading}</h3>
       {latest && change != null ? (
         <div className="mt-1" aria-live="polite">
@@ -130,22 +140,31 @@ export function MarketHistoryChart({
           </p>
         )}
       </div>
-      <div className="grid grid-cols-4 gap-1" role="group" aria-label={fa ? "بازهٔ نمودار" : "Chart period"}>
-        {ranges.map((key) => (
-          <button
-            key={key}
-            type="button"
-            onClick={() => setRange(key)}
-            aria-pressed={key === range}
-            className={`rounded-full py-2 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${key === range ? "bg-ink text-card" : "muted hover:bg-card"}`}
-          >
-            {labels[key]}
-          </button>
-        ))}
+      <div
+        className="rounded-full border border-line bg-card p-1"
+        dir={fa ? "rtl" : "ltr"}
+        role="group"
+        aria-label={fa ? "بازهٔ نمودار" : "Chart period"}
+      >
+        <div className="relative grid grid-cols-4">
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 w-1/4 rounded-full bg-ink transition-[inset-inline-start] duration-300 ease-in-out motion-reduce:transition-none"
+            style={{ insetInlineStart: `${selectedIndex * 25}%` }}
+          />
+          {ranges.map((key) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setRange(key)}
+              aria-pressed={key === range}
+              className={`relative z-10 rounded-full py-1.5 text-[9.5px] font-semibold leading-4 transition-colors duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink motion-reduce:transition-none ${key === range ? "text-card" : "text-muted"}`}
+            >
+              {labels[key]}
+            </button>
+          ))}
+        </div>
       </div>
-      {latest && data?.historySource ? (
-        <p className="muted mt-2 text-end text-[10px]" dir="ltr">{data.historySource}</p>
-      ) : null}
     </section>
   );
 }
