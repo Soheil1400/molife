@@ -37,6 +37,7 @@ export function HomeTxList({
             dict={dict}
             iconSize={44}
             amountClassName="text-sm font-semibold"
+            editOpen={manage.editingId === tx.id}
             onEdit={manage.startEdit}
             onDelete={manage.startDelete}
           />

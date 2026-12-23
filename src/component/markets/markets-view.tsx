@@ -188,9 +188,8 @@ export function MarketsView() {
         <div className="flex items-center gap-2">
           <button
             type="button"
-            className={`card flex h-11 w-11 items-center justify-center ${
-              editing ? "bg-accent text-accent-ink" : ""
-            }`}
+            className="card accent-toggle flex h-11 w-11 items-center justify-center transition-colors"
+            aria-pressed={editing}
             aria-label={editing ? dict.doneEdit : dict.editMarkets}
             onClick={() => setEditing((value) => !value)}
           >

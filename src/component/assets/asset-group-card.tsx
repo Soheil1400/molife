@@ -55,6 +55,7 @@ export function AssetGroupCard({
   expanded,
   onToggle,
   onDeleteGroup,
+  editingLotId,
   onEditLot,
   onDeleteLot,
   dragHandle,
@@ -69,6 +70,7 @@ export function AssetGroupCard({
   expanded: boolean;
   onToggle: () => void;
   onDeleteGroup: () => void;
+  editingLotId?: string;
   onEditLot: (lot: AssetRecord) => void;
   onDeleteLot: (lot: AssetRecord) => void;
   dragHandle?: ReactNode;
@@ -157,6 +159,7 @@ export function AssetGroupCard({
                   catalogItem={catalogItem}
                   locale={locale}
                   dict={dict}
+                  editOpen={editingLotId === lot.id}
                   onEdit={() => onEditLot(lot)}
                   onDelete={() => onDeleteLot(lot)}
                 />
@@ -174,6 +177,7 @@ function AssetLotRow({
   catalogItem,
   locale,
   dict,
+  editOpen,
   onEdit,
   onDelete,
 }: {
@@ -181,6 +185,7 @@ function AssetLotRow({
   catalogItem?: MarketCatalogItem | null;
   locale: Locale;
   dict: Dictionary;
+  editOpen: boolean;
   onEdit: () => void;
   onDelete: () => void;
 }) {
@@ -239,8 +244,9 @@ function AssetLotRow({
       <div className="flex shrink-0 items-center gap-2">
         <button
           type="button"
-          className="card flex h-8 w-8 items-center justify-center"
+          className="card accent-toggle flex h-8 w-8 items-center justify-center transition-colors"
           aria-label={dict.editAsset}
+          aria-expanded={editOpen}
           onClick={onEdit}
         >
           <Pencil size={14} />

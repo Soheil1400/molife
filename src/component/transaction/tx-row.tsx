@@ -19,6 +19,7 @@ export function TxRow({
   iconSize = 44,
   compact = false,
   amountClassName = "font-semibold",
+  editOpen = false,
   onEdit,
   onDelete,
 }: {
@@ -28,6 +29,7 @@ export function TxRow({
   iconSize?: number;
   compact?: boolean;
   amountClassName?: string;
+  editOpen?: boolean;
   onEdit?: (tx: HomeTx) => void;
   onDelete?: (tx: HomeTx) => void;
 }) {
@@ -67,8 +69,9 @@ export function TxRow({
           <>
             <button
               type="button"
-              className="card flex h-8 w-8 items-center justify-center disabled:opacity-40"
+              className="card accent-toggle flex h-8 w-8 items-center justify-center transition-colors disabled:opacity-40"
               aria-label={dict.editTransaction}
+              aria-expanded={editOpen}
               disabled={locked}
               onClick={() => onEdit?.(tx)}
             >

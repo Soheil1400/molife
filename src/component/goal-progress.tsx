@@ -101,7 +101,7 @@ export function GoalProgress({
         </div>
         <Link
           href="/profile"
-          className="muted flex h-7 w-7 shrink-0 items-center justify-center rounded-lg"
+          className="muted accent-toggle flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-colors"
           aria-label={dict.editFinancialGoal}
         >
           <Pencil size={14} />

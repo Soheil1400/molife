@@ -11,6 +11,7 @@ import type {
 import type { InstallmentPlanRecord } from "@/model/installment";
 import type { LoanCatalogResponse, LoanPlanRecord } from "@/model/loan";
 import type { MarketCatalogResponse, MarketReturns } from "@/model/market";
+import { MARKET_RANKING_BATCH_SIZE, type MarketRankingRow } from "@/utils/market-ranking";
 import type { UserProfile } from "@/utils/profile";
 
 export type {
@@ -134,4 +135,41 @@ export async function invalidateTransactionQueries(queryClient: QueryClient) {
     queryClient.invalidateQueries({ queryKey: ["installments"] }),
     queryClient.invalidateQueries({ queryKey: ["loans"] }),
   ]);
+}
+
+export function marketRankingQuery(ids: string[]) {
+  return queryOptions({
+    queryKey: ["market-ranking", ids.join(",")] as const,
+    enabled: ids.length > 0,
+    staleTime: 5 * 60_000,
+    retry: false,
+    queryFn: async ({ signal }) => {
+      const batches: string[][] = [];
+      for (let i = 0; i < ids.length; i += MARKET_RANKING_BATCH_SIZE) {
+        batches.push(ids.slice(i, i + MARKET_RANKING_BATCH_SIZE));
+      }
+      const rows: MarketRankingRow[] = [];
+      let failedBatches = 0;
+      let next = 0;
+      async function loadBatches() {
+        while (next < batches.length) {
+          signal.throwIfAborted();
+          const batch = batches[next++];
+          try {
+            const result = await api<{ rows: MarketRankingRow[] }>(
+              `/api/markets/ranking?ids=${encodeURIComponent(batch.join(","))}`,
+              { signal },
+            );
+            rows.push(...result.rows);
+          } catch {
+            signal.throwIfAborted();
+            failedBatches++;
+          }
+        }
+      }
+      await Promise.all([loadBatches(), loadBatches()]);
+      if (failedBatches && failedBatches === batches.length) throw new Error("Market ranking unavailable");
+      return { rows, failedBatches };
+    },
+  });
 }

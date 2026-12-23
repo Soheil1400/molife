@@ -238,6 +238,14 @@ html[dir="rtl"] select {
   box-shadow: var(--shadow);
 }
 
+.accent-toggle[aria-pressed="true"],
+.accent-toggle[aria-expanded="true"],
+.accent-toggle:not(:disabled):active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
 .goal-quote {
   position: absolute;
   bottom: calc(100% + 12px);

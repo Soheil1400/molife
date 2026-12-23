@@ -102,6 +102,7 @@ export function CategoryTxDrawer({
                 iconSize={44}
                 compact
                 amountClassName="text-xs font-semibold"
+                editOpen={manage.editingId === tx.id}
                 onEdit={manage.startEdit}
                 onDelete={manage.startDelete}
               />

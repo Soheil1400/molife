@@ -101,5 +101,5 @@ export function useTxManage(locale: Locale, dict: Dictionary) {
     </>
   );
 
-  return { managing, startEdit, startDelete, drawers };
+  return { managing, editingId: editOpen ? selected?.id : undefined, startEdit, startDelete, drawers };
 }

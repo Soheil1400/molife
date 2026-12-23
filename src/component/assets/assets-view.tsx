@@ -311,9 +311,8 @@ export function AssetsView() {
         <div className="flex items-center gap-2">
           <button
             type="button"
-            className={`card flex h-11 w-11 items-center justify-center ${
-              editing ? "bg-accent text-accent-ink" : ""
-            }`}
+            className="card accent-toggle flex h-11 w-11 items-center justify-center transition-colors"
+            aria-pressed={editing}
             aria-label={editing ? dict.doneEdit : dict.editAssets}
             onClick={() => {
               setEditing((value) => !value);
@@ -390,6 +389,7 @@ export function AssetsView() {
                   setExpandedType((current) => (current === group.type ? null : group.type))
                 }
                 onDeleteGroup={() => openDeleteDrawer(group.type)}
+                editingLotId={editingLot?.id}
                 onEditLot={startEdit}
                 onDeleteLot={openDeleteLotDrawer}
               />

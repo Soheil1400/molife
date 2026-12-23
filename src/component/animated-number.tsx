@@ -4,7 +4,7 @@ import { useLayoutEffect, useRef } from "react";
 
 const digit = /[0-9۰-۹٠-٩]/u;
 const numberRun = /[\u061c\u200e\u200f+$−-]*[0-9۰-۹٠-٩](?:[0-9۰-۹٠-٩.,٬٫]*[0-9۰-۹٠-٩])?[%٪]?/u;
-const rollTiming = { duration: 460, easing: "cubic-bezier(0.22, 1, 0.36, 1)" };
+const rollTiming = { duration: 780, easing: "cubic-bezier(0.35, 0, 0.2, 1)" };
 
 function splitFormattedNumber(text: string) {
   const match = numberRun.exec(text);

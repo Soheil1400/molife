@@ -103,11 +103,22 @@ type QuoteContentProps = {
 };
 
 export function MarketQuoteCard(
-  { onOpen, ...props }: QuoteContentProps & { onOpen: () => void },
+  { onOpen, periodReturn, ...props }: QuoteContentProps & {
+    onOpen: () => void;
+    periodReturn?: { label: string; value: number | null };
+  },
 ) {
   return (
     <div className="card quote-card relative p-4">
       <QuoteContent {...props} />
+      {periodReturn ? (
+        <p className="mt-3 flex items-center justify-between gap-2 border-t border-line pt-2 text-xs">
+          <span className="muted">{periodReturn.label}</span>
+          <span className={`font-semibold ${periodReturn.value == null ? "text-muted" : periodReturn.value >= 0 ? "text-income" : "text-danger"}`}>
+            {periodReturn.value == null ? "—" : formatPercent(periodReturn.value, props.locale)}
+          </span>
+        </p>
+      ) : null}
       <button
         type="button"
         aria-label={props.label}
