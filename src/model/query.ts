@@ -25,6 +25,7 @@ export type AssetRecord = {
   buyPrice: number | null;
   manualValue: number | null;
   liveValue: number;
+  priceUnavailable?: boolean;
   costValue: number | null;
   pnl: number | null;
   buyCurrency: "toman" | "usd" | null;

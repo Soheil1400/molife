@@ -73,6 +73,7 @@ export function AssetGroupCard({
   onDeleteLot: (lot: AssetRecord) => void;
   dragHandle?: ReactNode;
 }) {
+  const priceUnavailable = group.lots.some((lot) => lot.priceUnavailable);
   return (
     <div className="card overflow-hidden">
       <div className="flex items-center justify-between gap-2 p-4">
@@ -80,19 +81,25 @@ export function AssetGroupCard({
           {dragHandle}
           <AssetIcon type={group.type} logo={logo} />
           <div>
-            <p className="font-semibold">{label}</p>
-            <p className="muted text-xs">
+            <p className="text-sm font-semibold">{label}</p>
+            <p className="muted text-[11px] leading-4">
               {formatAssetQuantity(group.type, group.quantity, locale, dict, catalogItem)}
             </p>
           </div>
         </div>
         <div className="flex items-center gap-3">
-          <p className="font-semibold">
-            <AnimatedNumber
-              value={group.liveValue}
-              format={(value) => formatToman(value, locale)}
-            />
-          </p>
+          {priceUnavailable ? (
+            <p className="text-end text-[11px] font-medium leading-4 text-danger">
+              {dict.assetPriceUnavailable}
+            </p>
+          ) : (
+            <p className="text-end text-sm font-semibold">
+              <AnimatedNumber
+                value={group.liveValue}
+                format={(value) => formatToman(value, locale)}
+              />
+            </p>
+          )}
           {editing ? (
             <TrashButton
               onClick={onDeleteGroup}
@@ -128,9 +135,9 @@ export function AssetGroupCard({
           inert={!expanded || editing ? true : undefined}
         >
           <div className="space-y-3 border-t border-line px-4 py-3">
-            {group.type !== "cash" ? (
+            {group.type !== "cash" && !priceUnavailable ? (
               group.pnl != null ? (
-                <p className={`text-sm font-semibold ${pnlClass(group.pnl)}`}>
+                <p className={`text-xs font-semibold ${pnlClass(group.pnl)}`}>
                   {group.pnl >= 0 ? dict.profit : dict.loss}:{" "}
                   <TomanAmount
                     value={Math.abs(group.pnl)}
@@ -180,11 +187,13 @@ function AssetLotRow({
   return (
     <div className="flex items-center gap-3 rounded-xl bg-bg px-3 py-3">
       <div className="grid min-w-0 flex-1 grid-cols-2 gap-x-3 gap-y-1">
-        <p className="whitespace-nowrap text-sm font-medium">
+        <p className="whitespace-nowrap text-xs font-medium">
           {formatAssetQuantity(lot.type, lot.quantity, locale, dict, catalogItem)}
         </p>
-        <p className="text-end text-sm font-semibold">
-          <TomanAmount value={lot.liveValue} locale={locale} dict={dict} />
+        <p className={`text-end text-xs font-semibold ${lot.priceUnavailable ? "text-danger" : ""}`}>
+          {lot.priceUnavailable ? dict.assetPriceUnavailable : (
+            <TomanAmount value={lot.liveValue} locale={locale} dict={dict} />
+          )}
         </p>
         {lot.type !== "cash" ? (
           <>
@@ -211,7 +220,7 @@ function AssetLotRow({
                 lot.pnl != null ? pnlClass(lot.pnl) : "muted"
               }`}
             >
-              {lot.pnl != null ? (
+              {!lot.priceUnavailable && lot.pnl != null ? (
                 <span className="inline-flex items-baseline justify-end gap-1 whitespace-nowrap">
                   <span>{lot.pnl >= 0 ? dict.profit : dict.loss}:</span>
                   <TomanAmount

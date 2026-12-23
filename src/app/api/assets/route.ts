@@ -1,7 +1,7 @@
 import { prisma } from "@/server/prisma";
 import { requireUser } from "@/server/require-user";
 import { getMarketCatalogMap } from "@/server/market-catalog";
-import { assetBuyCurrency, costAssetInToman, parseBuyPrice } from "@/utils/asset-math";
+import { assetBuyCurrency, assetValuationInToman, costAssetInToman, parseBuyPrice } from "@/utils/asset-math";
 import {
   catalogItemForAsset,
   isAllowedAssetType,
@@ -10,7 +10,6 @@ import {
 import {
   getMarketQuotes,
   quoteMap,
-  valueAssetInToman,
 } from "@/server/markets";
 
 export async function GET() {
@@ -33,9 +32,8 @@ export async function GET() {
       assets: assets.map((asset) => {
         const item = catalogItemForAsset(asset.type, catalog);
         const unit = item?.unit ?? (asset.type === "gold_global" ? "usd" : null);
-        const liveValue = Math.round(
-          valueAssetInToman(asset.type, asset.quantity, map, asset.manualValue),
-        );
+        const valuation = assetValuationInToman(asset.type, asset.quantity, map, asset.manualValue);
+        const liveValue = Math.round(valuation.value);
         const costValueRaw = costAssetInToman(
           asset.type,
           asset.quantity,
@@ -47,8 +45,9 @@ export async function GET() {
         return {
           ...asset,
           liveValue,
+          priceUnavailable: valuation.priceUnavailable,
           costValue,
-          pnl: costValue == null ? null : liveValue - costValue,
+          pnl: valuation.priceUnavailable || costValue == null ? null : liveValue - costValue,
           buyCurrency: assetBuyCurrency(asset.type, unit),
         };
       }),

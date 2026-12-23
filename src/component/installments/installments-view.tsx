@@ -107,7 +107,7 @@ export function InstallmentsView() {
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
-              className="card flex h-12 items-center justify-center gap-2 rounded-[14px] px-3 text-sm font-semibold"
+              className="card flex h-12 items-center justify-center gap-2 rounded-[14px] px-3 text-[13px] leading-4 font-semibold"
               onClick={openStatus}
             >
               <ChartNoAxesColumn size={16} />
@@ -115,7 +115,7 @@ export function InstallmentsView() {
             </button>
             <button
               type="button"
-              className="card flex h-12 items-center justify-center gap-2 rounded-[14px] px-3 text-sm font-semibold"
+              className="card flex h-12 items-center justify-center gap-2 rounded-[14px] px-3 text-[13px] leading-4 font-semibold"
               onClick={openHistory}
             >
               <History size={16} />
@@ -161,6 +161,7 @@ export function InstallmentsView() {
             <InstallmentMonthCard
               key={group.key}
               group={group}
+              compact
               locale={locale}
               dict={dict}
               openKeys={historyOpenKeys}

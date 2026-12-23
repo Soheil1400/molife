@@ -36,6 +36,7 @@ export function HomeTxList({
             locale={locale}
             dict={dict}
             iconSize={44}
+            amountClassName="text-sm font-semibold"
             onEdit={manage.startEdit}
             onDelete={manage.startDelete}
           />

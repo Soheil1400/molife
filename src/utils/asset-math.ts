@@ -54,7 +54,34 @@ function pricedQuote(
   id: string,
 ) {
   const quote = quotes[id];
-  return quote && quote.price > 0 ? quote : undefined;
+  return quote && Number.isFinite(quote.price) && quote.price > 0 ? quote : undefined;
+}
+
+export function assetValuationInToman(
+  type: string,
+  quantity: number,
+  quotes: Record<string, MarketQuote | undefined>,
+  manualValue?: number | null,
+) {
+  if (type === "cash") return { value: quantity, priceUnavailable: false };
+  if (type === "other") return { value: manualValue ?? 0, priceUnavailable: false };
+
+  const primary = pricedQuote(quotes, quoteIdForAsset(type));
+  const alternative = type === "gold18" ? pricedQuote(quotes, "wallgold") : undefined;
+  const quote = primary && !primary.stale ? primary
+    : alternative && !alternative.stale ? alternative
+    : primary ?? alternative;
+  if (!quote) return { value: 0, priceUnavailable: true };
+
+  if (quote.unit === "usd" || type === "gold_global") {
+    const usdt = pricedQuote(quotes, "usdt");
+    if (!usdt || usdt.unit !== "toman") return { value: 0, priceUnavailable: true };
+    return { value: quantity * quote.price * usdt.price, priceUnavailable: quote.stale || usdt.stale };
+  }
+  if (quote.unit === "toman") {
+    return { value: quantity * quote.price, priceUnavailable: quote.stale };
+  }
+  return { value: 0, priceUnavailable: true };
 }
 
 export function valueAssetInToman(
@@ -63,19 +90,5 @@ export function valueAssetInToman(
   quotes: Record<string, MarketQuote | undefined>,
   manualValue?: number | null,
 ) {
-  if (type === "cash") return quantity;
-  if (type === "other") return manualValue ?? 0;
-
-  const quoteId = quoteIdForAsset(type);
-  let quote = pricedQuote(quotes, quoteId);
-  if (!quote && type === "gold18") quote = pricedQuote(quotes, "wallgold");
-  if (!quote) return 0;
-
-  if (quote.unit === "usd" || type === "gold_global") {
-    const usdt = quotes.usdt?.price ?? 0;
-    if (!usdt) return 0;
-    return quantity * quote.price * usdt;
-  }
-  if (quote.unit === "toman") return quantity * quote.price;
-  return 0;
+  return assetValuationInToman(type, quantity, quotes, manualValue).value;
 }

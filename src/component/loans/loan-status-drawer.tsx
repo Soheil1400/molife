@@ -2,6 +2,7 @@
 
 import { BankIcon } from "@/component/bank-icon";
 import { TrashButton } from "@/component/action-icons";
+import { PaymentStatusAmounts } from "@/component/payment-status-amounts";
 import { formatPlainNumber, formatToman } from "@/utils/format";
 import type { Locale } from "@/model/constants";
 import type { Dictionary } from "@/model/i18n";
@@ -40,20 +41,11 @@ export function LoanStatusDrawer({
         }`}
       >
         <div className="mx-auto mb-4 h-1.5 w-12 rounded-full bg-line" />
-        <p className="text-lg font-bold">{dict.loanStatus}</p>
+        <p className="text-base font-bold">{dict.loanStatus}</p>
         <div className="mt-4 rounded-2xl bg-bg px-4 py-3">
-          <p className="muted text-xs">{dict.loanBorrowedTotal}</p>
-          <p className="mt-1 text-xl font-bold">{formatToman(summary.borrowed, locale)}</p>
-          <div className="mt-3 grid grid-cols-2 gap-2 text-[11px] leading-4">
-            <p className="rounded-lg bg-card px-3 py-2">
-              <span className="muted">{dict.loanPaid}: </span>
-              {formatToman(summary.paid, locale)}
-            </p>
-            <p className="rounded-lg bg-card px-3 py-2 text-end">
-              <span className="muted">{dict.loanRemaining}: </span>
-              {formatToman(summary.remaining, locale)}
-            </p>
-          </div>
+          <p className="muted text-[11px] leading-4">{dict.loanBorrowedTotal}</p>
+          <p className="mt-1 text-lg font-bold">{formatToman(summary.borrowed, locale)}</p>
+          <PaymentStatusAmounts paid={summary.paid} remaining={summary.remaining} locale={locale} dict={dict} boxed />
         </div>
         <div className="mt-4 space-y-3">
           {summary.items.map((item) => (
@@ -62,8 +54,8 @@ export function LoanStatusDrawer({
                 <span className="flex min-w-0 items-center gap-3">
                   <BankIcon bank={item.bank} size={36} />
                   <span className="min-w-0">
-                    <span className="block truncate font-semibold">{bankLabel(item.bank)}</span>
-                    <span className="muted text-xs">{formatToman(item.principal, locale)}</span>
+                    <span className="block truncate text-sm font-semibold">{bankLabel(item.bank)}</span>
+                    <span className="muted text-[11px] leading-4">{formatToman(item.principal, locale)}</span>
                   </span>
                 </span>
                 <TrashButton
@@ -72,16 +64,7 @@ export function LoanStatusDrawer({
                   onClick={() => onDelete(item.id)}
                 />
               </div>
-              <div className="mt-3 grid grid-cols-2 gap-2 text-[11px] leading-4">
-                <p>
-                  <span className="muted">{dict.loanPaid}: </span>
-                  {formatToman(item.paid, locale)}
-                </p>
-                <p className="text-end">
-                  <span className="muted">{dict.loanRemaining}: </span>
-                  {formatToman(item.remaining, locale)}
-                </p>
-              </div>
+              <PaymentStatusAmounts paid={item.paid} remaining={item.remaining} locale={locale} dict={dict} />
               <div className="mt-3">
                 <div className="mb-1 flex items-center justify-between text-[11px]">
                   <span className="muted">{dict.loanProgress}</span>

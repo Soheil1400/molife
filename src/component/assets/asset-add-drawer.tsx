@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { FormEvent, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 import { AssetIcon } from "@/component/asset-icon";
 import { AssetFormFields } from "@/component/assets/asset-form-fields";
@@ -78,6 +78,8 @@ export function AssetAddDrawer({
 }) {
   const addStepRefs = useRef<Array<HTMLDivElement | null>>([null, null, null]);
   const [addHeight, setAddHeight] = useState<number>();
+  const [viewport, setViewport] = useState<{ top: number; height: number }>();
+  const formId = useId();
   const [query, setQuery] = useState("");
   const searching = normalizeMarketSearch(query).length > 0;
   const holdableItems = useMemo(
@@ -120,21 +122,30 @@ export function AssetAddDrawer({
     if (!adding) return;
     const node = addStepRefs.current[addStep];
     if (!node) return;
+    const visualViewport = window.visualViewport;
     const update = () => {
-      const max = window.innerHeight * 0.56;
-      setAddHeight(Math.min(node.scrollHeight, max));
+      const height = visualViewport?.height ?? window.innerHeight;
+      const top = visualViewport?.offsetTop ?? 0;
+      setViewport((current) => current?.height === height && current.top === top ? current : { height, top });
+      setAddHeight(Math.min(node.scrollHeight, Math.round(height * 0.56)));
     };
     update();
     const observer = new ResizeObserver(update);
     observer.observe(node);
-    return () => observer.disconnect();
+    visualViewport?.addEventListener("resize", update);
+    visualViewport?.addEventListener("scroll", update);
+    window.addEventListener("resize", update);
+    return () => {
+      observer.disconnect();
+      visualViewport?.removeEventListener("resize", update);
+      visualViewport?.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+    };
   }, [
     adding,
     addStep,
     category,
     type,
-    quantity,
-    buyPrice,
     error,
     locale,
     query,
@@ -149,7 +160,10 @@ export function AssetAddDrawer({
   }
 
   return (
-    <div className="fixed inset-0 z-40 flex items-end justify-center">
+    <div
+      className="fixed inset-x-0 top-0 bottom-0 z-40 flex items-end justify-center"
+      style={viewport ? { top: viewport.top, height: viewport.height, bottom: "auto" } : undefined}
+    >
       <button
         type="button"
         className={`absolute inset-0 bg-black/35 transition-opacity duration-300 ${
@@ -159,12 +173,12 @@ export function AssetAddDrawer({
         onClick={onClose}
       />
       <div
-        className={`relative max-h-[82dvh] w-full max-w-[430px] overflow-hidden rounded-t-[22px] border border-line bg-card px-4 pb-8 pt-3 shadow-[var(--shadow-nav)] transition-transform duration-300 ease-out ${
+        className={`relative flex max-h-[82%] w-full max-w-[430px] flex-col overflow-hidden rounded-t-[22px] border border-line bg-card px-4 pb-4 pt-3 shadow-[var(--shadow-nav)] transition-transform duration-300 ease-out ${
           visible ? "translate-y-0" : "translate-y-full"
         }`}
       >
-        <div className="mx-auto mb-4 h-1.5 w-12 rounded-full bg-line" />
-        <div className="mb-4 flex items-center gap-3">
+        <div className="mx-auto mb-4 h-1.5 w-12 shrink-0 rounded-full bg-line" />
+        <div className="mb-4 flex shrink-0 items-center gap-3">
           {addStep > 0 ? <BackButton onClick={onBack} /> : null}
           <div>
             <p className="text-lg font-bold">{dict.addAsset}</p>
@@ -172,7 +186,7 @@ export function AssetAddDrawer({
           </div>
         </div>
         {addStep < 2 ? (
-          <label className="relative mb-4 block">
+          <label className="relative mb-4 block shrink-0">
             <Search
               size={18}
               className="muted pointer-events-none absolute start-3 top-1/2 -translate-y-1/2"
@@ -186,11 +200,11 @@ export function AssetAddDrawer({
           </label>
         ) : null}
         <div
-          className="overflow-hidden transition-[height] duration-300 ease-out"
+          className="min-h-0 overflow-hidden transition-[height] duration-300 ease-out"
           style={{ height: addHeight, maxHeight: "56dvh" }}
         >
           <div
-            className="flex transition-transform duration-300 ease-out"
+            className="flex h-full transition-transform duration-300 ease-out"
             style={{
               alignItems: "flex-start",
               transform: `translateX(${rtl ? addStep * 100 : -addStep * 100}%)`,
@@ -200,7 +214,7 @@ export function AssetAddDrawer({
               ref={(node) => {
                 addStepRefs.current[0] = node;
               }}
-              className="max-h-[56dvh] w-full shrink-0 space-y-2 overflow-y-auto pb-2"
+              className="max-h-full w-full shrink-0 space-y-2 overflow-y-auto pb-2"
               inert={addStep === 0 ? undefined : true}
             >
               {catalogPending ? (
@@ -259,7 +273,7 @@ export function AssetAddDrawer({
               ref={(node) => {
                 addStepRefs.current[1] = node;
               }}
-              className="max-h-[56dvh] w-full shrink-0 space-y-2 overflow-y-auto pb-2"
+              className="max-h-full w-full shrink-0 space-y-2 overflow-y-auto pb-2"
               inert={addStep === 1 ? undefined : true}
             >
               {addStep === 1
@@ -280,10 +294,11 @@ export function AssetAddDrawer({
               ref={(node) => {
                 addStepRefs.current[2] = node;
               }}
-              className="w-full shrink-0"
+              className="max-h-full w-full shrink-0 overflow-y-auto pb-2"
               inert={addStep === 2 ? undefined : true}
             >
               <AssetFormFields
+                formId={formId}
                 type={type}
                 label={assetLabel(type, itemsById, locale, dict)}
                 logo={assetLogo(type, itemsById)}
@@ -300,6 +315,15 @@ export function AssetAddDrawer({
             </div>
           </div>
         </div>
+        {addStep === 2 ? (
+          <button
+            type="submit"
+            form={formId}
+            className="accent-btn mt-2 w-full shrink-0 rounded-lg py-3 font-semibold"
+          >
+            {dict.save}
+          </button>
+        ) : null}
       </div>
     </div>
   );

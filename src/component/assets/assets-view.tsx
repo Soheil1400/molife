@@ -336,10 +336,12 @@ export function AssetsView() {
 
       <section className="card mb-4 p-5">
         <p className="muted text-sm">{dict.totalAssets}</p>
-        <p className="mt-2 text-3xl font-bold">
+        <p className="mt-2 text-[28px] leading-9 font-bold">
           <AnimatedNumber value={total} format={(value) => formatToman(value, locale)} />
         </p>
-        <p className="muted mt-2 text-xs">{dict.netWorthHint}</p>
+        <p className="muted mt-2 text-xs">
+          {assets?.some((asset) => asset.priceUnavailable) ? dict.assetPricesIncomplete : dict.netWorthHint}
+        </p>
         {profileQueryResult.data?.profile ? (
           <GoalProgress
             current={total}

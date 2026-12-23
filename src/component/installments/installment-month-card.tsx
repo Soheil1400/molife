@@ -12,22 +12,24 @@ export function InstallmentMonthCard({
   group,
   locale,
   dict,
+  compact = false,
   openKeys,
   onToggle,
 }: {
   group: InstallmentMonthGroup;
   locale: Locale;
   dict: Dictionary;
+  compact?: boolean;
   openKeys: string[];
   onToggle: (key: string) => void;
 }) {
   return (
-    <section className="card p-5">
+    <section className={`card p-5 ${compact ? "text-sm" : ""}`}>
       <div className="mb-4 flex items-center justify-between gap-3">
         <h2 className="font-semibold">
           {monthLabel(group.month, locale)} {formatPlainNumber(group.year, locale)}
         </h2>
-        <p className="text-sm font-semibold text-ink">{formatToman(group.total, locale)}</p>
+        <p className={`${compact ? "text-xs" : "text-sm"} font-semibold text-ink`}>{formatToman(group.total, locale)}</p>
       </div>
       <div className="space-y-2">
         {group.providers.map((providerGroup) => {
@@ -49,7 +51,7 @@ export function InstallmentMonthCard({
                   </span>
                 </span>
                 <span className="flex items-center gap-2">
-                  <span className="text-sm font-semibold text-ink">
+                  <span className={`${compact ? "text-xs" : "text-sm"} font-semibold text-ink`}>
                     {formatToman(providerGroup.total, locale)}
                   </span>
                   <ChevronDown
@@ -64,17 +66,17 @@ export function InstallmentMonthCard({
                     <div key={tx.id} className="flex items-center justify-between gap-3">
                       <div>
                         <p className="font-medium">{tx.name}</p>
-                        <p className="muted text-xs">
+                        <p className={`muted ${compact ? "text-[11px]" : "text-xs"}`}>
                           {formatPlainNumber(tx.jalaliDay, locale)}{" "}
                           {monthLabel(tx.jalaliMonth, locale)}
                         </p>
                       </div>
                       <div className="flex items-center gap-2">
-                        <span className="rounded-full bg-card px-2 py-1 text-xs font-semibold">
+                        <span className={`rounded-full bg-card px-2 py-1 font-semibold ${compact ? "text-[11px]" : "text-xs"}`}>
                           {dict.installmentOf}{" "}
                           {formatPlainNumber(tx.installmentIndex ?? 1, locale)}
                         </span>
-                        <p className="text-sm font-semibold text-ink">
+                        <p className={`${compact ? "text-xs" : "text-sm"} font-semibold text-ink`}>
                           {formatToman(tx.amount, locale)}
                         </p>
                       </div>

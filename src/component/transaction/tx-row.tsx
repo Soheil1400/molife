@@ -17,6 +17,7 @@ export function TxRow({
   locale,
   dict,
   iconSize = 44,
+  compact = false,
   amountClassName = "font-semibold",
   onEdit,
   onDelete,
@@ -25,6 +26,7 @@ export function TxRow({
   locale: Locale;
   dict: Dictionary;
   iconSize?: number;
+  compact?: boolean;
   amountClassName?: string;
   onEdit?: (tx: HomeTx) => void;
   onDelete?: (tx: HomeTx) => void;
@@ -44,10 +46,10 @@ export function TxRow({
           <TxIcon category={tx.category} size={iconSize} colored />
         )}
         <div className="min-w-0">
-          <p className="truncate font-medium">
+          <p className={`truncate font-medium ${compact ? "text-sm" : ""}`}>
             {isLoanTx(tx) && tx.provider ? catalog.bankLabel(tx.provider, locale) : tx.name}
           </p>
-          <p className="muted truncate text-xs">
+          <p className={`muted truncate ${compact ? "text-[11px]" : "text-xs"}`}>
             {transactionSubtitle(tx, dict, locale, catalog.bankLabel)}
           </p>
         </div>

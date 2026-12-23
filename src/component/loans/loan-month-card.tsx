@@ -12,19 +12,21 @@ export function LoanMonthCard({
   group,
   locale,
   dict,
+  compact = false,
 }: {
   group: LoanMonthGroup;
   locale: Locale;
   dict: Dictionary;
+  compact?: boolean;
 }) {
   const catalog = useLoanCatalog();
   return (
-    <section className="card p-5">
+    <section className={`card p-5 ${compact ? "text-sm" : ""}`}>
       <div className="mb-4 flex items-center justify-between gap-3">
         <h2 className="font-semibold">
           {monthLabel(group.month, locale)} {formatPlainNumber(group.year, locale)}
         </h2>
-        <p className="text-sm font-semibold text-ink">{formatToman(group.total, locale)}</p>
+        <p className={`${compact ? "text-xs" : "text-sm"} font-semibold text-ink`}>{formatToman(group.total, locale)}</p>
       </div>
       <div className="space-y-2">
         {group.banks.flatMap((bankGroup) =>
@@ -43,7 +45,7 @@ export function LoanMonthCard({
                   {formatPlainNumber(tx.jalaliDay, locale)} {monthLabel(tx.jalaliMonth, locale)}
                 </span>
               </div>
-              <p className="shrink-0 text-xs font-semibold text-ink">
+              <p className={`shrink-0 font-semibold text-ink ${compact ? "text-[11px]" : "text-xs"}`}>
                 {formatToman(tx.amount, locale)}
               </p>
             </div>

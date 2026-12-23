@@ -67,12 +67,12 @@ export function CategoryTxDrawer({
         <div className="mb-4 flex items-center gap-3 border-b border-line pb-4">
           <TxIcon category={category} size={44} colored />
           <div className="min-w-0">
-            <p id="category-tx-title" className="truncate text-lg font-bold">
+            <p id="category-tx-title" className="truncate text-base font-bold">
               {label}
             </p>
-            <p className="muted text-sm">{dict.categoryTransactions}</p>
+            <p className="muted text-xs">{dict.categoryTransactions}</p>
           </div>
-          <p className="ms-auto shrink-0 text-sm font-semibold">{formatToman(total, locale)}</p>
+          <p className="ms-auto shrink-0 text-xs font-semibold">{formatToman(total, locale)}</p>
         </div>
         {loading ? (
           <div className="space-y-3">
@@ -90,7 +90,7 @@ export function CategoryTxDrawer({
             ))}
           </div>
         ) : transactions.length === 0 ? (
-          <p className="muted text-sm">{dict.emptyTx}</p>
+          <p className="muted text-xs">{dict.emptyTx}</p>
         ) : (
           <div className="space-y-3">
             {transactions.map((tx) => (
@@ -100,7 +100,8 @@ export function CategoryTxDrawer({
                 locale={locale}
                 dict={dict}
                 iconSize={44}
-                amountClassName="text-sm font-semibold"
+                compact
+                amountClassName="text-xs font-semibold"
                 onEdit={manage.startEdit}
                 onDelete={manage.startDelete}
               />

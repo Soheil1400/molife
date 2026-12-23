@@ -251,7 +251,7 @@ export function AddTransactionDrawer({
               visible ? "opacity-100" : "opacity-0"
             }`}
             aria-label={dict.cancel}
-            onClick={closeDrawer}
+            onClick={type === "expense" && currentStep === "details" ? goBack : closeDrawer}
           />
           <div
             className={`relative w-full max-w-[430px] overflow-hidden rounded-t-[22px] border border-line bg-card px-4 pb-8 pt-3 shadow-[var(--shadow-nav)] transition-transform duration-300 ease-out ${
@@ -278,7 +278,11 @@ export function AddTransactionDrawer({
                 }}
               >
                 {steps.map((stepKey, index) => (
-                  <div key={stepKey} className="h-full w-full shrink-0 overflow-y-auto">
+                  <div
+                    key={stepKey}
+                    className="h-full w-full shrink-0 overflow-y-auto"
+                    inert={currentStep === stepKey ? undefined : true}
+                  >
                     {stepKey === "type" ? (
                       <div
                         ref={(node) => {

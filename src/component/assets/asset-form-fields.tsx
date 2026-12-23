@@ -11,6 +11,7 @@ import type { MarketUnit } from "@/model/market";
 
 export function AssetFormFields({
   type,
+  formId,
   label,
   logo,
   unit,
@@ -24,6 +25,7 @@ export function AssetFormFields({
   onSubmit,
 }: {
   type: string;
+  formId?: string;
   label: string;
   logo?: string;
   unit?: MarketUnit | null;
@@ -42,7 +44,7 @@ export function AssetFormFields({
     buyCurrency === "usd" ? dict.buyPriceUsd : buyCurrency === "toman" ? dict.buyPriceToman : "";
 
   return (
-    <form className="space-y-4" onSubmit={onSubmit}>
+    <form id={formId} className="space-y-4" onSubmit={onSubmit}>
       <div className="flex items-center gap-3">
         <AssetIcon type={type} logo={logo} />
         <p className="font-semibold">{label}</p>
@@ -74,7 +76,9 @@ export function AssetFormFields({
         />
       ) : null}
       {error ? <p className="text-sm text-danger">{error}</p> : null}
-      <button className="accent-btn w-full rounded-lg py-3 font-semibold">{dict.save}</button>
+      {!formId ? (
+        <button type="submit" className="accent-btn w-full rounded-lg py-3 font-semibold">{dict.save}</button>
+      ) : null}
     </form>
   );
 }

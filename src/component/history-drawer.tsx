@@ -34,8 +34,8 @@ export function HistoryDrawer({
         }`}
       >
         <div className="mx-auto mb-4 h-1.5 w-12 rounded-full bg-line" />
-        <p className="mb-4 text-lg font-bold">{title}</p>
-        {empty ? <p className="muted text-sm">{dict.emptyHistory}</p> : <div className="space-y-4">{children}</div>}
+        <p className="mb-4 text-base font-bold">{title}</p>
+        {empty ? <p className="muted text-xs">{dict.emptyHistory}</p> : <div className="space-y-4">{children}</div>}
       </div>
     </div>
   );

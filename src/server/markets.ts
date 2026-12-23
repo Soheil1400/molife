@@ -1106,7 +1106,7 @@ async function loadGoldFundQuotes(ids: string[]) {
     const missingCached = ids.filter((id) => !goldFundCache?.data[id]);
     if (missingCached.length === 0) return goldFundCache.data;
   }
-  const mapped: Record<string, QuoteInput> = { ...(goldFundCache?.data ?? {}) };
+  const mapped: Record<string, QuoteInput> = {};
   if (Date.now() >= tsetmcDownUntil) {
     try {
       Object.assign(mapped, await loadTsetmcIranQuotes());
@@ -1119,7 +1119,7 @@ async function loadGoldFundQuotes(ids: string[]) {
   if (missing.length > 0) {
     try {
       const fallback = await loadShakhesbanIranQuotes();
-      Object.assign(mapped, fallback);
+      for (const [id, quote] of Object.entries(fallback)) mapped[id] ??= quote;
     } catch {
       undefined;
     }
@@ -1331,7 +1331,7 @@ export async function getMarketQuotes(
     for (const quote of loaded) {
       if (!quote.stale && (quote.price > 0 || isTreasuryYield(quote.id))) {
         freshQuotes.set(quote.id, { at, quote });
-      } else if (quote.stale && tracksSourceDate(quote.id)) {
+      } else if (quote.stale && (freshQuotes.get(quote.id)?.at ?? 0) <= now) {
         freshQuotes.delete(quote.id);
       }
     }
