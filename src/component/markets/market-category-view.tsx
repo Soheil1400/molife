@@ -5,6 +5,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { RefreshButton } from "@/component/action-icons";
+import { GoldBubbleCard } from "@/component/markets/gold-bubble-card";
+import { MarketCategorySkeleton } from "@/component/markets/market-category-skeleton";
 import { MarketDetailDrawer } from "@/component/markets/market-detail-drawer";
 import { MarketQuoteCard } from "@/component/markets/quote-row";
 import { PageHeader } from "@/component/page-header";
@@ -12,11 +14,18 @@ import { useApp } from "@/component/providers";
 import { QuoteSkeleton } from "@/component/skeleton";
 import type { MarketCatalogItem } from "@/model/market";
 import { catalogMap, marketLabel } from "@/utils/market-catalog";
+import { goldSectionLabels, MARKET_PAGES, type MarketPage } from "@/utils/market-pages";
 import { fetchMarkets, marketCatalogQuery, marketReturnsQuery, marketsQuery, queryKeys } from "@/utils/queries";
 
 const domesticGoldIds = ["gold18", "gold24", "mesghal", "emami", "bahar", "half", "quarter"];
 
-export function MarketCategoryView({ market }: { market: "crypto" | "gold" }) {
+const categoryByPage = {
+  crypto: "crypto",
+  stocks: "stocks",
+  leveraged: "iranLeveraged",
+} as const;
+
+export function MarketCategoryView({ market }: { market: MarketPage }) {
   const { dict, locale } = useApp();
   const fa = locale === "fa";
   const queryClient = useQueryClient();
@@ -26,28 +35,38 @@ export function MarketCategoryView({ market }: { market: "crypto" | "gold" }) {
   const catalog = useQuery(marketCatalogQuery());
   const items = catalog.data?.items ?? [];
   const byId = catalogMap(items);
-  const sections = market === "crypto" ? [{
-    id: "crypto",
+  const goldLabels = goldSectionLabels(locale);
+  const sections = market !== "gold" ? [{
+    id: market,
     title: null,
-    items: items.filter((item) => item.category === "crypto"),
+    items: items.filter((item) => item.category === categoryByPage[market]),
   }] : [
     {
       id: "online-gold",
-      title: fa ? "طلای آنلاین" : "Online gold",
+      title: goldLabels.online,
       items: items.filter((item) => item.category === "onlineGold"),
     },
     {
       id: "domestic-gold",
-      title: fa ? "طلا و سکه" : "Gold and coins",
+      title: goldLabels.domestic,
       items: domesticGoldIds.map((id) => byId[id]).filter((item): item is MarketCatalogItem => Boolean(item)),
     },
+    {
+      id: "gold-funds",
+      title: goldLabels.funds,
+      items: items.filter((item) => item.category === "goldFunds"),
+    },
   ];
-  const ids = sections.flatMap((section) => section.items.map((item) => item.id));
+  const ids = [...new Set([
+    ...sections.flatMap((section) => section.items.map((item) => item.id)),
+    ...(market === "gold" ? ["gold", "usdt"].filter((id) => Boolean(byId[id])) : []),
+  ])];
   const quotes = useQuery(marketsQuery(ids));
+  const waitingForPrices = catalog.isPending || (ids.length > 0 && quotes.isPending);
   const detailId = detail?.id ?? "";
   const history = useQuery({ ...marketReturnsQuery(detailId), enabled: Boolean(detailId) });
   const prices = new Map((quotes.data?.quotes ?? []).map((quote) => [quote.id, quote]));
-  const title = market === "crypto" ? (fa ? "کریپتو" : "Crypto") : (fa ? "بازار طلا" : "Gold market");
+  const title = MARKET_PAGES[market][locale];
   const updatedAt = quotes.data?.updatedAt;
   const latestTime = updatedAt ? new Date(updatedAt).toLocaleTimeString(fa ? "fa-IR" : "en-US") : "";
 
@@ -90,12 +109,13 @@ export function MarketCategoryView({ market }: { market: "crypto" | "gold" }) {
         </div>
         <RefreshButton aria-label={dict.lastUpdate} disabled={refreshing || ids.length === 0} onClick={refresh} />
       </PageHeader>
+      {market === "gold" && !waitingForPrices ? <GoldBubbleCard prices={prices} locale={locale} /> : null}
       {latestTime ? <p className="muted mb-4 text-xs">{dict.lastUpdate}: {latestTime}</p> : null}
       {catalog.isError || quotes.isError || refreshError ? (
         <p className="card mb-4 p-4 text-center text-sm text-danger" role="status">{dict.error}</p>
       ) : null}
-      {catalog.isPending ? (
-        <QuoteSkeleton count={6} />
+      {waitingForPrices ? (
+        <MarketCategorySkeleton market={market} locale={locale} />
       ) : catalog.data ? (
         <div className="space-y-6">
           {sections.map((section) => (
@@ -117,12 +137,12 @@ export function MarketCategoryView({ market }: { market: "crypto" | "gold" }) {
                     highLabel={dict.highPrice}
                     onOpen={() => openDetail(item.id)}
                   />
+                ) : quotes.isFetching ? (
+                  <QuoteSkeleton key={item.id} count={1} />
                 ) : (
                   <div key={item.id} className="card quote-card flex items-center justify-between p-4">
                     <p className="font-semibold">{label}</p>
-                    <span className="muted text-xs">
-                      {quotes.isFetching ? "…" : "—"}
-                    </span>
+                    <span className="muted text-xs">—</span>
                   </div>
                 );
               })}

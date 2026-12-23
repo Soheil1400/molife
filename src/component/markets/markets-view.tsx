@@ -5,7 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { move } from "@dnd-kit/helpers";
 import { DragDropProvider } from "@dnd-kit/react";
 import { isSortable } from "@dnd-kit/react/sortable";
-import { Bitcoin, Coins, Pencil } from "lucide-react";
+import { Bitcoin, ChartNoAxesCombined, Coins, Layers, Pencil } from "lucide-react";
 import Link from "next/link";
 import { RefreshButton } from "@/component/action-icons";
 import { MarketAddDrawer } from "@/component/markets/market-add-drawer";
@@ -29,6 +29,7 @@ import {
   marketsQuery,
   queryKeys,
 } from "@/utils/queries";
+import { MARKET_PAGES } from "@/utils/market-pages";
 import type { MarketCategoryId, MarketReturns } from "@/model/market";
 
 export function MarketsView() {
@@ -133,14 +134,21 @@ export function MarketsView() {
 
   const marketLinks = (
     <nav aria-label={locale === "fa" ? "دسته‌های بازار" : "Market categories"} className="mb-4 grid grid-cols-2 gap-3">
-      <Link href="/markets/gold" className="card flex min-h-11 items-center justify-center gap-2 px-3 py-2 text-sm font-semibold">
-        <Coins size={18} aria-hidden="true" />
-        {locale === "fa" ? "بازار طلا" : "Gold market"}
-      </Link>
-      <Link href="/markets/crypto" className="card flex min-h-11 items-center justify-center gap-2 px-3 py-2 text-sm font-semibold">
-        <Bitcoin size={18} aria-hidden="true" />
-        {locale === "fa" ? "کریپتو" : "Crypto"}
-      </Link>
+      {([
+        { page: "gold", icon: Coins },
+        { page: "crypto", icon: Bitcoin },
+        { page: "stocks", icon: ChartNoAxesCombined },
+        { page: "leveraged", icon: Layers },
+      ] as const).map(({ page, icon: Icon }) => (
+        <Link
+          key={page}
+          href={`/markets/${page}`}
+          className="card flex min-h-11 items-center justify-center gap-2 px-3 py-2 text-sm font-semibold"
+        >
+          <Icon size={18} aria-hidden="true" />
+          {MARKET_PAGES[page][locale]}
+        </Link>
+      ))}
     </nav>
   );
 
