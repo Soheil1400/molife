@@ -69,16 +69,25 @@ function groupByDay(events: EconomicCalendarEvent[], locale: "fa" | "en") {
     calendar: "gregory",
     timeZone: "Asia/Tehran",
   });
+  const shamsiFormat = new Intl.DateTimeFormat("fa-IR", {
+    day: "numeric",
+    month: "long",
+    timeZone: "Asia/Tehran",
+  });
   for (const event of events) {
+    const date = new Date(event.at);
     const key = new Intl.DateTimeFormat("en-CA", {
       timeZone: "Asia/Tehran",
       year: "numeric",
       month: "2-digit",
       day: "2-digit",
-    }).format(new Date(event.at));
+    }).format(date);
     const current = groups.at(-1);
+    const label = locale === "fa"
+      ? `${dayFormat.format(date)} · ${shamsiFormat.format(date)}`
+      : dayFormat.format(date);
     if (current?.key === key) current.events.push(event);
-    else groups.push({ key, label: dayFormat.format(new Date(event.at)), events: [event] });
+    else groups.push({ key, label, events: [event] });
   }
   return groups;
 }
