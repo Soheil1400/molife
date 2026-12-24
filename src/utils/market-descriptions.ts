@@ -1,5 +1,6 @@
 import type { Locale } from "@/model/constants";
 import { MARKET_CATALOG_MAP, type MarketSeedItem } from "@/server/market-seed-catalog";
+import { onlineGoldPlatform } from "@/utils/online-gold-platforms";
 import { marketLabel } from "@/utils/market-catalog";
 
 type LocalizedText = { fa: string; en: string };
@@ -440,39 +441,6 @@ const UNIQUE_DESCRIPTIONS: Record<string, LocalizedText> = {
     en: "The 2-year Treasury is the yield on US government debt maturing in two years.\nIt is sensitive to expectations for Federal Reserve policy.\nThe displayed figure is a percent, not the bond’s cash price.\nIt usually reacts faster than long bonds to interest-rate news.",
   },
 
-  wallgold: {
-    fa: "وال‌گلد پلتفرم خرید و فروش آنلاین طلا در ایران است.\nقیمت هر گرم طلای آب‌شده را به تومان نشان می‌دهد و معمولاً نزدیک نرخ بازار طلا حرکت می‌کند.\nکارمزد و اختلاف خرید و فروش پلتفرم روی قیمت نهایی اثر دارد.\nدر این صفحه قیمت لحظه‌ای و بازدهی دوره‌ای را می‌بینید.",
-    en: "WallGold is an Iranian platform for buying and selling gold online.\nIt shows the toman price of melted gold per gram and usually tracks the local gold market.\nPlatform fees and the buy-sell spread affect the final price.\nThis page shows the live price and period returns.",
-  },
-  daric: {
-    fa: "داریک پلتفرم طلای آنلاین است و قیمت طلا را به تومان نمایش می‌دهد.\nکاربر می‌تواند طلا را به‌صورت دیجیتال بخرد و معمولاً امکان تحویل فیزیکی هم مطرح است.\nقیمت آن با نرخ طلای داخلی و سیاست کارمزد پلتفرم تغییر می‌کند.\nبازدهی یک‌ماهه تا یک‌ساله در همین صفحه آمده است.",
-    en: "Daric is an online gold platform that quotes gold in toman.\nUsers can buy gold digitally, and physical delivery may also be available.\nThe price follows the local gold rate and the platform’s fee policy.\nReturns from one month to one year are on this page.",
-  },
-  melligold: {
-    fa: "ملی‌گلد پلتفرم خرید آنلاین طلاست و قیمت را به تومان نشان می‌دهد.\nهدف آن دسترسی خرد به طلا بدون مراجعه حضوری به بازار است.\nقیمت معمولاً با طلای ۱۸ عیار و شرایط پلتفرم حرکت می‌کند.\nاین صفحه قیمت لحظه‌ای و بازدهی دوره‌ای را نشان می‌دهد.",
-    en: "MelliGold is an online gold platform that quotes prices in toman.\nIt is meant to give small buyers access to gold without visiting the bazaar.\nThe price usually follows 18k gold and platform conditions.\nThis page shows the live price and period returns.",
-  },
-  milli: {
-    fa: "میلی پلتفرم طلای آنلاین است و قیمت هر گرم را به تومان نمایش می‌دهد.\nخرید خرد طلا از طریق اپلیکیشن انجام می‌شود و قیمت با بازار داخلی طلا هم‌جهت است.\nاختلاف خرید و فروش و کارمزد روی بازده واقعی اثر دارد.\nبازدهی دوره‌ای در همین صفحه آمده است.",
-    en: "Milli is an online gold platform that quotes the gram price in toman.\nSmall gold purchases happen in the app, and the price follows the local gold market.\nThe buy-sell spread and fees affect the real return.\nPeriod returns are shown on this page.",
-  },
-  digikala: {
-    fa: "این آیتم قیمت طلای ارائه‌شده در دیجی‌کالا را به تومان نشان می‌دهد.\nمعمولاً مربوط به طلای آب‌شده یا محصول طلای قابل خرید آنلاین است.\nقیمت می‌تواند با کارمزد فروشگاه و موجودی کالا از نرخ بازار فاصله بگیرد.\nبازدهی یک‌ماهه تا یک‌ساله در همین صفحه دیده می‌شود.",
-    en: "This item shows Digikala’s gold price in toman.\nIt usually refers to melted gold or a gold product sold online.\nStore fees and inventory can move it away from the bazaar rate.\nReturns from one month to one year are on this page.",
-  },
-  zarpin: {
-    fa: "زرپین پلتفرم طلای آنلاین است و قیمت طلا را به تومان نمایش می‌دهد.\nکاربر می‌تواند طلا را دیجیتال معامله کند و قیمت با بازار داخلی حرکت می‌کند.\nکارمزد و اسپرد پلتفرم روی قیمت خرید و فروش اثر دارد.\nاین صفحه قیمت لحظه‌ای و بازدهی دوره‌ای را نشان می‌دهد.",
-    en: "Zarpin is an online gold platform that quotes gold in toman.\nUsers can trade gold digitally, and the price follows the local market.\nPlatform fees and spreads affect buy and sell prices.\nThis page shows the live price and period returns.",
-  },
-  talasea: {
-    fa: "طلاسی پلتفرم خرید و فروش آنلاین طلاست و قیمت را به تومان نشان می‌دهد.\nتمرکز آن روی دسترسی سریع به طلای آب‌شده برای کاربر خرد است.\nقیمت معمولاً نزدیک نرخ طلای داخلی است، با اختلاف کارمزد پلتفرم.\nبازدهی دوره‌ای در همین صفحه آمده است.",
-    en: "Talasea is an online gold platform that quotes prices in toman.\nIt focuses on fast access to melted gold for small buyers.\nThe price is usually close to the local gold rate, plus the platform spread.\nPeriod returns are shown on this page.",
-  },
-  tabdeal: {
-    fa: "تبدیل صرافی ارز دیجیتال ایرانی است و این آیتم قیمت طلای ارائه‌شده در آن را نشان می‌دهد.\nقیمت به تومان است و معمولاً با بازار طلای داخلی حرکت می‌کند.\nشرایط معامله و کارمزد صرافی روی قیمت نهایی اثر دارد.\nاین صفحه قیمت لحظه‌ای و بازدهی دوره‌ای را نشان می‌دهد.",
-    en: "Tabdeal is an Iranian crypto exchange, and this item shows its gold quote.\nThe price is in toman and usually follows the local gold market.\nTrading conditions and exchange fees affect the final price.\nThis page shows the live price and period returns.",
-  },
-
   usdt: {
     fa: "تتر در بازار ایران قیمت تتر به تومان است، نه قیمت جهانی یک‌دلاری.\nاین نرخ با دلار آزاد، عرضه صرافی‌ها و تقاضای خروج سرمایه حرکت می‌کند.\nبرای خیلی از کاربران معیار دلار در دسترس داخل کشور است.\nدر این صفحه قیمت لحظه‌ای و بازدهی یک‌ماهه تا یک‌ساله را می‌بینید.",
     en: "Tether in Iran is the toman price of USDT, not the global one-dollar quote.\nThis rate follows the free-market dollar, exchange supply, and demand for hard currency.\nMany users treat it as the accessible dollar price inside the country.\nThis page shows the live price and returns from one month to one year.",
@@ -780,6 +748,8 @@ function fallbackDescription(item: MarketSeedItem, locale: Locale) {
 }
 
 export function marketDescription(id: string, locale: Locale) {
+  const platform = onlineGoldPlatform(id);
+  if (platform) return platform[locale].join("\n");
   const unique = UNIQUE_DESCRIPTIONS[id];
   if (unique) return unique[locale];
   const item = MARKET_CATALOG_MAP[id];

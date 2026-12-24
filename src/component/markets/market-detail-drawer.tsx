@@ -2,6 +2,7 @@
 
 import { AnimatedNumber } from "@/component/animated-number";
 import { AppImage } from "@/component/app-image";
+import { GoldFundDetails } from "@/component/markets/gold-fund-details";
 import { MarketHistoryChart } from "@/component/markets/market-history-chart";
 import { MarketDescription } from "@/component/markets/market-description";
 import { ReturnsGrid } from "@/component/markets/returns-grid";
@@ -11,6 +12,7 @@ import {
   marketDescriptionLines,
   marketLabelById,
 } from "@/utils/market-catalog";
+import { onlineGoldPlatform } from "@/utils/online-gold-platforms";
 import { quoteDigits } from "@/utils/market-watchlist";
 import { useLockAppScroll } from "@/utils/use-lock-app-scroll";
 import type { Locale } from "@/model/constants";
@@ -163,6 +165,7 @@ export function MarketDetailBody({
           </p>
         </div>
       </div>
+      {item?.category === "goldFunds" ? <GoldFundDetails id={quote.id} locale={locale} /> : null}
       <p className="mb-2 text-sm font-semibold">{dict.marketReturns}</p>
       <ReturnsGrid
         locale={locale}
@@ -189,6 +192,8 @@ export function MarketDetailBody({
         key={quote.id}
         lines={marketDescriptionLines(item, locale)}
         title={dict.marketDescription}
+        locale={locale}
+        sources={item?.category === "onlineGold" ? onlineGoldPlatform(quote.id)?.sources : undefined}
       />
     </>
   );

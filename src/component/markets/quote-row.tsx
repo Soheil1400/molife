@@ -102,16 +102,33 @@ type QuoteContentProps = {
   highLabel: string;
 };
 
-export function MarketQuoteCard(
-  { onOpen, periodReturn, ...props }: QuoteContentProps & {
-    onOpen: () => void;
-    periodReturn?: { label: string; value: number | null };
-  },
-) {
+export function MarketQuoteCard({
+  onOpen,
+  periodReturn,
+  quote,
+  recommended = false,
+  ...props
+}: Omit<QuoteContentProps, "quote"> & {
+  quote?: MarketQuote;
+  recommended?: boolean;
+  onOpen: () => void;
+  periodReturn?: { label: string; value: number | null };
+}) {
+  const badge = recommended ? (props.locale === "fa" ? "پیشنهادی" : "Suggested") : undefined;
   return (
     <div className="card quote-card relative p-4">
-      <QuoteContent {...props} />
-      {periodReturn ? (
+      {badge ? (
+        <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[inherit] border-2 border-accent" />
+      ) : null}
+      {quote ? (
+        <QuoteContent {...props} quote={quote} badge={badge} />
+      ) : (
+        <div className="flex items-center justify-between gap-2">
+          <QuoteName label={props.label} badge={badge} />
+          <span className="muted text-xs">—</span>
+        </div>
+      )}
+      {quote && periodReturn ? (
         <p className="mt-3 flex items-center justify-between gap-2 border-t border-line pt-2 text-xs">
           <span className="muted">{periodReturn.label}</span>
           <span className={`font-semibold ${periodReturn.value == null ? "text-muted" : periodReturn.value >= 0 ? "text-income" : "text-danger"}`}>
@@ -119,13 +136,28 @@ export function MarketQuoteCard(
           </span>
         </p>
       ) : null}
-      <button
-        type="button"
-        aria-label={props.label}
-        onClick={onOpen}
-        className="absolute inset-0 w-full cursor-pointer rounded-[inherit] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-      />
+      {quote ? (
+        <button
+          type="button"
+          aria-label={props.label}
+          onClick={onOpen}
+          className="absolute inset-0 w-full cursor-pointer rounded-[inherit] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+        />
+      ) : null}
     </div>
+  );
+}
+
+function QuoteName({ label, badge }: { label: string; badge?: string }) {
+  return (
+    <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm font-semibold">
+      <span>{label}</span>
+      {badge ? (
+        <span className="whitespace-nowrap rounded-full bg-accent px-1.5 py-0.5 text-[10px] leading-4 text-accent-ink">
+          {badge}
+        </span>
+      ) : null}
+    </p>
   );
 }
 
@@ -137,7 +169,8 @@ function QuoteContent({
   lowLabel,
   highLabel,
   action,
-}: QuoteContentProps & { action?: ReactNode }) {
+  badge,
+}: QuoteContentProps & { action?: ReactNode; badge?: string }) {
   const tomanDigits = quoteDigits(quote);
   return (
     <>
@@ -150,7 +183,7 @@ function QuoteContent({
             className="h-11 w-11 rounded-full bg-white object-cover"
           />
           <div>
-            <p className="text-sm font-semibold">{label}</p>
+            <QuoteName label={label} badge={badge} />
             {quote.stale ? <p className="text-xs text-danger">{staleLabel}</p> : null}
           </div>
         </div>

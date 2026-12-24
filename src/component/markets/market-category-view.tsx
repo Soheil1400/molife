@@ -281,12 +281,15 @@ export function MarketCategoryView({ market }: { market: MarketPage }) {
                 : section.items).map((item) => {
                 const quote = prices.get(item.id);
                 const label = marketLabel(item, locale);
-                return quote ? (
+                return !quote && item.category !== "iranStocks" && quotes.isFetching ? (
+                  <QuoteSkeleton key={item.id} count={1} />
+                ) : (
                   <MarketQuoteCard
                     key={item.id}
                     quote={quote}
                     locale={locale}
                     label={label}
+                    recommended={market === "gold" && (item.id === "wallgold" || item.id === "gf_ayar")}
                     staleLabel={dict.stale}
                     lowLabel={dict.lowPrice}
                     highLabel={dict.highPrice}
@@ -296,13 +299,6 @@ export function MarketCategoryView({ market }: { market: MarketPage }) {
                       value: rankedReturns.get(item.id)?.[range] ?? null,
                     } : undefined}
                   />
-                ) : item.category !== "iranStocks" && quotes.isFetching ? (
-                  <QuoteSkeleton key={item.id} count={1} />
-                ) : (
-                  <div key={item.id} className="card quote-card flex items-center justify-between p-4">
-                    <p className="text-sm font-semibold">{label}</p>
-                    <span className="muted text-xs">—</span>
-                  </div>
                 );
               })}
             </MarketGroup>

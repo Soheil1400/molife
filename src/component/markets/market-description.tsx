@@ -2,13 +2,19 @@
 
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
+import type { Locale } from "@/model/constants";
+import type { PlatformSource } from "@/utils/online-gold-platforms";
 
 export function MarketDescription({
   lines,
   title,
+  locale = "fa",
+  sources = [],
 }: {
   lines: string[];
   title: string;
+  locale?: Locale;
+  sources?: readonly PlatformSource[];
 }) {
   const [open, setOpen] = useState(false);
   if (lines.length === 0) return null;
@@ -39,6 +45,17 @@ export function MarketDescription({
             {lines.map((line) => (
               <p key={line}>{line}</p>
             ))}
+            {sources.length > 0 ? (
+              <ul className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
+                {sources.map((source) => (
+                  <li key={source.href}>
+                    <a href={source.href} target="_blank" rel="noreferrer" className="muted underline underline-offset-2">
+                      {source[locale]}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
           </div>
         </div>
       </div>
