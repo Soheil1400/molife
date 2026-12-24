@@ -112,10 +112,12 @@ export function MarketQuoteCard({
   periodReturn,
   quote,
   recommended = false,
+  marketId,
   ...props
 }: Omit<QuoteContentProps, "quote"> & {
   quote?: MarketQuote;
   recommended?: boolean;
+  marketId?: string;
   onOpen: () => void;
   periodReturn?: { label: string; value: number | null };
 }) {
@@ -129,8 +131,8 @@ export function MarketQuoteCard({
         <QuoteContent {...props} quote={quote} badge={badge} />
       ) : (
         <div className="flex items-center justify-between gap-2">
-          <div>
-            <QuoteName label={props.label} badge={badge} />
+          <div className="min-w-0">
+            <QuoteName label={props.label} badge={badge} closed={marketId ? <MarketClosedBadge id={marketId} category={props.marketCategory} locale={props.locale} /> : null} />
             <QuoteConnectionStatus label={props.staleLabel} />
           </div>
           <span className="muted text-xs">—</span>
@@ -156,10 +158,12 @@ export function MarketQuoteCard({
   );
 }
 
-function QuoteName({ label, badge }: { label: string; badge?: string }) {
+function QuoteName({ label, badge, closed }: { label: string; badge?: string; closed?: ReactNode }) {
   return (
     <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm font-semibold">
-      <span>{label}</span>
+      <span className="inline-flex max-w-full min-w-0 items-center gap-1.5">
+        <span className="min-w-0 truncate" title={label}>{label}</span>{closed}
+      </span>
       {badge ? (
         <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-accent px-1.5 py-0.5 text-[10px] leading-4 text-accent-ink">
           <Trophy size={12} aria-hidden="true" />
@@ -185,20 +189,19 @@ function QuoteContent({
   return (
     <>
       <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
+        <div className="flex min-w-0 flex-1 items-center gap-3">
           {action}
           <AppImage
             src={quote.logo}
             size={44}
-            className="h-11 w-11 rounded-full bg-white object-cover"
+            className="h-11 w-11 shrink-0 rounded-full bg-white object-cover"
           />
-          <div>
-            <QuoteName label={label} badge={badge} />
-            <MarketClosedBadge id={quote.id} category={marketCategory} locale={locale} />
+          <div className="min-w-0">
+            <QuoteName label={label} badge={badge} closed={<MarketClosedBadge id={quote.id} category={marketCategory} locale={locale} />} />
             {quote.stale ? <QuoteConnectionStatus label={staleLabel} /> : null}
           </div>
         </div>
-        <div className="text-end">
+        <div className="shrink-0 text-end">
           <p className="text-sm font-bold tabular-nums">
             {quote.stale && quote.price === 0 ? "—" : <AnimatedNumber
               value={quote.price}

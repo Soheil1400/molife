@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { Lock } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import type { MarketCategoryId, MarketQuote } from "@/model/market";
@@ -8,21 +8,35 @@ import { marketSession, formatMarketOpening, type PremarketQuote } from "@/utils
 import { formatMarketPrice, formatPercent } from "@/utils/format";
 import { api } from "@/utils/client";
 
+// One clock for all badges; no per-row timers and no stale session after opening/closing.
+const clockListeners = new Set<() => void>();
+let clockTimer: ReturnType<typeof setInterval> | undefined;
+const clockSnapshot = () => Math.floor(Date.now() / 15_000) * 15_000;
+const serverClockSnapshot = () => 0;
+function subscribeClock(listener: () => void) {
+  clockListeners.add(listener);
+  clockTimer ??= setInterval(() => clockListeners.forEach(notify => notify()), 5_000);
+  return () => {
+    clockListeners.delete(listener);
+    if (!clockListeners.size) { clearInterval(clockTimer); clockTimer = undefined; }
+  };
+}
+function useMarketClock() {
+  return useSyncExternalStore(subscribeClock, clockSnapshot, serverClockSnapshot);
+}
+
 export function MarketClosedBadge({ id, category, locale }: { id: string; category?: MarketCategoryId; locale: Locale }) {
-  const session = marketSession(id, category);
+  const now = useMarketClock();
+  const session = now ? marketSession(id, category, now) : null;
   if (!session || session.open) return null;
-  return <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-bg px-1.5 py-0.5 text-[10px] text-muted">
+  return <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-bg px-1.5 py-0.5 text-[10px] text-muted">
     <Lock size={11} aria-hidden="true" />{locale === "fa" ? "بسته" : "Closed"}
   </span>;
 }
 
 export function MarketSessionInfo({ quote, category, locale }: { quote: MarketQuote; category?: MarketCategoryId; locale: Locale }) {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 15_000);
-    return () => window.clearInterval(timer);
-  }, []);
-  const session = marketSession(quote.id, category, now);
+  const now = useMarketClock();
+  const session = now ? marketSession(quote.id, category, now) : null;
   const stock = category === "stocks" && quote.unit === "usd";
   const pre = useQuery({ queryKey: ["premarket", quote.id], queryFn: ({ signal }) =>
     api<{ quote: PremarketQuote | null }>(`/api/markets/premarket?id=${encodeURIComponent(quote.id)}`, { signal }),

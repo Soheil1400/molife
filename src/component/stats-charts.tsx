@@ -68,6 +68,10 @@ export function StatsCharts({
                   plugins: {
                     legend: { display: false },
                     tooltip: {
+                      rtl: locale === "fa",
+                      textDirection: locale === "fa" ? "rtl" : "ltr",
+                      titleFont: ({ chart }) => ({ family: getComputedStyle(chart.canvas).fontFamily, weight: 700 }),
+                      bodyFont: ({ chart }) => ({ family: getComputedStyle(chart.canvas).fontFamily }),
                       callbacks: {
                         label: (item) => formatToman(Number(item.raw ?? 0), locale),
                       },

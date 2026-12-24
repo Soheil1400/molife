@@ -44,6 +44,16 @@ export function catalogItemForAsset(
   return catalog[quoteIdForAsset(type)];
 }
 
+/** Cash uses the existing name field for an optional account; legacy generic names stay blank. */
+export function cashAccountName(name: string) {
+  const value = name.trim();
+  return /^(cash|نقد)$/i.test(value) ? "" : value;
+}
+
+export function cashAssetName(account: string) {
+  return account.trim().slice(0, 80) || "cash";
+}
+
 export function assetLabel(
   type: string,
   catalog: Record<string, MarketCatalogItem | undefined>,

@@ -53,7 +53,26 @@ export function AssetAllocationDrawer({ groups, catalog, categories, locale, dic
       </div>
       {entries.length ? <>
         <div className="relative mx-auto mb-5 h-48 w-48">
-          <Doughnut aria-label={title} role="img" data={{ labels, datasets: [{ data: entries.map(entry => entry.value), backgroundColor: entries.map((_, i) => COLORS[i % COLORS.length]), borderWidth: 0 }] }} options={{ responsive: true, maintainAspectRatio: false, cutout: "70%", plugins: { legend: { display: false }, tooltip: { callbacks: { label: item => `${formatToman(Number(item.raw), locale)} · ${percent(entries[item.dataIndex].percent)}` } } } }} />
+          <Doughnut
+            aria-label={title}
+            role="img"
+            data={{ labels, datasets: [{ data: entries.map(entry => entry.value), backgroundColor: entries.map((_, i) => COLORS[i % COLORS.length]), borderWidth: 0 }] }}
+            options={{
+              responsive: true,
+              maintainAspectRatio: false,
+              cutout: "70%",
+              plugins: {
+                legend: { display: false },
+                tooltip: {
+                  rtl: fa,
+                  textDirection: fa ? "rtl" : "ltr",
+                  titleFont: ({ chart }) => ({ family: getComputedStyle(chart.canvas).fontFamily, weight: 700 }),
+                  bodyFont: ({ chart }) => ({ family: getComputedStyle(chart.canvas).fontFamily }),
+                  callbacks: { label: item => `${formatToman(Number(item.raw), locale)} · ${percent(entries[item.dataIndex].percent)}` },
+                },
+              },
+            }}
+          />
           <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-8 text-center">
             <span className="muted text-xs">{dict.totalAssets}</span>
             <span className="mt-1 break-all text-xs font-bold">{formatToman(total, locale)}</span>

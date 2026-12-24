@@ -19,6 +19,23 @@ describe("market sessions and pre-market quotes", () => {
     expect(marketSession("gold","commodities", at("2026-12-22T22:30:00Z"))?.open).toBe(false);
     expect(marketSession("gold","commodities", at("2026-12-22T23:01:00Z"))?.open).toBe(true);
   });
+  it.each(["gold", "silver", "copper", "wti", "brent"])("closes %s through Christmas and reopens Monday in Tehran", (id) => {
+    const next = at("2026-12-27T23:00:00Z");
+    for (const date of ["2026-12-24T20:00:00Z", "2026-12-24T23:30:00Z", "2026-12-25T10:00:00Z", "2026-12-27T22:59:59Z"]) {
+      const session = marketSession(id, "commodities", at(date));
+      expect(session?.open).toBe(false);
+      expect(session?.nextOpen).toBe(next);
+    }
+    expect(marketSession(id, "commodities", next)?.open).toBe(true);
+    expect(marketSession(id, "commodities", at("2027-01-01T10:00:00Z"))?.open).toBe(false);
+  });
+  it("honors distinct Christmas Eve and New Year Eve energy/metal hours", () => {
+    expect(marketSession("gold", "commodities", at("2026-12-24T18:44:00Z"))?.open).toBe(true);
+    expect(marketSession("gold", "commodities", at("2026-12-24T18:45:00Z"))?.open).toBe(false);
+    expect(marketSession("brent", "commodities", at("2026-12-24T18:59:00Z"))?.open).toBe(true);
+    expect(marketSession("brent", "commodities", at("2026-12-24T19:00:00Z"))?.open).toBe(false);
+    expect(marketSession("brent", "commodities", at("2026-12-31T20:00:00Z"))?.nextOpen).toBe(at("2027-01-03T23:00:00Z"));
+  });
   it("handles Iran stocks and leveraged funds, including the 8 Dey schedule change", () => {
     const before = marketSession("ir_foolad", "iranStocks", at("2026-12-22T09:00:00Z"));
     expect(before?.open).toBe(false); // 12:30 Tehran

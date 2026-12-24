@@ -51,6 +51,16 @@ describe("AssetGroupCard", () => {
     expect(onOpen).toHaveBeenCalledOnce();
   });
 
+  it("shows optional cash account names inside individual cash lots", () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: true }));
+    const cashGroup: AssetGroup = { ...group, type: "cash", lots: [
+      { ...group.lots[0], type: "cash", name: "حساب ملت" },
+      { ...group.lots[0], id: "2", type: "cash", name: "نقد" },
+    ] };
+    render(<AssetGroupDetailDrawer group={cashGroup} label={dict.cash} locale="fa" dict={dict} visible onClose={vi.fn()} onEditLot={vi.fn()} onDeleteLot={vi.fn()} />);
+    expect(screen.getByText("حساب ملت")).toBeInTheDocument();
+    expect(screen.getAllByText("نقد")).toHaveLength(1);
+  });
   it("keeps lot edit and delete actions inside the bottom drawer", async () => {
     const user = userEvent.setup();
     vi.stubGlobal("matchMedia", () => ({ matches: true }));

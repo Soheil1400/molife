@@ -4,11 +4,13 @@ export function Field({
   onChange,
   placeholder,
   inputMode,
+  maxLength,
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
+  maxLength?: number;
   inputMode?: "numeric" | "decimal" | "text";
 }) {
   return (
@@ -19,6 +21,7 @@ export function Field({
         value={value}
         placeholder={placeholder}
         inputMode={inputMode}
+        maxLength={maxLength}
         onChange={(event) => onChange(event.target.value)}
       />
     </label>

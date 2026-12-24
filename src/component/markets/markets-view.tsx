@@ -265,9 +265,9 @@ export function MarketsView() {
                 return (
                   <div key={id} className="card quote-card p-4">
                     <div className="flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-3">
-                        <Skeleton className="h-11 w-11 rounded-full" />
-                        <div><p className="text-sm font-semibold">{marketLabelById(itemsById, id, locale)}</p><MarketClosedBadge id={id} category={itemsById[id]?.category} locale={locale} /></div>
+                      <div className="flex min-w-0 flex-1 items-center gap-3">
+                        <Skeleton className="h-11 w-11 shrink-0 rounded-full" />
+                        <p className="flex min-w-0 items-center gap-1.5 text-sm font-semibold"><span className="min-w-0 truncate" title={marketLabelById(itemsById, id, locale)}>{marketLabelById(itemsById, id, locale)}</span><MarketClosedBadge id={id} category={itemsById[id]?.category} locale={locale} /></p>
                       </div>
                       {marketsQueryResult.isFetching ? <Skeleton className="h-5 w-20" /> : <QuoteConnectionStatus label={dict.stale} />}
                     </div>

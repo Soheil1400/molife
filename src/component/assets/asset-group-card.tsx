@@ -9,7 +9,7 @@ import { AnimatedNumber } from "@/component/animated-number";
 import { AssetIcon } from "@/component/asset-icon";
 import { TomanAmount } from "@/component/toman-amount";
 import { currencyCode } from "@/utils/currencies";
-import { formatAssetQuantity, pnlClass } from "@/utils/assets";
+import { cashAccountName, formatAssetQuantity, pnlClass } from "@/utils/assets";
 import { formatMarketPrice, formatToman } from "@/utils/format";
 import { useLockAppScroll } from "@/utils/use-lock-app-scroll";
 import type { AssetGroup } from "@/model/asset";
@@ -219,6 +219,9 @@ function AssetLotRow({
             <TomanAmount value={lot.liveValue} locale={locale} dict={dict} />
           )}
         </p>
+        {lot.type === "cash" && cashAccountName(lot.name) ? (
+          <p className="col-span-2 break-words text-xs font-medium" dir="auto">{cashAccountName(lot.name)}</p>
+        ) : null}
         {lot.type !== "cash" ? (
           <>
             <p className="muted min-w-0 whitespace-nowrap text-[10px] leading-4">

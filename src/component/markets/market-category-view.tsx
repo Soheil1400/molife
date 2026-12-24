@@ -296,6 +296,7 @@ export function MarketCategoryView({ market }: { market: MarketPage }) {
                 ) : (
                   <MarketQuoteCard
                     key={item.id}
+                    marketId={item.id}
                     quote={quote}
                     locale={locale}
                     label={label}

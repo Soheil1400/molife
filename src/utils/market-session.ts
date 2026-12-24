@@ -10,6 +10,12 @@ const HOLIDAYS = new Set([
   "2027-01-01","2027-01-18","2027-02-15","2027-03-26","2027-05-31","2027-06-18","2027-07-05","2027-09-06","2027-11-25","2027-12-24",
   "2028-01-17","2028-02-21","2028-04-14","2028-05-29","2028-06-19","2028-07-04","2028-09-04","2028-11-23","2028-12-25",
 ]);
+// Commodity exchange holiday exceptions use the trade date, not the evening start date.
+// CME Globex: https://www.cmegroup.com/tools-information/holiday-calendar.html
+// ICE Futures Europe: https://www.ice.com/holiday-hours
+const COMMODITY_CLOSURES = new Set(["2026-01-01", "2026-04-03", "2026-12-25", "2027-01-01", "2027-03-26"]);
+const CME_EARLY_CLOSE: Record<string, number> = { "2026-12-24": 13 * 60 + 45 };
+const ICE_EARLY_CLOSE: Record<string, number> = { "2026-12-24": 19 * 60, "2026-12-31": 20 * 60 };
 const EARLY = new Set(["2026-11-27","2026-12-24","2027-11-26","2028-07-03","2028-11-24"]);
 // Iranian public holiday dates (1405–1406); exceptional closures are not known in advance.
 // https://timestamp.ir/holidays-list/1405 and https://timestamp.ir/holidays-list/1406
@@ -72,12 +78,20 @@ export function marketSession(id: string, category: MarketCategoryId | undefined
       if (weekday === 0 || weekday === 6 || HOLIDAYS.has(key)) continue;
       sessions.push({ start: at(d, 9 * 60 + 30, zone), end: at(d, (EARLY.has(key) ? 13 : 16) * 60, zone) });
     } else if (isBrent) {
-      // ICE Brent standard weekly timetable (temporary changes/holidays may differ).
-      if (weekday === 0) sessions.push({ start: at(d, 23 * 60, zone), end: at(d + DAY, 23 * 60, zone) });
-      else if (weekday >= 1 && weekday <= 5 && weekday !== 1) sessions.push({ start: at(d, 60, zone), end: at(d, 23 * 60, zone) });
-    } else if (weekday >= 0 && weekday <= 4) {
-      // CME Globex standard session, used as an estimate for global spot metals as well.
-      sessions.push({ start: at(d, 18 * 60, zone), end: at(d + DAY, 17 * 60, zone) });
+      // Monday's ICE session starts Sunday night; holidays belong to the Monday trade date.
+      if (weekday === 0 || weekday === 6 || COMMODITY_CLOSURES.has(key)) continue;
+      sessions.push({
+        start: weekday === 1 ? at(d - DAY, 23 * 60, zone) : at(d, 60, zone),
+        end: at(d, ICE_EARLY_CLOSE[key] ?? 23 * 60, zone),
+      });
+    } else if (weekday >= 1 && weekday <= 5) {
+      // CME Globex, also used as an estimate for global spot metals.
+      // Skipping a holiday trade date also skips its previous evening's opening.
+      if (COMMODITY_CLOSURES.has(key)) continue;
+      sessions.push({
+        start: at(d - DAY, 18 * 60, zone),
+        end: at(d, CME_EARLY_CLOSE[key] ?? 17 * 60, zone),
+      });
     }
   }
   const active = sessions.find((session) => now >= session.start && now < session.end);

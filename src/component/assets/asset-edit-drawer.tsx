@@ -15,12 +15,14 @@ export function AssetEditDrawer({
   unit,
   category,
   quantity,
+  accountName,
   buyPrice,
   error,
   locale,
   dict,
   onClose,
   onQuantity,
+  onAccountName,
   onBuyPrice,
   onSubmit,
 }: {
@@ -32,12 +34,14 @@ export function AssetEditDrawer({
   unit?: MarketUnit | null;
   category?: MarketCategoryId;
   quantity: string;
+  accountName: string;
   buyPrice: string;
   error: string;
   locale: Locale;
   dict: Dictionary;
   onClose: () => void;
   onQuantity: (value: string) => void;
+  onAccountName: (value: string) => void;
   onBuyPrice: (value: string) => void;
   onSubmit: (event: FormEvent) => void;
 }) {
@@ -67,11 +71,13 @@ export function AssetEditDrawer({
           unit={unit}
           category={category}
           quantity={quantity}
+          accountName={accountName}
           buyPrice={buyPrice}
           error={error}
           locale={locale}
           dict={dict}
           onQuantity={onQuantity}
+          onAccountName={onAccountName}
           onBuyPrice={onBuyPrice}
           onSubmit={onSubmit}
         />

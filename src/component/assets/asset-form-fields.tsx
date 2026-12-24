@@ -21,11 +21,13 @@ export function AssetFormFields({
   unit,
   category,
   quantity,
+  accountName,
   buyPrice,
   error,
   locale,
   dict,
   onQuantity,
+  onAccountName,
   onBuyPrice,
   onSubmit,
 }: {
@@ -37,11 +39,13 @@ export function AssetFormFields({
   unit?: MarketUnit | null;
   category?: MarketCategoryId;
   quantity: string;
+  accountName: string;
   buyPrice: string;
   error: string;
   locale: Locale;
   dict: Dictionary;
   onQuantity: (value: string) => void;
+  onAccountName: (value: string) => void;
   onBuyPrice: (value: string) => void;
   onSubmit: (event: FormEvent) => void;
 }) {
@@ -69,6 +73,16 @@ export function AssetFormFields({
           )
         }
       />
+      {type === "cash" ? (
+        <Field
+          label={locale === "fa" ? "حساب (اختیاری)" : "Account (optional)"}
+          value={accountName}
+          placeholder={locale === "fa" ? "مثلاً حساب ملت" : "e.g. Savings account"}
+          inputMode="text"
+          maxLength={80}
+          onChange={onAccountName}
+        />
+      ) : null}
       {buyCurrency ? (
         <Field
           label={buyPriceLabel}

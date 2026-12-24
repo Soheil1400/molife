@@ -1,10 +1,10 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MarketQuoteCard } from "@/component/markets/quote-row";
 import { t } from "@/utils/i18n";
 import type { MarketQuote } from "@/model/market";
 
-afterEach(cleanup);
+afterEach(() => { cleanup(); vi.useRealTimers(); });
 const dict = t("fa");
 const quote: MarketQuote = { id: "gf_ayar", stale: true, price: 0, unit: "toman", logo: "/brands/gold.svg", low: null, high: null, changePercent: null, updatedAt: "" };
 const props = { locale: "fa" as const, label: "عیار", staleLabel: dict.stale, lowLabel: dict.lowPrice, highLabel: dict.highPrice, onOpen: vi.fn() };
@@ -16,6 +16,15 @@ describe("market quote status", () => {
     expect(screen.getByRole("status")).toHaveTextContent("در حال اتصال");
     expect(screen.getByRole("status").querySelector("svg")).not.toBeNull();
     expect(screen.getByText("—")).toBeInTheDocument();
+  });
+  it("places the closed badge next to the symbol even when price is unavailable and updates after reopening", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-27T22:59:50Z"));
+    render(<MarketQuoteCard {...props} label="طلا" marketId="gold" marketCategory="commodities" />);
+    const label = screen.getByText("طلا");
+    expect(label.parentElement).toContainElement(screen.getByText("بسته"));
+    act(() => { vi.advanceTimersByTime(15_000); });
+    expect(screen.queryByText("بسته")).not.toBeInTheDocument();
   });
   it("shows connecting when the quote is missing", () => {
     render(<MarketQuoteCard {...props} />);

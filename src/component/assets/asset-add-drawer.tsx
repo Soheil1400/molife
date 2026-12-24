@@ -37,6 +37,7 @@ export function AssetAddDrawer({
   category,
   type,
   quantity,
+  accountName,
   buyPrice,
   error,
   locale,
@@ -51,6 +52,7 @@ export function AssetAddDrawer({
   onPickCategory,
   onPickType,
   onQuantity,
+  onAccountName,
   onBuyPrice,
   onSubmit,
 }: {
@@ -62,6 +64,7 @@ export function AssetAddDrawer({
   category: MarketCategoryId | null;
   type: string;
   quantity: string;
+  accountName: string;
   buyPrice: string;
   error: string;
   locale: Locale;
@@ -76,6 +79,7 @@ export function AssetAddDrawer({
   onPickCategory: (id: MarketCategoryId) => void;
   onPickType: (type: string) => void;
   onQuantity: (value: string) => void;
+  onAccountName: (value: string) => void;
   onBuyPrice: (value: string) => void;
   onSubmit: (event: FormEvent) => void;
 }) {
@@ -309,11 +313,13 @@ export function AssetAddDrawer({
                 category={selectedItem?.category}
                 unit={selectedItem?.unit ?? (type === "gold_global" ? "usd" : null)}
                 quantity={quantity}
+                accountName={accountName}
                 buyPrice={buyPrice}
                 error={error}
                 locale={locale}
                 dict={dict}
                 onQuantity={onQuantity}
+                onAccountName={onAccountName}
                 onBuyPrice={onBuyPrice}
                 onSubmit={onSubmit}
               />

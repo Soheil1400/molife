@@ -23,6 +23,8 @@ import { currencyCode } from "@/utils/currencies";
 import { assetBuyCurrency } from "@/utils/asset-math";
 import {
   assetLabel,
+  cashAccountName,
+  cashAssetName,
   assetLogo,
   catalogItemForAsset,
   groupAssets,
@@ -65,6 +67,7 @@ export function AssetsView() {
   const [editVisible, setEditVisible] = useState(false);
   const [type, setType] = useState("cash");
   const [quantity, setQuantity] = useState("");
+  const [accountName, setAccountName] = useState("");
   const [buyPrice, setBuyPrice] = useState("");
   const [error, setError] = useState("");
   const [expandedType, setExpandedType] = useState<string | null>(null);
@@ -183,6 +186,7 @@ export function AssetsView() {
     setAddStep(0);
     setCategory(null);
     setQuantity("");
+    setAccountName("");
     setBuyPrice("");
     setType("cash");
     setError("");
@@ -231,6 +235,7 @@ export function AssetsView() {
   function startEdit(lot: AssetRecord) {
     setEditingLot(lot);
     setType(lot.type);
+    setAccountName(lot.type === "cash" ? cashAccountName(lot.name) : "");
     setQuantity(
       lot.type === "cash"
         ? formatInputAmount(String(Math.round(lot.quantity)), locale)
@@ -253,6 +258,7 @@ export function AssetsView() {
     window.setTimeout(() => {
       setEditingLot(null);
       setQuantity("");
+      setAccountName("");
       setBuyPrice("");
       setType("cash");
       setError("");
@@ -296,7 +302,7 @@ export function AssetsView() {
     }
     saveAsset.mutate({
       id: editingLot?.id,
-      name: assetLabel(type, catalogById, locale, dict),
+      name: type === "cash" ? cashAssetName(accountName) : assetLabel(type, catalogById, locale, dict),
       type,
       quantity: parsedQuantity,
       buyPrice: parsedBuy,
@@ -449,6 +455,7 @@ export function AssetsView() {
           category={category}
           type={type}
           quantity={quantity}
+          accountName={accountName}
           buyPrice={buyPrice}
           error={error}
           locale={locale}
@@ -463,6 +470,7 @@ export function AssetsView() {
             setCategory(null);
             setType("cash");
             setQuantity("");
+            setAccountName("");
             setBuyPrice("");
             setError("");
             setAddStep(2);
@@ -475,11 +483,13 @@ export function AssetsView() {
           onPickType={(item) => {
             setType(item);
             setQuantity("");
+            setAccountName("");
             setBuyPrice("");
             setError("");
             setAddStep(2);
           }}
           onQuantity={setQuantity}
+          onAccountName={setAccountName}
           onBuyPrice={setBuyPrice}
           onSubmit={onSubmit}
         />
@@ -495,12 +505,14 @@ export function AssetsView() {
           category={editingItem?.category}
           unit={editingItem?.unit ?? (type === "gold_global" ? "usd" : null)}
           quantity={quantity}
+          accountName={accountName}
           buyPrice={buyPrice}
           error={error}
           locale={locale}
           dict={dict}
           onClose={closeEditDrawer}
           onQuantity={setQuantity}
+          onAccountName={setAccountName}
           onBuyPrice={setBuyPrice}
           onSubmit={onSubmit}
         />

@@ -3,7 +3,7 @@
 import { AnimatedNumber } from "@/component/animated-number";
 import { AppImage } from "@/component/app-image";
 import { MarketDetailActions } from "@/component/markets/market-detail-actions";
-import { MarketSessionInfo } from "@/component/markets/market-session-info";
+import { MarketClosedBadge, MarketSessionInfo } from "@/component/markets/market-session-info";
 import { DomesticGoldDetails } from "@/component/markets/domestic-gold-details";
 import { QuoteConnectionStatus } from "@/component/markets/quote-row";
 import { isDomesticGold } from "@/utils/gold-valuation";
@@ -124,7 +124,7 @@ export function MarketDetailBody({
           className="h-12 w-12 rounded-full bg-white object-cover"
         />
         <div className="min-w-0 flex-1">
-          <p className="text-lg font-bold">{label}</p>
+          <p className="flex min-w-0 items-center gap-1.5 text-lg font-bold"><span className="min-w-0 truncate" title={label}>{label}</span><MarketClosedBadge id={quote.id} category={item?.category} locale={locale} /></p>
           {category ? (
             <p className="muted text-sm">
               {locale === "fa" ? category.fa : category.en}
