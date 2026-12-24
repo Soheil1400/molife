@@ -5,8 +5,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { arrayMove } from "@dnd-kit/helpers";
 import { DragDropProvider } from "@dnd-kit/react";
 import { isSortable } from "@dnd-kit/react/sortable";
-import { Pencil } from "lucide-react";
+import { ChartPie, Pencil } from "lucide-react";
 import { AnimatedNumber } from "@/component/animated-number";
+import { AssetAllocationDrawer } from "@/component/assets/asset-allocation-drawer";
 import { AssetAddDrawer } from "@/component/assets/asset-add-drawer";
 import { AssetDeleteDrawer } from "@/component/assets/asset-delete-drawer";
 import { AssetEditDrawer } from "@/component/assets/asset-edit-drawer";
@@ -54,6 +55,8 @@ export function AssetsView() {
   const catalogItems = catalogQueryResult.data?.items ?? [];
   const catalogCategories = catalogQueryResult.data?.categories ?? [];
   const catalogById = useMemo(() => catalogMap(catalogItems), [catalogItems]);
+  const [allocationOpen, setAllocationOpen] = useState(false);
+  const [allocationVisible, setAllocationVisible] = useState(false);
   const [adding, setAdding] = useState(false);
   const [addVisible, setAddVisible] = useState(false);
   const [addStep, setAddStep] = useState(0);
@@ -353,7 +356,12 @@ export function AssetsView() {
       </PageHeader>
 
       <section className="card mb-4 p-5">
-        <p className="muted text-sm">{dict.totalAssets}</p>
+        <div className="flex items-center justify-between gap-2">
+          <p className="muted text-sm">{dict.totalAssets}</p>
+          <button type="button" className="card flex h-9 w-9 items-center justify-center"
+            aria-label={locale === "fa" ? "نمودار ترکیب دارایی‌ها" : "Asset allocation chart"} aria-haspopup="dialog"
+            onClick={() => { setAllocationOpen(true); requestAnimationFrame(() => setAllocationVisible(true)); }}><ChartPie size={19} /></button>
+        </div>
         <p className="mt-2 text-xl font-bold">
           <AnimatedNumber value={total} format={(value) => formatToman(value, locale)} />
         </p>
@@ -411,6 +419,9 @@ export function AssetsView() {
         </div>
       </DragDropProvider>
 
+      {allocationOpen ? <AssetAllocationDrawer groups={groups} catalog={catalogById} categories={catalogCategories} locale={locale} dict={dict} visible={allocationVisible} onClose={() => {
+        setAllocationVisible(false); window.setTimeout(() => setAllocationOpen(false), 280);
+      }} /> : null}
       {detailGroup ? (
         <AssetGroupDetailDrawer
           group={detailGroup}
@@ -481,6 +492,7 @@ export function AssetsView() {
           type={type}
           label={assetLabel(type, catalogById, locale, dict)}
           logo={assetLogo(type, catalogById)}
+          category={editingItem?.category}
           unit={editingItem?.unit ?? (type === "gold_global" ? "usd" : null)}
           quantity={quantity}
           buyPrice={buyPrice}

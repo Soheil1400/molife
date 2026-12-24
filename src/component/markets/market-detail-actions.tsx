@@ -8,7 +8,7 @@ import type { MarketQuote, MarketCatalogItem } from "@/model/market";
 import type { Locale } from "@/model/constants";
 import type { AlertDirection } from "@/utils/notification-rules";
 import { api } from "@/utils/client";
-import { formatMarketPrice, toLatinDigits, toLocaleDigits } from "@/utils/format";
+import { formatMarketPrice, toLatinDigits, formatGroupedDecimalInput } from "@/utils/format";
 import { enablePush, pushError } from "@/utils/web-push-client";
 import { quoteDigits, readOrder, persistOrder, MARKET_ORDER_KEY, MARKET_ORDER_EVENT } from "@/utils/market-watchlist";
 import { DEFAULT_MARKET_IDS } from "@/utils/market-catalog";
@@ -28,7 +28,7 @@ function alertDirection(quote: MarketQuote, target: number, fallback: AlertDirec
   return fallback;
 }
 
-export function MarketDetailActions({ quote, locale, catalogItems }: { quote: MarketQuote; locale: Locale; catalogItems: MarketCatalogItem[] }) {
+export function MarketDetailActions({ quote, locale, catalogItems, hideBookmark = false }: { quote: MarketQuote; locale: Locale; catalogItems: MarketCatalogItem[]; hideBookmark?: boolean }) {
   const fa = locale === "fa";
   const queryClient = useQueryClient();
   const rawOrder = useSyncExternalStore(subscribe, snapshot, () => DEFAULT);
@@ -47,7 +47,7 @@ export function MarketDetailActions({ quote, locale, catalogItems }: { quote: Ma
     persistOrder(order.includes(quote.id) ? order.filter((id) => id !== quote.id) : [...order, quote.id]);
   }
   function openAlert() {
-    setTarget(alert ? toLocaleDigits(String(alert.target), locale) : "");
+    setTarget(alert ? formatGroupedDecimalInput(String(alert.target), locale) : "");
     setMessage("");
     setMounted(true);
     requestAnimationFrame(() => setVisible(true));
@@ -84,8 +84,8 @@ export function MarketDetailActions({ quote, locale, catalogItems }: { quote: Ma
   return <div className="flex shrink-0 gap-2">
       <button type="button" className={`card flex h-10 w-10 items-center justify-center ${active ? "text-income" : "muted"}`}
         aria-label={fa ? "یادآور قیمت" : "Price alert"} aria-haspopup="dialog" aria-expanded={mounted} aria-pressed={active} onClick={openAlert}><Bell size={19} fill={active ? "currentColor" : "none"} /></button>
-      <button type="button" className={`card flex h-10 w-10 items-center justify-center ${saved ? "text-income" : "muted"}`}
-        aria-label={fa ? "دیده‌بان" : "Watchlist"} aria-pressed={saved} onClick={toggle}><Bookmark size={19} fill={saved ? "currentColor" : "none"} /></button>
+      {!hideBookmark ? <button type="button" className={`card flex h-10 w-10 items-center justify-center ${saved ? "text-income" : "muted"}`}
+        aria-label={fa ? "دیده‌بان" : "Watchlist"} aria-pressed={saved} onClick={toggle}><Bookmark size={19} fill={saved ? "currentColor" : "none"} /></button> : null}
     {mounted ? createPortal(
       <PriceAlertDrawer
         visible={visible}
@@ -177,8 +177,9 @@ function PriceAlertDrawer({
         <label className="mb-4 block text-xs font-semibold">{fa ? "قیمت هدف" : "Target price"} ({quote.unit === "toman" ? (fa ? "تومان" : "Toman") : quote.unit === "usd" ? "USD" : quote.unit === "percent" ? "%" : (fa ? "واحد" : "Points")})
           <input
             value={target}
-            onChange={(event) => onTarget(event.target.value)}
+            onChange={(event) => onTarget(formatGroupedDecimalInput(event.target.value, locale))}
             inputMode="decimal"
+            dir="ltr"
             className="mt-2 w-full rounded-lg border border-line bg-bg p-3"
           />
         </label>

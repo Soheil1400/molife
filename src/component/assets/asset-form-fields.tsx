@@ -5,11 +5,12 @@ import { AssetActionButton } from "@/component/assets/asset-action-button";
 import { AssetIcon } from "@/component/asset-icon";
 import { Field } from "@/component/field";
 import { currencyCode } from "@/utils/currencies";
+import { assetQuantityLabel } from "@/utils/assets";
 import { assetBuyCurrency } from "@/utils/asset-math";
 import { formatInputAmount, formatInputDecimal } from "@/utils/format";
 import type { Locale } from "@/model/constants";
 import type { Dictionary } from "@/model/i18n";
-import type { MarketUnit } from "@/model/market";
+import type { MarketUnit, MarketCategoryId } from "@/model/market";
 
 export function AssetFormFields({
   type,
@@ -18,6 +19,7 @@ export function AssetFormFields({
   label,
   logo,
   unit,
+  category,
   quantity,
   buyPrice,
   error,
@@ -33,6 +35,7 @@ export function AssetFormFields({
   label: string;
   logo?: string;
   unit?: MarketUnit | null;
+  category?: MarketCategoryId;
   quantity: string;
   buyPrice: string;
   error: string;
@@ -44,7 +47,7 @@ export function AssetFormFields({
 }) {
   const buyCurrency = assetBuyCurrency(type, unit);
   const decimalBuy = buyCurrency === "usd" || Boolean(currencyCode(type));
-  const quantityLabel = type === "cash" ? dict.amount : dict.quantity;
+  const quantityLabel = assetQuantityLabel(type, locale, dict, category ? { id: type, category } : null);
   const buyPriceLabel =
     buyCurrency === "usd" ? dict.buyPriceUsd : buyCurrency === "toman" ? dict.buyPriceToman : "";
 

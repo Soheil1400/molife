@@ -17,10 +17,10 @@ export function DomesticGoldDetails({
   prices?: ReadonlyMap<string, MarketQuote>;
 }) {
   const fa = locale === "fa";
-  const referenceQuery = useQuery({ ...marketsQuery(["gold", "usdt"]), enabled: !prices });
+  const referenceQuery = useQuery({ ...marketsQuery(["gold", "fx_usd"]), enabled: !prices });
   const global = prices ? prices.get("gold") : referenceQuery.data?.quotes.find((entry) => entry.id === "gold");
-  const tether = prices ? prices.get("usdt") : referenceQuery.data?.quotes.find((entry) => entry.id === "usdt");
-  const result = !prices && referenceQuery.isError ? null : calculateDomesticGoldValuation(quote, global, tether);
+  const dollar = prices ? prices.get("fx_usd") : referenceQuery.data?.quotes.find((entry) => entry.id === "fx_usd");
+  const result = !prices && referenceQuery.isError ? null : calculateDomesticGoldValuation(quote, global, dollar);
   const pending = !prices && referenceQuery.isPending;
   const title = fa ? "ارزش‌گذاری طلا و سکه" : "Gold valuation";
   const tone = result && result.bubble > 0 ? "text-danger" : result && result.bubble < 0 ? "text-income" : "text-ink";
@@ -43,8 +43,8 @@ export function DomesticGoldDetails({
       </dl>
       <p className="muted mt-2 text-[10px]">
         {pending ? (fa ? "در حال دریافت قیمت مرجع…" : "Loading reference prices…")
-          : !result ? (fa ? "برای محاسبه، قیمت معتبر نماد، اونس طلا و تتر لازم است." : "Current symbol, gold ounce and USDT prices are required.")
-          : (fa ? "برآورد بر اساس وزن طلای خالص، اونس جهانی و نرخ تتر به تومان؛ بدون هزینه ضرب یا کارمزد." : "Estimate from fine-gold weight, global gold and USDT/Toman; excludes minting costs and fees.")}
+          : !result ? (fa ? "برای محاسبه، قیمت معتبر نماد، اونس طلا و دلار آزاد لازم است." : "Current symbol, gold ounce and USD prices are required.")
+          : (fa ? "برآورد بر اساس وزن طلای خالص، اونس جهانی و نرخ دلار آزاد به تومان؛ بدون هزینه ضرب یا کارمزد." : "Estimate from fine-gold weight, global gold and free-market USD/Toman; excludes minting costs and fees.")}
       </p>
     </section>
   );

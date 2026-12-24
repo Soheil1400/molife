@@ -16,7 +16,7 @@ import { PageHeader } from "@/component/page-header";
 import { useApp } from "@/component/providers";
 import { QuoteSkeleton } from "@/component/skeleton";
 import type { IranEquities, IranIndex } from "@/model/iran-equities";
-import type { MarketCatalogItem } from "@/model/market";
+import type { MarketCatalogItem, MarketQuote } from "@/model/market";
 import { api } from "@/utils/client";
 import { catalogMap, marketLabel, normalizeMarketSearch } from "@/utils/market-catalog";
 import { goldSectionLabels, MARKET_PAGES, type MarketPage } from "@/utils/market-pages";
@@ -124,7 +124,7 @@ export function MarketCategoryView({ market }: { market: MarketPage }) {
   const rankedReturns = new Map((ranking.data?.rows ?? []).map((row) => [row.id, row]));
   const ids = [...new Set([
     ...(isIran ? leveragedFunds.map((item) => item.id) : sectionIds),
-    ...(market === "gold" ? ["gold", "usdt"].filter((id) => Boolean(byId[id])) : []),
+    ...(market === "gold" ? ["gold", "fx_usd"].filter((id) => Boolean(byId[id])) : []),
   ])];
   const quotes = useQuery(marketsQuery(ids));
   const waitingForPrices = catalog.isPending || (!isIran && ids.length > 0 && quotes.isPending);
@@ -134,6 +134,15 @@ export function MarketCategoryView({ market }: { market: MarketPage }) {
     ...(iranEquities.data?.quotes ?? []).map((quote) => iranEquities.isError ? { ...quote, stale: true } : quote),
     ...(quotes.data?.quotes ?? []).map((quote) => quotes.isError ? { ...quote, stale: true } : quote),
   ].map((quote) => [quote.id, quote]));
+  function quoteFor(item: MarketCatalogItem | undefined): MarketQuote | undefined {
+    if (!item) return undefined;
+    const existing = prices.get(item.id);
+    if (existing) return existing;
+    // Trading hours and watchlist controls remain available during quote outages.
+    if (item.category === "iranStocks" || item.category === "iranLeveraged" || item.category === "goldFunds")
+      return { id: item.id, unit: item.unit, logo: item.logo, stale: true, price: 0, changePercent: null, high: null, low: null, updatedAt: "", sourceUpdatedAt: null };
+    return undefined;
+  }
   const title = MARKET_PAGES[market][locale];
   const updatedAt = isIran && iranEquities.dataUpdatedAt
     ? iranEquities.dataUpdatedAt
@@ -280,7 +289,7 @@ export function MarketCategoryView({ market }: { market: MarketPage }) {
               ) : (range && ranking.data
                 ? rankMarketItems(section.items, rankedReturns, range)
                 : section.items).map((item) => {
-                const quote = prices.get(item.id);
+                const quote = quoteFor(item);
                 const label = marketLabel(item, locale);
                 return !quote && item.category !== "iranStocks" && quotes.isFetching ? (
                   <QuoteSkeleton key={item.id} count={1} />
@@ -320,7 +329,7 @@ export function MarketCategoryView({ market }: { market: MarketPage }) {
       {detail ? (
         <MarketDetailDrawer
           visible={detail.visible}
-          quote={prices.get(detail.id)}
+          quote={quoteFor(byId[detail.id])}
           locale={locale}
           dict={dict}
           returnsState={history.isPending ? "loading" : (history.data ?? {

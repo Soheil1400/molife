@@ -174,3 +174,19 @@ export function orderAssetGroups(groups: AssetGroup[], ids: string[]): AssetGrou
 export function sumLiveValue(assets: AssetRecord[]) {
   return assets.reduce((sum, asset) => sum + asset.liveValue, 0);
 }
+
+
+export function assetQuantityLabel(type: string, locale: Locale, dict: Dictionary, item?: Pick<MarketCatalogItem, "id" | "category"> | null) {
+  if (type === "cash") return `${dict.amount} (${dict.toman})`;
+  const fa = locale === "fa";
+  const code = currencyCode(type);
+  if (code) return `${dict.amount} (${code})`;
+  const unit = assetUnit(type, dict, item);
+  if (unit === dict.gram || unit === dict.ounce || unit === dict.mesghalUnit)
+    return `${fa ? "وزن" : "Weight"} (${unit})`;
+  if (type === "brent" || type === "wti") return fa ? "مقدار (بشکه)" : "Volume (barrels)";
+  if (type === "copper") return fa ? "وزن (پوند)" : "Weight (lb)";
+  if (item?.category === "crypto" || type === "usdt" || type === "btc" || type === "eth")
+    return `${dict.amount} (${unit})`;
+  return `${dict.quantity} (${unit})`;
+}

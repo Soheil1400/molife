@@ -101,28 +101,27 @@ export function ProfileView() {
     router.refresh();
   }
 
-  function onSubmit(event: FormEvent) {
+  function onSubmit(event: FormEvent, section: "personal" | "goal") {
     event.preventDefault();
-    const parsedAge = age.trim() ? Number(toLatinDigits(age).replace(/[^\d]/g, "")) : null;
-    const parsedGoal = goalAmount.trim() ? parseAmount(goalAmount) : null;
-    if (parsedAge != null && (parsedAge < 1 || parsedAge > 120)) {
-      setError(dict.required);
-      showSnack(dict.required, "warn");
-      return;
+    const previous = profileQueryResult.data?.profile;
+    if (!previous || saveProfile.isPending) return;
+    if (section === "personal") {
+      const parsedAge = age.trim() ? Number(toLatinDigits(age).replace(/[^\d]/g, "")) : null;
+      if (parsedAge != null && (parsedAge < 1 || parsedAge > 120)) {
+        setError(dict.required);
+        showSnack(dict.required, "warn");
+        return;
+      }
+      saveProfile.mutate({ ...previous, firstName: firstName.trim(), lastName: lastName.trim(), job: job.trim(), age: parsedAge });
+    } else {
+      const parsedGoal = goalAmount.trim() ? parseAmount(goalAmount) : null;
+      if (parsedGoal != null && (parsedGoal <= 0 || parsedGoal > 1e15)) {
+        setError(dict.required);
+        showSnack(dict.required, "warn");
+        return;
+      }
+      saveProfile.mutate({ ...previous, goalAmount: parsedGoal });
     }
-    if (parsedGoal != null && parsedGoal <= 0) {
-      setError(dict.required);
-      showSnack(dict.required, "warn");
-      return;
-    }
-    saveProfile.mutate({
-      firstName: firstName.trim(),
-      lastName: lastName.trim(),
-      job: job.trim(),
-      age: parsedAge,
-      goalTitle: "",
-      goalAmount: parsedGoal,
-    });
   }
 
   return (
@@ -140,44 +139,46 @@ export function ProfileView() {
           <Skeleton className="h-12 w-full" />
         </section>
       ) : (
-        <form className="mb-4 space-y-4" onSubmit={onSubmit}>
-          <section className="card space-y-4 p-5">
+        <div className="mb-4 space-y-4">
+          <form className="card space-y-4 p-5" onSubmit={(event) => onSubmit(event, "personal")}>
             <div className="flex items-center gap-2">
               <UserRound size={18} />
               <h2 className="font-semibold">{dict.personalInfo}</h2>
             </div>
-            <Field label={dict.firstName} value={firstName} onChange={setFirstName} />
-            <Field label={dict.lastName} value={lastName} onChange={setLastName} />
-            <Field label={dict.job} value={job} onChange={setJob} />
-            <Field
-              label={dict.age}
-              value={age}
-              inputMode="numeric"
-              onChange={(value) => setAge(toLatinDigits(value).replace(/[^\d]/g, "").slice(0, 3))}
-            />
-          </section>
-          <section className="card space-y-4 p-5">
+            <div className="grid grid-cols-2 gap-3">
+              <Field label={dict.firstName} value={firstName} onChange={setFirstName} />
+              <Field label={dict.lastName} value={lastName} onChange={setLastName} />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label={dict.job} value={job} onChange={setJob} />
+              <Field
+                label={dict.age}
+                value={age}
+                inputMode="numeric"
+                onChange={(value) => setAge(toLatinDigits(value).replace(/[^\d]/g, "").slice(0, 3))}
+              />
+            </div>
+            <button type="submit" className="accent-btn w-full rounded-lg py-3 font-semibold" disabled={saveProfile.isPending || !hydrated}>{dict.save}</button>
+          </form>
+          <form className="card space-y-4 p-5" onSubmit={(event) => onSubmit(event, "goal")}>
             <div className="flex items-center gap-2">
               <Target size={18} />
               <h2 className="font-semibold">{dict.financialGoal}</h2>
             </div>
-            <Field
-              label={dict.goalAmount}
-              value={goalAmount}
-              inputMode="numeric"
-              onChange={(value) => setGoalAmount(formatInputAmount(value, locale))}
-            />
-          </section>
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2">
+              <Field
+                label={dict.goalAmount}
+                value={goalAmount}
+                inputMode="numeric"
+                onChange={(value) => setGoalAmount(formatInputAmount(value, locale))}
+              />
+              <button type="submit" className="accent-btn h-[50px] rounded-lg px-4 font-semibold" disabled={saveProfile.isPending || !hydrated}>{dict.save}</button>
+            </div>
+          </form>
           {error || profileQueryResult.isError ? (
             <p className="text-sm text-danger">{error || dict.error}</p>
           ) : null}
-          <button
-            className="accent-btn w-full rounded-lg py-3 font-semibold"
-            disabled={saveProfile.isPending}
-          >
-            {dict.save}
-          </button>
-        </form>
+        </div>
       )}
 
       <section className="card mb-4 p-5">
@@ -221,23 +222,25 @@ export function ProfileView() {
         </div>
       </section>
       <PushSettings locale={locale} />
-      <button
-        type="button"
-        onClick={updateWeb}
-        disabled={updating}
-        aria-busy={updating}
-        className="card mb-4 flex w-full items-center justify-center gap-2 p-4 font-semibold disabled:opacity-60"
-      >
-        <RefreshCw size={18} aria-hidden="true" className={updating ? "animate-spin" : ""} />
-        {updating ? dict.updatingWeb : dict.updateWeb}
-      </button>
-      <button
-        onClick={logout}
-        className="card flex w-full items-center justify-center gap-2 p-4 text-danger"
-      >
-        <LogOut size={18} />
-        {dict.logout}
-      </button>
+      <div className="grid grid-cols-2 gap-3">
+        <button
+          type="button"
+          onClick={updateWeb}
+          disabled={updating}
+          aria-busy={updating}
+          className="card flex w-full items-center justify-center gap-2 p-3 text-sm font-semibold disabled:opacity-60"
+        >
+          <RefreshCw size={18} aria-hidden="true" className={updating ? "animate-spin" : ""} />
+          {updating ? dict.updatingWeb : dict.updateWeb}
+        </button>
+        <button
+          onClick={logout}
+          className="card flex w-full items-center justify-center gap-2 p-3 text-sm text-danger"
+        >
+          <LogOut size={18} />
+          {dict.logout}
+        </button>
+      </div>
       {snack ? <Snackbar snack={snack} /> : null}
     </main>
   );

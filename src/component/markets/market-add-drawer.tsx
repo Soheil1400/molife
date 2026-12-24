@@ -2,12 +2,11 @@
 
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Check, ChevronLeft, ChevronRight, CircleAlert, Search } from "lucide-react";
+import { Bookmark, ChevronLeft, ChevronRight, CircleAlert, Search } from "lucide-react";
 import { AppImage } from "@/component/app-image";
 import { BackButton } from "@/component/back-button";
 import { MarketCategoryIcon } from "@/component/markets/market-category-icon";
 import { MarketDetailBody } from "@/component/markets/market-detail-drawer";
-import { PlusIcon } from "@/component/plus-icon";
 import { Skeleton } from "@/component/skeleton";
 import {
   catalogMap,
@@ -170,21 +169,7 @@ export function MarketAddDrawer({
           {showBack ? <BackButton onClick={goBack} /> : null}
           <p className="min-w-0 flex-1 truncate text-lg font-bold">{title}</p>
           {previewId ? (
-            previewAdded ? (
-              <span className="muted flex items-center gap-1 text-xs">
-                <Check size={14} />
-                {dict.alreadyAdded}
-              </span>
-            ) : (
-              <button
-                type="button"
-                className="card flex h-11 w-11 items-center justify-center bg-accent text-accent-ink"
-                aria-label={dict.addMarket}
-                onClick={() => onAdd(previewId)}
-              >
-                <PlusIcon size={18} />
-              </button>
-            )
+            <SaveMarketButton added={previewAdded} locale={locale} onClick={() => onAdd(previewId)} large />
           ) : null}
         </div>
         {previewId ? null : (
@@ -293,6 +278,7 @@ export function MarketAddDrawer({
                   returnsState={previewReturns}
                   catalogItems={catalogItems}
                   categories={categories}
+                  hideBookmark
                 />
               ) : previewQuoteQuery.isError ? (
                 <p className="muted px-2 py-6 text-center text-sm">{dict.error}</p>
@@ -383,22 +369,19 @@ function MarketPickRow({
         <span className="truncate text-sm font-medium">{marketLabel(item, locale)}</span>
       </span>
       <span className="flex shrink-0 items-center">
-        {added ? (
-          <span className="muted flex items-center gap-1 text-xs">
-            <Check size={14} />
-            {dict.alreadyAdded}
-          </span>
-        ) : (
-          <button
-            type="button"
-            className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent text-accent-ink"
-            aria-label={dict.addMarket}
-            onClick={() => onAdd(item.id)}
-          >
-            <PlusIcon size={16} />
-          </button>
-        )}
+        <SaveMarketButton added={added} locale={locale} onClick={() => onAdd(item.id)} />
+
       </span>
     </div>
   );
+}
+
+
+function SaveMarketButton({ added, locale, onClick, large = false }: { added: boolean; locale: Locale; onClick: () => void; large?: boolean }) {
+  return <button type="button" aria-pressed={added}
+    aria-label={locale === "fa" ? (added ? "حذف از دیده‌بان" : "ذخیره در دیده‌بان") : (added ? "Remove from watchlist" : "Save to watchlist")}
+    onClick={onClick}
+    className={`card flex shrink-0 items-center justify-center ${large ? "h-11 w-11" : "h-9 w-9"} ${added ? "text-income" : "muted"}`}>
+    <Bookmark size={large ? 19 : 17} fill={added ? "currentColor" : "none"} />
+  </button>;
 }

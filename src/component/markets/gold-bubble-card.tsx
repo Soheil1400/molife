@@ -5,7 +5,7 @@ import { formatPercent, formatToman } from "@/utils/format";
 import { calculateDomesticGoldValuation } from "@/utils/gold-valuation";
 
 export function calculateGoldBubble(prices: ReadonlyMap<string, MarketQuote>) {
-  return calculateDomesticGoldValuation(prices.get("gold18"), prices.get("gold"), prices.get("usdt"));
+  return calculateDomesticGoldValuation(prices.get("gold18"), prices.get("gold"), prices.get("fx_usd"));
 }
 
 export function GoldBubbleCard({
@@ -54,12 +54,12 @@ export function GoldBubbleCard({
       </dl>
       <p className="muted mt-2 text-xs">
         {fa
-          ? "برای هر گرم طلا، با نرخ تتر به تومان به‌عنوان معیار دلار"
-          : "Per gram of gold, using the USDT/Toman rate as a USD proxy"}
+          ? "برای هر گرم طلا، با نرخ دلار آزاد به تومان"
+          : "Per gram of gold, using the free-market USD/Toman rate"}
       </p>
       {!result ? (
         <p className="muted mt-1 text-xs">
-          {fa ? "برای محاسبه، قیمت معتبر طلا و تتر لازم است." : "Current gold and USDT quotes are required."}
+          {fa ? "برای محاسبه، قیمت معتبر طلا و دلار آزاد لازم است." : "Current gold and USD quotes are required."}
         </p>
       ) : null}
     </section>

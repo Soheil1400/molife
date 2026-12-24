@@ -4,7 +4,7 @@ import { FormEvent } from "react";
 import { AssetFormFields } from "@/component/assets/asset-form-fields";
 import type { Locale } from "@/model/constants";
 import type { Dictionary } from "@/model/i18n";
-import type { MarketUnit } from "@/model/market";
+import type { MarketUnit, MarketCategoryId } from "@/model/market";
 
 export function AssetEditDrawer({
   visible,
@@ -13,6 +13,7 @@ export function AssetEditDrawer({
   label,
   logo,
   unit,
+  category,
   quantity,
   buyPrice,
   error,
@@ -29,6 +30,7 @@ export function AssetEditDrawer({
   label: string;
   logo?: string;
   unit?: MarketUnit | null;
+  category?: MarketCategoryId;
   quantity: string;
   buyPrice: string;
   error: string;
@@ -63,6 +65,7 @@ export function AssetEditDrawer({
           label={label}
           logo={logo}
           unit={unit}
+          category={category}
           quantity={quantity}
           buyPrice={buyPrice}
           error={error}

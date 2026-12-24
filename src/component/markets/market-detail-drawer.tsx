@@ -91,6 +91,7 @@ export function MarketDetailBody({
   catalogItems,
   categories,
   prices,
+  hideBookmark = false,
 }: {
   quote: MarketQuote;
   locale: Locale;
@@ -99,6 +100,7 @@ export function MarketDetailBody({
   catalogItems: MarketCatalogItem[];
   categories: MarketCategory[];
   prices?: ReadonlyMap<string, MarketQuote>;
+  hideBookmark?: boolean;
 }) {
   const items = catalogMap(catalogItems);
   const item = items[quote.id];
@@ -132,7 +134,7 @@ export function MarketDetailBody({
             <QuoteConnectionStatus label={dict.stale} />
           ) : null}
         </div>
-        <MarketDetailActions key={`actions-${quote.id}`} quote={quote} locale={locale} catalogItems={catalogItems} />
+        <MarketDetailActions key={`actions-${quote.id}`} quote={quote} locale={locale} catalogItems={catalogItems} hideBookmark={hideBookmark} />
       </div>
       <div className="mb-4 rounded-xl bg-bg px-4 py-3">
         <p className="text-xl font-bold tabular-nums">

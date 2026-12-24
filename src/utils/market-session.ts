@@ -11,6 +11,15 @@ const HOLIDAYS = new Set([
   "2028-01-17","2028-02-21","2028-04-14","2028-05-29","2028-06-19","2028-07-04","2028-09-04","2028-11-23","2028-12-25",
 ]);
 const EARLY = new Set(["2026-11-27","2026-12-24","2027-11-26","2028-07-03","2028-11-24"]);
+// Iranian public holiday dates (1405–1406); exceptional closures are not known in advance.
+// https://timestamp.ir/holidays-list/1405 and https://timestamp.ir/holidays-list/1406
+const IRAN_HOLIDAYS = new Set([
+  "2026-03-21","2026-03-22","2026-03-23","2026-03-24","2026-04-01","2026-04-02","2026-04-13",
+  "2026-05-27","2026-06-04","2026-06-05","2026-06-24","2026-06-25","2026-08-04","2026-08-12","2026-08-13","2026-08-21","2026-08-30","2026-11-13","2026-12-23",
+  "2027-01-06","2027-01-24","2027-02-11","2027-02-28","2027-03-10","2027-03-11","2027-03-20",
+  "2027-03-21","2027-03-22","2027-03-23","2027-03-24","2027-04-01","2027-04-02","2027-04-03","2027-05-17","2027-05-25","2027-06-04","2027-06-05","2027-06-14","2027-06-15","2027-07-25","2027-08-02","2027-08-03","2027-08-11","2027-08-20","2027-11-03","2027-12-12","2027-12-26",
+  "2028-01-13","2028-02-11","2028-02-17","2028-02-27","2028-02-28","2028-03-19",
+]);
 const formatters = new Map<string, Intl.DateTimeFormat>();
 function parts(ms: number, zone: string) {
   let formatter = formatters.get(zone);
@@ -25,26 +34,41 @@ function localDay(ms: number, zone: string) { return Math.floor(parts(ms, zone) 
 function at(day: number, minute: number, zone: string) {
   const local = day + minute * 60_000;
   let utc = local;
-  for (let i = 0; i < 3; i++) utc += local - parts(utc, zone);
+  for (let i = 0; i < 3; i++) {
+    const correction = local - parts(utc, zone);
+    if (!correction) break;
+    utc += correction;
+  }
   return utc;
 }
 function dateKey(day: number) { return new Date(day).toISOString().slice(0, 10); }
-export type MarketSession = { open: boolean; nextOpen: number | null; todayOpen: number | null; estimated: boolean };
+export type MarketSession = { open: boolean; nextOpen: number | null; todayOpen: number | null; estimated: boolean; sessionStart: number | null; sessionEnd: number | null };
 
 export function marketSession(id: string, category: MarketCategoryId | undefined, now = Date.now()): MarketSession | null {
   const isStock = category === "stocks";
+  const isIranStock = category === "iranStocks" || category === "iranLeveraged";
+  const isIranGold = category === "goldFunds";
+  const isIran = isIranStock || isIranGold;
   const isBrent = id === "brent";
   const isCme = ["gold", "silver", "copper", "wti"].includes(id);
   // Crypto is continuously traded. The Treasury entries are published yields, not exchange-traded symbols.
-  if (!isStock && !isBrent && !isCme) return null;
-  const zone = isBrent ? LONDON : NY;
+  if (!isStock && !isBrent && !isCme && !isIran) return null;
+  const zone = isIran ? TEHRAN : isBrent ? LONDON : NY;
   const day = localDay(now, zone);
   const sessions: { start: number; end: number }[] = [];
   for (let offset = -1; offset <= 10; offset++) {
     const d = day + offset * DAY;
     const weekday = new Date(d).getUTCDay();
     const key = dateKey(d);
-    if (isStock) {
+    if (isIran) {
+      if (IRAN_HOLIDAYS.has(key) || weekday === 5 || (weekday === 4 && (!isIranGold || key < "2026-10-01"))) continue;
+      // Regular continuous sessions, not pre-opening or special closing auction.
+      // From 8 Dey 1405 (29 Dec 2026), stocks and equity ETFs close at 13:00.
+      // Commodity gold funds: 12–18, Thursday 12–15 since 9 Mehr 1405.
+      const start = isIranGold ? 12 * 60 : 9 * 60;
+      const end = isIranGold ? (weekday === 4 ? 15 : 18) * 60 : (key >= "2026-12-29" ? 13 * 60 : 12 * 60 + 30);
+      sessions.push({ start: at(d, start, zone), end: at(d, end, zone) });
+    } else if (isStock) {
       if (weekday === 0 || weekday === 6 || HOLIDAYS.has(key)) continue;
       sessions.push({ start: at(d, 9 * 60 + 30, zone), end: at(d, (EARLY.has(key) ? 13 : 16) * 60, zone) });
     } else if (isBrent) {
@@ -56,18 +80,20 @@ export function marketSession(id: string, category: MarketCategoryId | undefined
       sessions.push({ start: at(d, 18 * 60, zone), end: at(d + DAY, 17 * 60, zone) });
     }
   }
-  const open = sessions.some((session) => now >= session.start && now < session.end);
-  const nextOpen = sessions.find((session) => session.start > now)?.start ?? null;
+  const active = sessions.find((session) => now >= session.start && now < session.end);
+  const next = sessions.find((session) => session.start > now);
+  const open = Boolean(active);
+  const nextOpen = next?.start ?? null;
   const todayOpen = sessions.find((session) => localDay(session.start, TEHRAN) === localDay(now, TEHRAN))?.start ?? null;
   const year = new Date(day).getUTCFullYear();
-  return { open, nextOpen, todayOpen, estimated: !isStock || year < 2026 || year > 2028 };
+  return { open, nextOpen, todayOpen, estimated: !isStock || year < 2026 || year > 2028, sessionStart: (active ?? next)?.start ?? null, sessionEnd: (active ?? next)?.end ?? null };
 }
 
-export function formatMarketOpening(timestamp: number, locale: "fa" | "en", now = Date.now()) {
+export function formatMarketOpening(timestamp: number, locale: "fa" | "en", now = Date.now(), alwaysShowDay = false) {
   const sameDay = localDay(timestamp, TEHRAN) === localDay(now, TEHRAN);
   return new Intl.DateTimeFormat(locale === "fa" ? "fa-IR" : "en-US", {
     timeZone: TEHRAN,
-    ...(sameDay ? {} : { weekday: "long", month: "short", day: "numeric" }),
+    ...(sameDay && !alwaysShowDay ? {} : { weekday: "long", month: "short", day: "numeric" }),
     hour: "2-digit", minute: "2-digit", hourCycle: "h23",
   }).format(timestamp);
 }

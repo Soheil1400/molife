@@ -5,13 +5,13 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { move } from "@dnd-kit/helpers";
 import { DragDropProvider } from "@dnd-kit/react";
 import { isSortable } from "@dnd-kit/react/sortable";
-import { Banknote, Bitcoin, CalendarDays, ChartNoAxesCombined, Coins, Layers, Pencil } from "lucide-react";
+import { Banknote, Bitcoin, Bookmark, CalendarDays, ChartNoAxesCombined, Coins, Layers, Pencil } from "lucide-react";
 import Link from "next/link";
 import { RefreshButton } from "@/component/action-icons";
 import { MarketAddDrawer } from "@/component/markets/market-add-drawer";
+import { MarketClosedBadge } from "@/component/markets/market-session-info";
 import { MarketDetailDrawer } from "@/component/markets/market-detail-drawer";
 import { QuoteConnectionStatus, QuoteRow } from "@/component/markets/quote-row";
-import { PlusIcon } from "@/component/plus-icon";
 import { PageHeader } from "@/component/page-header";
 import { ProfileButton } from "@/component/profile-button";
 import { useApp } from "@/component/providers";
@@ -221,10 +221,10 @@ export function MarketsView() {
           <button
             type="button"
             className="card flex h-11 w-11 items-center justify-center"
-            aria-label={dict.addMarket}
+            aria-label={locale === "fa" ? "مدیریت دیده‌بان" : "Manage watchlist"}
             onClick={openAddDrawer}
           >
-            <PlusIcon size={18} />
+            <Bookmark size={18} />
           </button>
           <RefreshButton
             aria-label={dict.lastUpdate}
@@ -267,7 +267,7 @@ export function MarketsView() {
                     <div className="flex items-center justify-between gap-3">
                       <div className="flex items-center gap-3">
                         <Skeleton className="h-11 w-11 rounded-full" />
-                        <p className="text-sm font-semibold">{marketLabelById(itemsById, id, locale)}</p>
+                        <div><p className="text-sm font-semibold">{marketLabelById(itemsById, id, locale)}</p><MarketClosedBadge id={id} category={itemsById[id]?.category} locale={locale} /></div>
                       </div>
                       {marketsQueryResult.isFetching ? <Skeleton className="h-5 w-20" /> : <QuoteConnectionStatus label={dict.stale} />}
                     </div>
@@ -324,7 +324,7 @@ export function MarketsView() {
           }
           catalogItems={catalogItems}
           categories={categories}
-          onAdd={addItem}
+          onAdd={(id) => orderRef.current.includes(id) ? removeItem(id) : addItem(id)}
         />
       ) : null}
     </main>

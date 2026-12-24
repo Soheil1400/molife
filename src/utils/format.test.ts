@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   formatGrouped,
+  formatGroupedDecimalInput,
   formatInputAmount,
   formatInputDecimal,
   formatMarketPrice,
@@ -42,6 +43,13 @@ describe("format", () => {
     expect(formatInputAmount("", "fa")).toBe("");
     expect(formatInputDecimal("12.5.1", "en")).toBe("12.51");
     expect(toLocaleDigits("12", "fa")).toBe("۱۲");
+  });
+
+  it("groups price-alert input without losing decimal precision", () => {
+    expect(formatGroupedDecimalInput("1234567.050", "en")).toBe("1,234,567.050");
+    expect(formatGroupedDecimalInput("۱٬۲۳۴٬۵۶۷٫۰۵۰", "fa")).toBe("۱٬۲۳۴٬۵۶۷٫۰۵۰");
+    expect(formatGroupedDecimalInput("1234.", "en")).toBe("1,234.");
+    expect(formatGroupedDecimalInput("", "fa")).toBe("");
   });
 
   it("formats market prices by unit", () => {

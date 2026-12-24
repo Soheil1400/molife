@@ -93,3 +93,13 @@ export function formatMarketPrice(
     value >= 100 ? 2 : value >= 1 ? 2 : value >= 0.01 ? 4 : value >= 0.0001 ? 6 : 8;
   return `$${formatGrouped(value, locale, digits)}`;
 }
+
+
+// Keeps an in-progress decimal fraction intact while grouping the integer part.
+export function formatGroupedDecimalInput(value: string, locale: "fa" | "en") {
+  const clean = toLatinDigits(value).replace(/[٬,\s]/g, "").replace(/٫/g, ".").replace(/[^\d.]/g, "");
+  const [whole, ...fraction] = clean.split(".");
+  const separator = locale === "fa" ? "٬" : ",";
+  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, separator);
+  return toLocaleDigits(grouped + (fraction.length ? (locale === "fa" ? "٫" : ".") + fraction.join("") : ""), locale);
+}

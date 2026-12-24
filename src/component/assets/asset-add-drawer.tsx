@@ -306,6 +306,7 @@ export function AssetAddDrawer({
                 type={type}
                 label={assetLabel(type, itemsById, locale, dict)}
                 logo={assetLogo(type, itemsById)}
+                category={selectedItem?.category}
                 unit={selectedItem?.unit ?? (type === "gold_global" ? "usd" : null)}
                 quantity={quantity}
                 buyPrice={buyPrice}

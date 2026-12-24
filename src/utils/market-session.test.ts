@@ -19,6 +19,23 @@ describe("market sessions and pre-market quotes", () => {
     expect(marketSession("gold","commodities", at("2026-12-22T22:30:00Z"))?.open).toBe(false);
     expect(marketSession("gold","commodities", at("2026-12-22T23:01:00Z"))?.open).toBe(true);
   });
+  it("handles Iran stocks and leveraged funds, including the 8 Dey schedule change", () => {
+    const before = marketSession("ir_foolad", "iranStocks", at("2026-12-22T09:00:00Z"));
+    expect(before?.open).toBe(false); // 12:30 Tehran
+    expect(before?.nextOpen).toBe(at("2026-12-26T05:30:00Z")); // holiday and weekend
+    const after = marketSession("il_ahrom", "iranLeveraged", at("2026-12-29T09:00:00Z"));
+    expect(after?.open).toBe(true);
+    expect(after?.sessionEnd).toBe(at("2026-12-29T09:30:00Z"));
+    expect(marketSession("ir_foolad", "iranStocks", at("2026-12-24T06:00:00Z"))?.open).toBe(false);
+  });
+  it("handles Thursday gold-fund hours, Friday and Nowruz holidays", () => {
+    const thu = marketSession("gf_ayar", "goldFunds", at("2026-12-24T10:00:00Z"));
+    expect(thu?.open).toBe(true);
+    expect(thu?.sessionStart).toBe(at("2026-12-24T08:30:00Z"));
+    expect(thu?.sessionEnd).toBe(at("2026-12-24T11:30:00Z"));
+    expect(marketSession("gf_ayar", "goldFunds", at("2026-12-24T11:30:00Z"))?.nextOpen).toBe(at("2026-12-26T08:30:00Z"));
+    expect(marketSession("gf_ayar", "goldFunds", at("2027-03-21T10:00:00Z"))?.nextOpen).toBe(at("2027-03-25T08:30:00Z"));
+  });
   it("uses only today's pre-market trades and calculates change against previous close", () => {
     const start = at("2026-12-22T09:00:00Z") / 1000;
     const end = at("2026-12-22T14:30:00Z") / 1000;

@@ -30,15 +30,15 @@ function usablePrice(quote: MarketQuote | undefined, unit: MarketUnit) {
 export function calculateDomesticGoldValuation(
   quote: MarketQuote | undefined,
   globalGold: MarketQuote | undefined,
-  usdt: MarketQuote | undefined,
+  dollar: MarketQuote | undefined,
 ) {
-  if (!quote || !isDomesticGold(quote.id)) return null;
+  if (!quote || !isDomesticGold(quote.id) || dollar?.id !== "fx_usd") return null;
   const local = usablePrice(quote, "toman");
   const global = usablePrice(globalGold, "usd");
-  const tether = usablePrice(usdt, "toman");
-  if (local == null || global == null || tether == null) return null;
+  const dollarRate = usablePrice(dollar, "toman");
+  if (local == null || global == null || dollarRate == null) return null;
   const goldUsd = global * DOMESTIC_GOLD_FINE_GRAMS[quote.id] / GRAMS_PER_TROY_OUNCE;
-  const fairPrice = goldUsd * tether;
+  const fairPrice = goldUsd * dollarRate;
   const impliedDollar = local / goldUsd;
   const bubble = local - fairPrice;
   const bubblePercent = bubble / fairPrice * 100;
