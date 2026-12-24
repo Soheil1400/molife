@@ -54,7 +54,7 @@ export async function checkNotifications(now = new Date()) {
     }),
     prisma.transaction.findMany({
       where: {
-        loanPlanId: { not: null }, user: { pushSubscriptions: { some: {} } },
+        loanPlanId: { not: null }, loanPaidAt: null, user: { pushSubscriptions: { some: {} } },
         OR: [tehranReminderDate(now), tehranReminderDate(now, 3)],
       },
       include: { user: { select: { pushSubscriptions: true } } },

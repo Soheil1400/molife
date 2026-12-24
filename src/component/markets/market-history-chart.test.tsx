@@ -1,6 +1,5 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MarketHistoryChart } from "./market-history-chart";
 
@@ -8,28 +7,23 @@ vi.mock("react-chartjs-2", () => ({
   Line: ({ data }: { data: { datasets: { data: { x: number; y: number }[] }[] } }) =>
     <div data-testid="history-chart">{JSON.stringify(data.datasets[0].data)}</div>,
 }));
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
-describe("market daily chart", () => {
-  it("requests intraday data only on selection and preserves longer history", async () => {
+afterEach(cleanup);
+
+describe("market history chart", () => {
+  it("shows exactly four periods and switches between the original monthly and yearly history", async () => {
     const user = userEvent.setup();
     const t = Date.parse("2026-12-24T18:00:00Z") / 1000;
-    const history = [{ t: t - 300, p: 100 }, { t, p: 105 }];
-    const fetchMock = vi.fn(async () => Response.json({ id: "gold", history }));
-    vi.stubGlobal("fetch", fetchMock);
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    render(<QueryClientProvider client={client}>
-      <MarketHistoryChart id="gold" locale="fa" unit="usd"
-        returnsState={{ id: "gold", month: 5, quarter: null, half: null, year: null, history: [{ t: t-30*86400, p: 80 }, { t, p: 100 }] }}
-        labels={{ day: "روزانه", month: "ماهانه", quarter: "سه ماهه", half: "شش ماهه", year: "سالانه" }} />
-    </QueryClientProvider>);
-    expect(fetchMock).not.toHaveBeenCalled();
+    render(<MarketHistoryChart locale="fa" unit="usd"
+      returnsState={{ id: "gold", month: 5, quarter: null, half: null, year: null,
+        history: [{ t: t-365*86400, p: 50 }, { t: t-30*86400, p: 80 }, { t, p: 100 }] }}
+      labels={{ month: "۱ ماه", quarter: "۳ ماه", half: "۶ ماه", year: "۱ سال" }} />);
+    const group = within(screen.getByRole("group", { name: "بازهٔ نمودار" }));
+    expect(group.getAllByRole("button")).toHaveLength(4);
+    expect(group.queryByRole("button", { name: "روزانه" })).not.toBeInTheDocument();
+    expect(group.getByRole("button", { name: "۱ ماه" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByTestId("history-chart")).toHaveTextContent('"y":80');
-    await user.click(screen.getByRole("button", { name: "روزانه" }));
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining("id=gold&period=day"), expect.anything()));
-    await waitFor(() => expect(screen.getByTestId("history-chart")).toHaveTextContent('"y":105'));
-    expect(screen.getByRole("button", { name: "روزانه" })).toHaveAttribute("aria-pressed", "true");
-    await user.click(screen.getByRole("button", { name: "ماهانه" }));
-    expect(screen.getByTestId("history-chart")).toHaveTextContent('"y":80');
-    client.clear();
+    await user.click(group.getByRole("button", { name: "۱ سال" }));
+    expect(group.getByRole("button", { name: "۱ سال" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByTestId("history-chart")).toHaveTextContent('"y":50');
   });
 });

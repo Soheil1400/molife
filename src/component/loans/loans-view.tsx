@@ -19,10 +19,9 @@ import { Snackbar } from "@/component/snackbar";
 import { api } from "@/utils/client";
 import { parseAmount, parseDecimal } from "@/utils/format";
 import { addJalaliMonths } from "@/utils/jalali";
-import { isPastDue } from "@/utils/due-date";
 import { groupLoans } from "@/utils/loan-groups";
-import { summarizeLoans } from "@/utils/loan-status";
-import { loansQuery, queryKeys } from "@/utils/queries";
+import { splitLoanPayments, summarizeLoans } from "@/utils/loan-status";
+import { invalidateTransactionQueries, loansQuery, queryKeys } from "@/utils/queries";
 import { useJalaliToday } from "@/utils/use-jalali-today";
 import { useLoanCatalog } from "@/utils/use-loan-catalog";
 import type { LoanOfferRecord } from "@/model/loan";
@@ -61,21 +60,17 @@ export function LoansView() {
   const rtl = locale === "fa";
 
   const bankIds = catalog.banks.map((item) => item.id);
-  const upcomingLoans = useMemo(() => {
-    if (!today) return [];
-    return (transactions ?? []).filter((tx) => !isPastDue(tx, today));
-  }, [transactions, today]);
-  const pastLoans = useMemo(() => {
-    if (!today) return [];
-    return (transactions ?? []).filter((tx) => isPastDue(tx, today));
-  }, [transactions, today]);
+  const { unpaid: upcomingLoans, paid: pastLoans } = useMemo(
+    () => splitLoanPayments(transactions ?? []),
+    [transactions],
+  );
   const groups = useMemo(() => {
     if (!today) return [];
     return groupLoans(upcomingLoans, today, bankIds);
   }, [upcomingLoans, today, bankIds]);
   const historyGroups = useMemo(() => {
     if (!today) return [];
-    return groupLoans(pastLoans, today, bankIds);
+    return groupLoans(pastLoans, today, bankIds).reverse();
   }, [pastLoans, today, bankIds]);
   const hasLoans = plans.length > 0 || (transactions ?? []).length > 0;
 
@@ -83,7 +78,7 @@ export function LoansView() {
     if (!today) {
       return { borrowed: 0, paid: 0, remaining: 0, items: [] };
     }
-    return summarizeLoans(plans, transactions ?? [], today);
+    return summarizeLoans(plans, transactions ?? []);
   }, [plans, transactions, today]);
 
   useEffect(() => {
@@ -223,6 +218,15 @@ export function LoansView() {
     onError: () => showSnack(dict.error, "err"),
   });
 
+  const payInstallment = useMutation({
+    mutationFn: (id: string) => api(`/api/loans/installments/${encodeURIComponent(id)}/pay`, { method: "POST" }),
+    onSuccess: async () => {
+      await invalidateTransactionQueries(queryClient);
+      showSnack(dict.loanPaymentRecorded);
+    },
+    onError: () => showSnack(dict.error, "err"),
+  });
+
   function loanFormReady() {
     return Boolean(
       bank && parseAmount(amount) > 0 && parseAmount(months) > 0 && year && month && day,
@@ -321,6 +325,9 @@ export function LoansView() {
                 group={group}
                 locale={locale}
                 dict={dict}
+                today={today}
+                payingId={payInstallment.isPending ? payInstallment.variables : null}
+                onPay={id => { if (!payInstallment.isPending) payInstallment.mutate(id); }}
               />
             ))
           )}

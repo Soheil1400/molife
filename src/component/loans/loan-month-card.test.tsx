@@ -1,6 +1,6 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { LoanMonthCard } from "@/component/loans/loan-month-card";
 import { t } from "@/utils/i18n";
 import { queryKeys } from "@/utils/queries";
@@ -33,6 +33,7 @@ const group: LoanMonthGroup = {
           installmentIndex: 1,
           installmentCount: 12,
           loanPlanId: "loan-1",
+          loanPaidAt: null,
         },
       ],
     },
@@ -58,5 +59,23 @@ describe("LoanMonthCard", () => {
     expect(screen.getByText(/۵\s*دی/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /بانک ملی/ })).not.toBeInTheDocument();
     expect(screen.queryByText("حذف")).not.toBeInTheDocument();
+  });
+
+  it("allows explicit payment of overdue installments but not paid history items", () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    client.setQueryData(queryKeys.loanCatalog, { banks: [{ id: "melli", fa: "بانک ملی", en: "Bank Melli", logo: "" }], offers: [] });
+    const onPay = vi.fn();
+    const props = { locale: "fa" as const, dict, today: { year: 1405, month: 11, day: 1 }, onPay };
+    const view = render(<QueryClientProvider client={client}><LoanMonthCard group={group} {...props} /></QueryClientProvider>);
+    expect(screen.getByText(dict.loanOverdue)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: dict.loanMarkPaid }));
+    expect(onPay).toHaveBeenCalledWith("1");
+    view.rerender(<QueryClientProvider client={client}><LoanMonthCard group={group} {...props} payingId="1" /></QueryClientProvider>);
+    expect(screen.getByRole("button", { name: dict.loanMarkPaid })).toBeDisabled();
+    const paid = { ...group, banks: group.banks.map(bank => ({ ...bank, items: bank.items.map(tx => ({ ...tx, loanPaidAt: "2026-12-25T10:00:00.000Z" })) })) };
+    view.rerender(<QueryClientProvider client={client}><LoanMonthCard group={paid} {...props} compact /></QueryClientProvider>);
+    expect(screen.queryByRole("button", { name: dict.loanMarkPaid })).not.toBeInTheDocument();
+    expect(screen.getByText(dict.loanPaid)).toBeInTheDocument();
+    expect(screen.queryByText(dict.loanOverdue)).not.toBeInTheDocument();
   });
 });

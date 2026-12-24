@@ -29,7 +29,7 @@ describe("Iranian equity markets", () => {
     const board = [
       { quote: bank },
       { quote: bank },
-      { quote: { symbol: "سیمان", sector_name: "سیمان و گچ", final_price: 40, share_count: 10 } },
+      { quote: { symbol: "سیمان", sector_name: "سیمان و گچ", final_price: 40, share_count: 10, last_price: 50, trade_volume: 100, trade_value: 5000, pe: 4 } },
       { quote: { symbol: "سیمان دیگر", sector_name: "محصولات سیمانی بتنی و گچ", market_cap: 300 } },
       { quote: { symbol: "نماد خارج از کاتالوگ", sector_name: "سیمان و گچ", market_cap: 500 } },
     ];
@@ -40,7 +40,7 @@ describe("Iranian equity markets", () => {
       { id: "banks", marketCap: 90, ids: ["bank"] },
       { id: "other", marketCap: 0, ids: ["delisted"] },
     ]);
-    expect(quotes).toContainEqual(expect.objectContaining({ id: "cement", price: 4, unit: "toman" }));
+    expect(quotes).toContainEqual(expect.objectContaining({ id: "cement", price: 5, unit: "toman", iranTrading: { lastPrice: 5, closingPrice: 4, volume: 100, value: 500, pe: 4 } }));
   });
 
   it("reads the Tehran index and its own trading date", () => {

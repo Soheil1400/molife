@@ -20,6 +20,7 @@ import type { MarketCatalogItem, MarketQuote } from "@/model/market";
 import { api } from "@/utils/client";
 import { catalogMap, marketLabel, normalizeMarketSearch } from "@/utils/market-catalog";
 import { goldSectionLabels, MARKET_PAGES, type MarketPage } from "@/utils/market-pages";
+import { preferredIranTradingQuote } from "@/utils/iran-trading";
 import type { MarketRange } from "@/utils/market-history";
 import { rankMarketItems } from "@/utils/market-ranking";
 import { fetchMarkets, marketCatalogQuery, marketRankingQuery, marketReturnsQuery, marketsQuery, queryKeys } from "@/utils/queries";
@@ -79,8 +80,13 @@ export function MarketCategoryView({ market }: { market: MarketPage }) {
   });
   const leveragedFunds = isIran ? items.filter((item) => item.category === "iranLeveraged") : [];
   const needle = iranSearchKey(search);
+  // If the server itself cannot respond, keep the local catalog searchable.
+  const iranGroups = iranEquities.data?.groups ?? (isIran && iranEquities.isError ? [{
+    id: "all-stocks", fa: "سهام بورس", en: "Iranian stocks", marketCap: 0,
+    ids: items.filter(item => item.category === "iranStocks").map(item => item.id),
+  }] : []);
   const iranSections = [
-    ...(iranEquities.data?.groups ?? []).map((group) => ({
+    ...iranGroups.map((group) => ({
       id: group.id,
       title: group[locale],
       marketCap: group.marketCap,
@@ -130,6 +136,12 @@ export function MarketCategoryView({ market }: { market: MarketPage }) {
   const waitingForPrices = catalog.isPending || (!isIran && ids.length > 0 && quotes.isPending);
   const detailId = detail?.id ?? "";
   const history = useQuery({ ...marketReturnsQuery(detailId), enabled: Boolean(detailId) });
+  // Stocks on the industry board normally use Shakhesban. Query the exchange
+  // only for the open detail, rather than requesting every listed stock.
+  const detailExchange = useQuery({
+    ...marketsQuery(detailId ? [detailId] : []),
+    enabled: Boolean(detailId && byId[detailId]?.category === "iranStocks"),
+  });
   const prices = new Map([
     ...(iranEquities.data?.quotes ?? []).map((quote) => iranEquities.isError ? { ...quote, stale: true } : quote),
     ...(quotes.data?.quotes ?? []).map((quote) => quotes.isError ? { ...quote, stale: true } : quote),
@@ -144,8 +156,8 @@ export function MarketCategoryView({ market }: { market: MarketPage }) {
     return undefined;
   }
   const title = MARKET_PAGES[market][locale];
-  const updatedAt = isIran && iranEquities.dataUpdatedAt
-    ? iranEquities.dataUpdatedAt
+  const updatedAt = isIran
+    ? iranEquities.data?.updatedAt ?? (iranEquities.data?.source === "catalog" ? undefined : iranEquities.dataUpdatedAt)
     : quotes.data?.updatedAt;
   const latestTime = updatedAt ? new Date(updatedAt).toLocaleTimeString(fa ? "fa-IR" : "en-US") : "";
 
@@ -170,7 +182,7 @@ export function MarketCategoryView({ market }: { market: MarketPage }) {
         requests.push(fetchMarkets(ids, true).then((data) => queryClient.setQueryData(queryKeys.markets(ids), data)));
       }
       if (isIran) {
-        requests.push(iranEquities.refetch({ throwOnError: true }), iranIndex.refetch({ throwOnError: true }));
+        requests.push(iranEquities.refetch({ throwOnError: true }), iranIndex.refetch());
       }
       const results = await Promise.allSettled(requests);
       setRefreshError(results.some((result) => result.status === "rejected"));
@@ -260,12 +272,19 @@ export function MarketCategoryView({ market }: { market: MarketPage }) {
               : ""}
         </p>
       ) : null}
-      {catalog.isError || quotes.isError || refreshError ? (
+      {catalog.isError || (!isIran && (quotes.isError || refreshError)) ? (
         <p className="card mb-4 p-4 text-center text-sm text-danger" role="status">{dict.error}</p>
       ) : null}
-      {isIran && iranEquities.isError ? (
+      {isIran && (quotes.isError || refreshError) && !catalog.isError ? (
         <p className="card mb-4 p-4 text-center text-sm text-danger" role="status">
-          {fa ? "به‌روزرسانی گروه‌های بورس در دسترس نیست." : "The latest industry data is unavailable."}
+          {fa ? "در حال اتصال؛ دریافت بخشی از قیمت‌های بورس ممکن نشد." : "Connecting; some market prices could not be refreshed."}
+        </p>
+      ) : null}
+      {isIran && (iranEquities.isError || iranEquities.data?.source === "cache" || iranEquities.data?.source === "catalog") ? (
+        <p className="card mb-4 p-4 text-center text-sm text-danger" role="status">
+          {iranEquities.data?.source === "cache"
+            ? (fa ? "در حال اتصال؛ آخرین اطلاعات موجود نمایش داده می‌شود." : "Connecting; showing the last available data.")
+            : (fa ? "در حال اتصال؛ قیمت بعضی سهام در دسترس نیست." : "Connecting; some stock prices are unavailable.")}
         </p>
       ) : null}
       {isIran && !catalog.isPending && iranEquities.isPending ? <QuoteSkeleton count={4} /> : null}
@@ -330,7 +349,12 @@ export function MarketCategoryView({ market }: { market: MarketPage }) {
       {detail ? (
         <MarketDetailDrawer
           visible={detail.visible}
-          quote={quoteFor(byId[detail.id])}
+          quote={preferredIranTradingQuote(
+            quoteFor(byId[detail.id]),
+            byId[detail.id]?.category === "iranStocks" && !detailExchange.isError
+              ? detailExchange.data?.quotes.find(quote => quote.id === detail.id)
+              : undefined,
+          )}
           locale={locale}
           dict={dict}
           returnsState={history.isPending ? "loading" : (history.data ?? {

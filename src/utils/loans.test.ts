@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BANK_SEED, LOAN_OFFER_SEED } from "@/server/loan-seed-catalog";
 import { groupLoans } from "@/utils/loan-groups";
-import { summarizeLoans } from "@/utils/loan-status";
+import { splitLoanPayments, summarizeLoans } from "@/utils/loan-status";
 import { buildLoanSchedule, monthlyLoanPayment } from "@/utils/loans";
 import type { LoanTx } from "@/model/query";
 
@@ -40,6 +40,7 @@ describe("loans", () => {
         installmentIndex: 1,
         installmentCount: 12,
         loanPlanId: "loan-1",
+        loanPaidAt: null,
       },
       {
         id: "b",
@@ -52,6 +53,7 @@ describe("loans", () => {
         installmentIndex: 1,
         installmentCount: 6,
         loanPlanId: "loan-2",
+        loanPaidAt: null,
       },
     ];
     const groups = groupLoans(items, { year: 1405, month: 10 });
@@ -61,8 +63,7 @@ describe("loans", () => {
   });
 
   it("marks a finished loan as 100 percent repaid", () => {
-    const summary = summarizeLoans(
-      [
+    const plans = [
         {
           id: "loan-1",
           bank: "melli",
@@ -74,8 +75,8 @@ describe("loans", () => {
           startMonth: 9,
           startDay: 1,
         },
-      ],
-      [
+      ];
+    const payments: LoanTx[] = [
         {
           id: "a",
           name: "بانک ملی",
@@ -87,6 +88,7 @@ describe("loans", () => {
           installmentIndex: 1,
           installmentCount: 2,
           loanPlanId: "loan-1",
+          loanPaidAt: "2026-12-25T10:00:00.000Z",
         },
         {
           id: "b",
@@ -99,13 +101,22 @@ describe("loans", () => {
           installmentIndex: 2,
           installmentCount: 2,
           loanPlanId: "loan-1",
+          loanPaidAt: "2026-12-25T10:00:00.000Z",
         },
-      ],
-      { year: 1405, month: 10, day: 1 },
-    );
+      ];
+    const summary = summarizeLoans(plans, payments);
     expect(summary.borrowed).toBe(200);
     expect(summary.paid).toBe(200);
     expect(summary.remaining).toBe(0);
     expect(summary.items[0]?.progress).toBe(100);
+
+    // An overdue installment remains unpaid until the user actually marks it paid.
+    const mixed = payments.map((payment, index) => index === 0 ? { ...payment, loanPaidAt: null } : payment);
+    const partlyPaid = summarizeLoans(plans, mixed);
+    expect(partlyPaid.paid).toBe(100);
+    expect(partlyPaid.remaining).toBe(100);
+    expect(partlyPaid.items[0]?.paidCount).toBe(1);
+    expect(splitLoanPayments(mixed).unpaid.map(tx => tx.id)).toEqual(["a"]);
+    expect(splitLoanPayments(mixed).paid.map(tx => tx.id)).toEqual(["b"]);
   });
 });

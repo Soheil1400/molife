@@ -7,6 +7,7 @@ import { PeriodPicker } from "@/component/period-picker";
 import { ProfileButton } from "@/component/profile-button";
 import { useApp } from "@/component/providers";
 import { CardSkeleton, PageHeaderSkeleton, Skeleton } from "@/component/skeleton";
+import { StatsChartDrawer } from "@/component/stats/stats-chart-drawer";
 import { StatsCharts } from "@/component/stats-charts";
 import { CategoryTxDrawer } from "@/component/stats/category-tx-drawer";
 import { StatsModeToggle } from "@/component/stats/stats-mode-toggle";
@@ -23,6 +24,8 @@ export function StatsView() {
   const [mode, setMode] = useState<"income" | "expense">("expense");
   const [openCategory, setOpenCategory] = useState<string | null>(null);
   const [drawerVisible, setDrawerVisible] = useState(false);
+  const [chartOpen, setChartOpen] = useState(false);
+  const [chartVisible, setChartVisible] = useState(false);
 
   useEffect(() => {
     if (!today) return;
@@ -44,9 +47,27 @@ export function StatsView() {
   useEffect(() => {
     setDrawerVisible(false);
     setOpenCategory(null);
+    setChartOpen(false);
+    setChartVisible(false);
   }, [year, month, mode]);
 
+  function openChartDrawer() {
+    setChartOpen(true);
+    requestAnimationFrame(() => setChartVisible(true));
+  }
+  const closeChartDrawer = useCallback(() => {
+    setChartVisible(false);
+  }, []);
+
+  useEffect(() => {
+    if (!chartOpen || chartVisible) return;
+    const timer = window.setTimeout(() => setChartOpen(false), 280);
+    return () => window.clearTimeout(timer);
+  }, [chartOpen, chartVisible]);
+
   function openCategoryDrawer(category: string) {
+    setChartVisible(false);
+    setChartOpen(false);
     setOpenCategory(category);
     requestAnimationFrame(() => setDrawerVisible(true));
   }
@@ -108,8 +129,10 @@ export function StatsView() {
           setMonth(nextMonth);
         }}
       />
-      <StatsSummary stats={stats} locale={locale} dict={dict} />
-      <StatsCharts categories={categories} onSelectCategory={openCategoryDrawer} />
+      <StatsSummary stats={stats} locale={locale} dict={dict} onOpenChart={openChartDrawer} />
+      <StatsCharts section="breakdown" categories={categories} onSelectCategory={openCategoryDrawer} />
+      {chartOpen ? <StatsChartDrawer categories={categories} mode={mode} locale={locale} dict={dict}
+        visible={chartVisible} onClose={closeChartDrawer} onSelectCategory={openCategoryDrawer} /> : null}
       {openCategory ? (
         <CategoryTxDrawer
           visible={drawerVisible}

@@ -1,5 +1,6 @@
 import { prisma } from "@/server/prisma";
 import { requireUser } from "@/server/require-user";
+import { recordedTransactions } from "@/server/recorded-transactions";
 import { canUseTransactionCategory } from "@/server/transaction-categories";
 import { getJalaliParts, jalaliToDate } from "@/utils/jalali";
 
@@ -32,6 +33,7 @@ export async function GET(request: Request) {
   const transactions = await prisma.transaction.findMany({
     where: {
       userId: user.userId,
+      ...recordedTransactions,
       ...(Number.isFinite(year) && year > 0 ? { jalaliYear: year } : {}),
       ...(Number.isFinite(month) && month > 0 ? { jalaliMonth: month } : {}),
       ...(type === "income" || type === "expense" ? { type } : {}),

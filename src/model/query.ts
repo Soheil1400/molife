@@ -68,6 +68,7 @@ export type LoanTx = {
   installmentIndex: number | null;
   installmentCount: number | null;
   loanPlanId: string | null;
+  loanPaidAt: string | null;
 };
 
 export type MarketsResponse = {

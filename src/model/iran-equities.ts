@@ -11,6 +11,8 @@ export type IranEquityGroup = {
 export type IranEquities = {
   groups: IranEquityGroup[];
   quotes: MarketQuote[];
+  source?: "shakhesban" | "tsetmc" | "cache" | "catalog";
+  updatedAt?: string;
 };
 
 export type IranIndex = {

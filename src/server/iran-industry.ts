@@ -75,3 +75,25 @@ export function iranIndustry(subgroup: string) {
   }
   return { id: "other", fa: "سایر گروه‌ها", en: "Other industries" };
 }
+
+// TSETMC market-watch csv/cSecVal industry codes. Unrecognized codes stay in Other.
+// https://github.com/semnan-university-ai/tsetmc-dataset/blob/master/tsetmc.xml
+const sectorCodes: Record<string, string> = {
+  "01": "agriculture", "10": "coal", "11": "oil-services", "13": "metal-ores", "14": "mining",
+  "17": "textiles", "19": "leather", "20": "wood", "21": "paper", "22": "printing",
+  "23": "refining", "25": "rubber", "27": "metals", "28": "fabricated", "29": "machinery",
+  "31": "electrical", "32": "communications-equipment", "33": "healthcare", "34": "vehicles",
+  "38": "sugar", "39": "holding", "40": "utilities", "42": "food", "43": "medicine", "44": "chemical",
+  "45": "construction", "47": "retail", "49": "ceramics", "53": "cement", "54": "non-metal",
+  "55": "hospitality", "56": "investing", "57": "banks", "58": "finance", "60": "transport",
+  "64": "telecom", "65": "finance", "66": "insurance", "67": "finance", "70": "real-estate",
+  "72": "it", "73": "telecom", "74": "engineering",
+};
+
+export function iranIndustryFromCode(code: unknown) {
+  const key = String(code ?? "").trim().padStart(2, "0");
+  const match = industries.find(([id]) => id === sectorCodes[key]);
+  if (!match) return iranIndustry("");
+  const [id, fa, en] = match;
+  return { id, fa, en };
+}

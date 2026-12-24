@@ -14,9 +14,10 @@ export async function DELETE(
   });
   if (!existing) return Response.json({ error: "notFound" }, { status: 404 });
 
+  // Keep paid installments as recorded expenses; the FK detaches them from the deleted plan.
   await prisma.$transaction([
     prisma.transaction.deleteMany({
-      where: { userId: user.userId, loanPlanId: id },
+      where: { userId: user.userId, loanPlanId: id, loanPaidAt: null },
     }),
     prisma.loanPlan.delete({ where: { id } }),
   ]);

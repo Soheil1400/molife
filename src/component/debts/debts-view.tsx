@@ -98,13 +98,14 @@ export function DebtsView() {
     <main className="px-4 pb-6">
       <PageHeader className="flex items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">{dict.debts}</h1>
-        <div className="flex items-center gap-2">
+        <div className="flex h-11 items-center gap-2" style={{ height: "2.75rem" }}>
           <button
             type="button"
             aria-label={dict.addDebt}
             disabled={update.isPending}
             onClick={() => openDialog({ mode: "add" })}
-            className="accent-btn flex h-11 items-center gap-2 rounded-[14px] px-3 text-sm font-semibold disabled:opacity-50"
+            className="accent-btn flex h-full items-center justify-center gap-2 rounded-[14px] px-3 text-sm font-semibold disabled:opacity-50"
+            style={{ height: "100%", boxSizing: "border-box", paddingBlock: 0, fontSize: "0.875rem", lineHeight: "1.25rem", fontWeight: 600, appearance: "none" }}
           >
             <PlusIcon size={16} />
             {dict.addDebt}

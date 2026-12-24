@@ -75,6 +75,8 @@ model Transaction {
   installmentPlanId  String?
   installmentPlan    InstallmentPlan? @relation(fields: [installmentPlanId], references: [id], onDelete: SetNull)
   loanPlanId         String?
+  loanPaidAt         DateTime?
+  loanDueDate        DateTime?
   loanPlan           LoanPlan?        @relation(fields: [loanPlanId], references: [id], onDelete: SetNull)
   installmentIndex   Int?
   installmentCount   Int?

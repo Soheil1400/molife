@@ -1,7 +1,8 @@
 import type { IranEquities, IranEquityGroup, IranIndex } from "@/model/iran-equities";
 import type { MarketCatalogItem, MarketQuote } from "@/model/market";
-import { iranIndustry } from "@/server/iran-industry";
-import { loadShakhesbanBoard, quoteFromShakhesban } from "@/server/markets";
+import { iranIndustry, iranIndustryFromCode } from "@/server/iran-industry";
+import { loadShakhesbanBoard, loadTsetmcMarketWatchRows, quoteFromShakhesban, quoteFromTsetmc } from "@/server/markets";
+import { TSETMC_INS_CODE, TSETMC_INS_ID } from "@/server/tsetmc-iran";
 import { normalizeMarketSearch } from "@/utils/market-catalog";
 
 function tickerKey(ticker: string) {
@@ -115,11 +116,95 @@ function cacheLatest<T>(load: () => Promise<T>, ttl: number) {
   };
 }
 
-const stockBoard = cacheLatest(() => loadShakhesbanBoard("stock"), 20_000);
-
-export async function getIranEquities(catalog: readonly MarketCatalogItem[]) {
-  return buildIranEquities(catalog, await stockBoard(), new Date().toISOString());
+export function buildTsetmcEquities(catalog: readonly MarketCatalogItem[], rows: Record<string, unknown>[], updatedAt: string): IranEquities {
+  const byInsId = new Map<string, Record<string, unknown>>();
+  const byCode = new Map<string, Record<string, unknown>>();
+  const byTicker = new Map<string, Record<string, unknown>>();
+  for (const row of rows) {
+    const isin = String(row.insID ?? row.instrumentID ?? "").trim().toUpperCase();
+    const code = String(row.insCode ?? "").trim();
+    const ticker = tickerKey(String(row.lva ?? row.lVal18AFC ?? ""));
+    if (isin) byInsId.set(isin, row);
+    if (code) byCode.set(code, row);
+    if (ticker && !/\d$/.test(ticker)) byTicker.set(ticker, row);
+  }
+  const groups = new Map<string, IranEquityGroup>();
+  const caps = new Map<string, number>();
+  const quotes: MarketQuote[] = [];
+  for (const item of catalog) {
+    if (item.category !== "iranStocks") continue;
+    const row = byInsId.get(TSETMC_INS_ID[item.id]) ?? byCode.get(TSETMC_INS_CODE[item.id]) ?? byTicker.get(tickerKey(item.fa));
+    const industry = iranIndustryFromCode(row?.csv ?? row?.cSecVal);
+    const group = groups.get(industry.id) ?? { ...industry, marketCap: 0, ids: [] };
+    groups.set(group.id, group);
+    group.ids.push(item.id);
+    const quote = quoteFromTsetmc(row);
+    // Fallback group caps cover catalog equities (shares outstanding × closing price).
+    const cap = (quote?.iranTrading?.closingPrice ?? 0) * positive(row?.ztd ?? row?.zTitad);
+    group.marketCap += cap;
+    caps.set(item.id, cap);
+    if (quote) quotes.push({ ...quote, high: quote.high ?? null, low: quote.low ?? null,
+      id: item.id, unit: item.unit, logo: item.logo, stale: false, updatedAt });
+  }
+  return {
+    groups: [...groups.values()].sort((a, b) => b.marketCap - a.marketCap || a.id.localeCompare(b.id))
+      .map(group => ({ ...group, ids: group.ids.sort((a, b) => (caps.get(b) ?? 0) - (caps.get(a) ?? 0)) })),
+    quotes, source: "tsetmc", updatedAt,
+  };
 }
+
+export function createIranEquitiesLoader(
+  loadBoard = () => loadShakhesbanBoard("stock"),
+  loadExchange = loadTsetmcMarketWatchRows,
+  now = () => Date.now(),
+) {
+  let lastGood: IranEquities | undefined;
+  let recent: { value: IranEquities; at: number } | undefined;
+  let pending: Promise<IranEquities> | undefined;
+  let boardRetryAt = 0;
+  let exchangeRetryAt = 0;
+  return async (catalog: readonly MarketCatalogItem[]): Promise<IranEquities> => {
+    const time = now();
+    if (recent && time - recent.at < 20_000) return recent.value;
+    if (pending) return pending;
+    pending = (async () => {
+      const date = () => new Date(now()).toISOString();
+      let primary: IranEquities | undefined;
+      let fallback: IranEquities | undefined;
+      const count = catalog.filter(item => item.category === "iranStocks").length;
+      if (time >= boardRetryAt) {
+        try {
+          const result = buildIranEquities(catalog, await loadBoard(), date());
+          if (!result.quotes.length && count) throw new Error("No recognized stock quotes");
+          primary = { ...result, source: "shakhesban", updatedAt: result.quotes[0]?.updatedAt ?? date() };
+        } catch { boardRetryAt = now() + 60_000; }
+      }
+      // A partial board (failed pagination/schema change) may still contain useful quotes.
+      // Compare it with one full market-watch snapshot rather than merging different snapshots.
+      if ((!primary || primary.quotes.length < count * 0.8) && time >= exchangeRetryAt) {
+        try {
+          fallback = buildTsetmcEquities(catalog, await loadExchange(), date());
+          if (!fallback.quotes.length && count) throw new Error("No recognized TSETMC stocks");
+        } catch { fallback = undefined; exchangeRetryAt = now() + 60_000; }
+      }
+      const best = primary && (!fallback || primary.quotes.length >= fallback.quotes.length) ? primary : fallback;
+      let value: IranEquities;
+      if (best?.quotes.length) {
+        lastGood = best;
+        value = best;
+      } else if (lastGood) {
+        value = { ...lastGood, source: "cache", quotes: lastGood.quotes.map(quote => ({ ...quote, stale: true })) };
+      } else {
+        value = { ...buildIranEquities(catalog, [], date()), source: "catalog" };
+      }
+      recent = { value, at: now() };
+      return value;
+    })().finally(() => { pending = undefined; });
+    return pending;
+  };
+}
+
+export const getIranEquities = createIranEquitiesLoader();
 
 export const getIranIndex = cacheLatest(async () => {
   const response = await fetch("https://www.shakhesban.com/markets/index", {

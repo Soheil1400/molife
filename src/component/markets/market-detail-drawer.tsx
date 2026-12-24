@@ -7,6 +7,7 @@ import { MarketClosedBadge, MarketSessionInfo } from "@/component/markets/market
 import { DomesticGoldDetails } from "@/component/markets/domestic-gold-details";
 import { QuoteConnectionStatus } from "@/component/markets/quote-row";
 import { isDomesticGold } from "@/utils/gold-valuation";
+import { IranTradingDetails } from "@/component/markets/iran-trading-details";
 import { GoldFundDetails } from "@/component/markets/gold-fund-details";
 import { MarketHistoryChart } from "@/component/markets/market-history-chart";
 import { MarketDescription } from "@/component/markets/market-description";
@@ -179,6 +180,7 @@ export function MarketDetailBody({
         </div>
       </div>
       <MarketSessionInfo quote={quote} category={item?.category} locale={locale} />
+      <IranTradingDetails quote={quote} category={item?.category} locale={locale} />
       {isDomesticGold(quote.id) ? <DomesticGoldDetails quote={quote} locale={locale} prices={prices} /> : null}
       {item?.category === "goldFunds" ? <GoldFundDetails id={quote.id} locale={locale} /> : null}
       <p className="mb-2 text-sm font-semibold">{dict.marketReturns}</p>

@@ -4,7 +4,8 @@ import { CURRENCIES, currencyQuoteDivisor } from "@/utils/currencies";
 import { ASSET_QUOTE_IDS } from "@/utils/market-catalog";
 import { getMarketCatalogMap } from "@/server/market-catalog";
 import { TSETMC_INS_ID } from "@/server/tsetmc-iran";
-import type { MarketCatalogItem, MarketQuote, MarketUnit } from "@/model/market";
+import { shakhesbanTradingDetails, tsetmcTradingDetails } from "@/utils/iran-trading";
+import type { IranTradingDetails, MarketCatalogItem, MarketQuote, MarketUnit } from "@/model/market";
 
 export type { MarketQuote, MarketUnit };
 
@@ -12,6 +13,7 @@ type QuoteInput = {
   price: number;
   changePercent: number | null;
   sourceUpdatedAt?: string | null;
+  iranTrading?: IranTradingDetails;
   high?: number | null;
   low?: number | null;
 };
@@ -23,6 +25,7 @@ type CacheEntry = {
   low: number | null;
   updatedAt: string;
   sourceUpdatedAt?: string | null;
+  iranTrading?: IranTradingDetails;
 };
 
 const CRYPTO_GECKO: Record<string, string> = {
@@ -265,7 +268,7 @@ function withCacheBust(url: string) {
 
 const CHROME_UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
-const TSETMC_TIMEOUT_MS = 3500;
+const TSETMC_TIMEOUT_MS = 6500;
 const TSETMC_DOWN_TTL_MS = 5 * 60 * 1000;
 const SHAKHESBAN_BOARD_LIMIT = 300;
 
@@ -991,9 +994,41 @@ async function iranTickersById() {
   return tickers;
 }
 
+let tsetmcWatchPending: Promise<Record<string, unknown>[]> | null = null;
+
+export function loadTsetmcMarketWatchRows(): Promise<Record<string, unknown>[]> {
+  // Share one market-wide request across equities, gold funds and active drawers.
+  if (!tsetmcWatchPending) {
+    tsetmcWatchPending = fetchJson(TSETMC_MARKET_WATCH, true, {
+      "User-Agent": CHROME_UA,
+      Referer: "https://www.tsetmc.com/",
+    }, TSETMC_TIMEOUT_MS).then(payload => {
+      const rows = payload?.marketwatch ?? payload?.marketWatch;
+      const valid = Array.isArray(rows) ? rows.filter(row => row && typeof row === "object" && !Array.isArray(row)) as Record<string, unknown>[] : [];
+      if (!valid.length) throw new Error("TSETMC market watch returned no rows");
+      return valid;
+    }).finally(() => { tsetmcWatchPending = null; });
+  }
+  return tsetmcWatchPending;
+}
+
+export function quoteFromTsetmc(row: Record<string, unknown> | undefined): QuoteInput | null {
+  if (!row) return null;
+  const iranTrading = tsetmcTradingDetails(row);
+  const last = iranTrading.lastPrice ?? iranTrading.closingPrice;
+  if (last == null) return null;
+  const yesterday = rialToToman(row.py) ?? rialToToman(row.priceYesterday);
+  return {
+    price: last,
+    changePercent: yesterday != null ? ((last - yesterday) / yesterday) * 100 : null,
+    iranTrading,
+    high: rialToToman(row.pmx) ?? rialToToman(row.priceMax),
+    low: rialToToman(row.pmn) ?? rialToToman(row.priceMin),
+  };
+}
+
 async function loadTsetmcIranQuotes() {
-  const payload = await fetchJson(TSETMC_MARKET_WATCH, true, undefined, TSETMC_TIMEOUT_MS);
-  const rows = Array.isArray(payload?.marketwatch) ? payload.marketwatch : [];
+  const rows = await loadTsetmcMarketWatchRows();
   const byTicker = new Map<string, Record<string, unknown>>();
   const byInsId = new Map<string, Record<string, unknown>>();
   for (const row of rows) {
@@ -1006,18 +1041,8 @@ async function loadTsetmcIranQuotes() {
   }
   const mapped: Record<string, QuoteInput> = {};
   const applyRow = (id: string, row: Record<string, unknown> | undefined) => {
-    if (!row) return;
-    const last = rialToToman(row.pdv) ?? rialToToman(row.pcl) ?? rialToToman(row.pClosing);
-    if (last == null) return;
-    const yesterday = rialToToman(row.py) ?? rialToToman(row.yClose);
-    const change =
-      yesterday != null && yesterday !== 0 ? ((last - yesterday) / yesterday) * 100 : null;
-    mapped[id] = {
-      price: last,
-      changePercent: change,
-      high: rialToToman(row.pmx) ?? rialToToman(row.priceMax),
-      low: rialToToman(row.pmn) ?? rialToToman(row.priceMin),
-    };
+    const quote = quoteFromTsetmc(row);
+    if (quote) mapped[id] = quote;
   };
   for (const [id, ticker] of Object.entries(GOLD_FUND_TICKERS)) {
     applyRow(id, byTicker.get(ticker));
@@ -1033,7 +1058,8 @@ async function loadTsetmcIranQuotes() {
 
 export function quoteFromShakhesban(row: Record<string, unknown> | undefined): QuoteInput | null {
   if (!row) return null;
-  const last = rialToToman(row.last_price) ?? rialToToman(row.final_price);
+  const iranTrading = shakhesbanTradingDetails(row);
+  const last = iranTrading.lastPrice ?? iranTrading.closingPrice;
   if (last == null) return null;
   const yesterday = rialToToman(row.yesterday_price);
   const changePct = Number(row.change_pct);
@@ -1046,49 +1072,57 @@ export function quoteFromShakhesban(row: Record<string, unknown> | undefined): Q
   return {
     price: last,
     changePercent: change,
+    iranTrading,
     high: rialToToman(row.high_price),
     low: rialToToman(row.low_price),
   };
 }
 
+type ShakhesbanBoardRow = { quote?: Record<string, unknown> };
+
+function readShakhesbanPage(payload: unknown): { rows: ShakhesbanBoardRow[]; total: number; received: number } {
+  const outer = payload && typeof payload === "object" ? payload as Record<string, unknown> : {};
+  const data = outer.data && typeof outer.data === "object" ? outer.data as Record<string, unknown> : {};
+  const candidates = Array.isArray(payload) ? payload : outer.rows ?? data.rows ?? (Array.isArray(outer.data) ? outer.data : []);
+  if (!Array.isArray(candidates)) return { rows: [], total: 0, received: 0 };
+  const rows: ShakhesbanBoardRow[] = candidates.flatMap(raw => {
+    if (!raw || typeof raw !== "object") return [];
+    const entry = raw as Record<string, unknown>;
+    const quote = entry.quote && typeof entry.quote === "object" ? entry.quote as Record<string, unknown> : entry;
+    return typeof quote.symbol === "string" && quote.symbol.trim() ? [{ quote }] : [];
+  });
+  const pagination = outer.pagination && typeof outer.pagination === "object" ? outer.pagination as Record<string, unknown> : {};
+  const total = Number(outer.total ?? data.total ?? pagination.total);
+  return { rows, received: candidates.length, total: Number.isFinite(total) && total >= candidates.length ? total : candidates.length };
+}
+
 export async function loadShakhesbanBoard(slug: "stock" | "fund") {
   const headers = { "User-Agent": CHROME_UA, Referer: "https://www.shakhesban.com/" };
-  const first = await fetchJson(
-    `https://www.shakhesban.com/api/board?slug=${slug}&offset=0&limit=${SHAKHESBAN_BOARD_LIMIT}`,
-    false,
-    headers,
-    12000,
-  );
-  const rows = Array.isArray(first?.rows) ? [...first.rows] : [];
-  const total = Number(first?.total) || rows.length;
-  if (rows.length === 0) throw new Error("Shakhesban returned an empty board");
+  const request = (offset: number) => fetchJson(
+    `https://www.shakhesban.com/api/board?slug=${slug}&offset=${offset}&limit=${SHAKHESBAN_BOARD_LIMIT}`,
+    false, headers, 8000,
+  ).then(readShakhesbanPage);
+  const first = await request(0);
+  const rows = [...first.rows];
+  if (!rows.length) throw new Error("Shakhesban returned an empty board");
+  // Base offsets on the actual first page length, not the requested limit.
+  // Some servers cap the limit and a single failed page must not discard the rest.
   const offsets: number[] = [];
-  for (let offset = rows.length; offset < total; offset += SHAKHESBAN_BOARD_LIMIT) {
-    offsets.push(offset);
+  for (let offset = first.received; offset < Math.min(first.total, 4000) && offsets.length < 24; offset += first.received) offsets.push(offset);
+  for (let index = 0; index < offsets.length; index += 6) {
+    const pages = await Promise.allSettled(offsets.slice(index, index + 6).map(request));
+    for (const page of pages) if (page.status === "fulfilled") rows.push(...page.value.rows);
   }
-  const pages = await Promise.all(
-    offsets.map((offset) =>
-      fetchJson(
-        `https://www.shakhesban.com/api/board?slug=${slug}&offset=${offset}&limit=${SHAKHESBAN_BOARD_LIMIT}`,
-        false,
-        headers,
-        12000,
-      ),
-    ),
-  );
-  for (const page of pages) {
-    if (Array.isArray(page?.rows)) rows.push(...page.rows);
-  }
-  return rows as Array<{ quote?: Record<string, unknown> }>;
+  return rows;
 }
 
 async function loadShakhesbanIranQuotes() {
-  const [stocks, funds] = await Promise.all([
+  const [stocks, funds] = await Promise.allSettled([
     loadShakhesbanBoard("stock"),
     loadShakhesbanBoard("fund"),
   ]);
   const byTicker = new Map<string, Record<string, unknown>>();
-  for (const row of [...stocks, ...funds]) {
+  for (const row of [...(stocks.status === "fulfilled" ? stocks.value : []), ...(funds.status === "fulfilled" ? funds.value : [])]) {
     const ticker = normalizeFa(row?.quote?.symbol);
     if (!ticker || !row.quote) continue;
     byTicker.set(ticker, row.quote);
@@ -1141,7 +1175,7 @@ function metaFor(id: string) {
 function remember(id: string, quote: QuoteInput) {
   const meta = metaFor(id);
   const updatedAt = new Date().toISOString();
-  const { sourceUpdatedAt } = quote;
+  const { sourceUpdatedAt, iranTrading } = quote;
   const high = quote.high ?? null;
   const low = quote.low ?? null;
   lastGood.set(id, {
@@ -1151,6 +1185,7 @@ function remember(id: string, quote: QuoteInput) {
     low,
     updatedAt,
     sourceUpdatedAt,
+    iranTrading,
   });
   return {
     id,
@@ -1163,6 +1198,7 @@ function remember(id: string, quote: QuoteInput) {
     stale: false,
     updatedAt,
     sourceUpdatedAt,
+    iranTrading,
   } satisfies MarketQuote;
 }
 
@@ -1179,6 +1215,7 @@ function fallback(id: string): MarketQuote {
     logo: meta.logo,
     stale: true,
     sourceUpdatedAt: tracksSourceDate(id) ? cached?.sourceUpdatedAt ?? null : undefined,
+    iranTrading: cached?.iranTrading,
     updatedAt: cached?.updatedAt ?? new Date().toISOString(),
   };
 }

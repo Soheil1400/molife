@@ -1,4 +1,4 @@
-import { BanknoteArrowDown, BanknoteArrowUp } from "lucide-react";
+import { BanknoteArrowDown, BanknoteArrowUp, ChartPie } from "lucide-react";
 import { formatToman } from "@/utils/format";
 import { spentRatio } from "@/utils/stats";
 import type { Locale } from "@/model/constants";
@@ -9,17 +9,25 @@ export function StatsSummary({
   stats,
   locale,
   dict,
+  onOpenChart,
 }: {
   stats: StatsResponse;
   locale: Locale;
   dict: Dictionary;
+  onOpenChart?: () => void;
 }) {
   const remaining = stats.income - stats.expense;
   const ratio = spentRatio(stats.income, stats.expense);
 
   return (
     <section className="card mb-4 p-5">
-      <p className="muted text-sm">{dict.remaining}</p>
+      <div className="flex items-center justify-between gap-2">
+        <p className="muted text-sm">{dict.remaining}</p>
+        {onOpenChart ? <button type="button" className="card flex h-9 w-9 items-center justify-center"
+          aria-label={locale === "fa" ? "نمودار آمار" : "Statistics chart"} aria-haspopup="dialog" onClick={onOpenChart}>
+          <ChartPie size={19} />
+        </button> : null}
+      </div>
       <p className={`mt-1 text-3xl font-bold ${remaining >= 0 ? "text-income" : "text-danger"}`}>
         {formatToman(remaining, locale)}
       </p>

@@ -37,6 +37,15 @@ export type MarketCatalogResponse = {
   items: MarketCatalogItem[];
 };
 
+// Exchange turnover is in toman; prices retain the actual last and closing values.
+export type IranTradingDetails = {
+  lastPrice: number | null;
+  closingPrice: number | null;
+  volume: number | null;
+  value: number | null;
+  pe: number | null;
+};
+
 export type MarketQuote = {
   id: string;
   price: number;
@@ -48,6 +57,7 @@ export type MarketQuote = {
   stale: boolean;
   updatedAt: string;
   sourceUpdatedAt?: string | null;
+  iranTrading?: IranTradingDetails;
 };
 
 export type MarketHistoryPoint = { t: number; p: number };

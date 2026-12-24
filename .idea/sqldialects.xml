@@ -3,5 +3,6 @@
   <component name="SqlDialectMappings">
     <file url="file://$PROJECT_DIR$/prisma/migrations/20261224120000_transaction_categories_and_debts/migration.sql" dialect="GenericSQL" />
     <file url="file://$PROJECT_DIR$/prisma/migrations/20261224180000_push_notifications/migration.sql" dialect="GenericSQL" />
+    <file url="file://$PROJECT_DIR$/prisma/migrations/20261225120000_loan_installment_payments/migration.sql" dialect="GenericSQL" />
   </component>
 </project>

@@ -14,9 +14,11 @@ ChartJS.register(ArcElement, Tooltip);
 export function StatsCharts({
   categories,
   onSelectCategory,
+  section = "all",
 }: {
   categories: Record<string, number>;
   onSelectCategory?: (category: string) => void;
+  section?: "all" | "chart" | "breakdown";
 }) {
   const { dict, locale } = useApp();
   const custom = useTxCategories();
@@ -30,7 +32,7 @@ export function StatsCharts({
 
   return (
     <div className="space-y-4">
-      <section className="card p-4">
+      {section !== "breakdown" ? <section className="card p-4">
         <h2 className="mb-3 font-semibold">{dict.byCategory}</h2>
         {categoryEntries.length === 0 ? (
           <p className="muted text-sm">{dict.emptyTx}</p>
@@ -114,9 +116,9 @@ export function StatsCharts({
             </div>
           </div>
         )}
-      </section>
+      </section> : null}
 
-      <section className="card p-4">
+      {section !== "chart" ? <section className="card p-4">
         <h2 className="mb-3 font-semibold">{dict.breakdown}</h2>
         {categoryEntries.length === 0 ? (
           <p className="muted text-sm">{dict.emptyTx}</p>
@@ -156,7 +158,7 @@ export function StatsCharts({
             })}
           </div>
         )}
-      </section>
+      </section> : null}
     </div>
   );
 }

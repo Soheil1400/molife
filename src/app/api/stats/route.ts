@@ -1,5 +1,6 @@
 import { prisma } from "@/server/prisma";
 import { requireUser } from "@/server/require-user";
+import { recordedTransactions } from "@/server/recorded-transactions";
 import { getJalaliParts } from "@/utils/jalali";
 
 export async function GET(request: Request) {
@@ -15,6 +16,7 @@ export async function GET(request: Request) {
   const transactions = await prisma.transaction.findMany({
     where: {
       userId: user.userId,
+      ...recordedTransactions,
       jalaliYear: year,
       ...(month > 0 ? { jalaliMonth: month } : {}),
     },
@@ -44,7 +46,7 @@ export async function GET(request: Request) {
   }
 
   const years = await prisma.transaction.findMany({
-    where: { userId: user.userId },
+    where: { userId: user.userId, ...recordedTransactions },
     distinct: ["jalaliYear"],
     select: { jalaliYear: true },
     orderBy: { jalaliYear: "desc" },
