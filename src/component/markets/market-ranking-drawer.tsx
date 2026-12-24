@@ -5,6 +5,7 @@ import { SlidersHorizontal, X } from "lucide-react";
 import type { Locale } from "@/model/constants";
 import type { Dictionary } from "@/model/i18n";
 import type { MarketRange } from "@/utils/market-history";
+import { useLockAppScroll } from "@/utils/use-lock-app-scroll";
 
 const ranges = ["month", "quarter", "half", "year"] as const satisfies readonly MarketRange[];
 
@@ -24,6 +25,7 @@ export function MarketRankingDrawer({
   onClose: () => void;
 }) {
   const initial = useRef<HTMLButtonElement>(null);
+  useLockAppScroll();
   useEffect(() => initial.current?.focus(), []);
 
   return (

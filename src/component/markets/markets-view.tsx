@@ -5,7 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { move } from "@dnd-kit/helpers";
 import { DragDropProvider } from "@dnd-kit/react";
 import { isSortable } from "@dnd-kit/react/sortable";
-import { Bitcoin, ChartNoAxesCombined, Coins, Layers, Pencil } from "lucide-react";
+import { Bitcoin, CalendarDays, ChartNoAxesCombined, Coins, Layers, Pencil } from "lucide-react";
 import Link from "next/link";
 import { RefreshButton } from "@/component/action-icons";
 import { MarketAddDrawer } from "@/component/markets/market-add-drawer";
@@ -149,6 +149,13 @@ export function MarketsView() {
           {MARKET_PAGES[page][locale]}
         </Link>
       ))}
+      <Link
+        href="/markets/calendar"
+        className="card col-span-2 flex min-h-11 items-center justify-center gap-2 px-3 py-2 text-sm font-semibold"
+      >
+        <CalendarDays size={18} aria-hidden="true" />
+        {locale === "fa" ? "شاخص‌های اقتصادی" : "Economic indicators"}
+      </Link>
     </nav>
   );
 
@@ -244,7 +251,7 @@ export function MarketsView() {
                     <div className="flex items-center justify-between gap-3">
                       <div className="flex items-center gap-3">
                         <Skeleton className="h-11 w-11 rounded-full" />
-                        <p className="font-semibold">{marketLabelById(itemsById, id, locale)}</p>
+                        <p className="text-sm font-semibold">{marketLabelById(itemsById, id, locale)}</p>
                       </div>
                       <Skeleton className="h-5 w-20" />
                     </div>

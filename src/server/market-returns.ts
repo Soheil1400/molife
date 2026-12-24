@@ -4,6 +4,7 @@ import { getMarketCatalogMap, isKnownMarketId } from "@/server/market-catalog";
 import type { MarketHistoryPoint, MarketReturns } from "@/model/market";
 import {
   MARKET_RANGES,
+  historyPricesToToman,
   marketHistoryChange,
   marketHistoryRange,
   normalizeMarketHistory,
@@ -411,8 +412,10 @@ async function loadPoints(id: string): Promise<Point[]> {
     }
   }
   if (YAHOO_SYMBOLS[id]) return loadYahooPoints(YAHOO_SYMBOLS[id]);
-  if (TGJU_SYMBOLS[id]) return loadTgjuPoints(id);
-  if (GOLD_FUND_INS[id] || TSETMC_INS_CODE[id]) return loadGoldFundPoints(id);
+  if (TGJU_SYMBOLS[id]) return historyPricesToToman(id, await loadTgjuPoints(id));
+  if (GOLD_FUND_INS[id] || TSETMC_INS_CODE[id]) {
+    return historyPricesToToman(id, await loadGoldFundPoints(id));
+  }
   if (id === "wallgold") return loadWallgoldPoints();
   if (id === "talasea") return loadTalaseaPoints();
   if (id === "milli") return loadMilliPoints();
@@ -421,12 +424,13 @@ async function loadPoints(id: string): Promise<Point[]> {
 
 export async function getMarketReturns(id: string): Promise<MarketReturns> {
   if (!(await isKnownMarketId(id))) return emptyReturns(id);
-  const cached = cache.get(id);
+  const cacheKey = `toman:${id}`;
+  const cached = cache.get(cacheKey);
   if (cached && Date.now() - cached.at < CACHE_TTL_MS) return cached.value;
   try {
     const value = returnsFromPoints(id, await loadPoints(id));
     if (!value.history?.length && cached?.value.history?.length) return cached.value;
-    if (value.history?.length || NO_HISTORY.has(id)) cache.set(id, { at: Date.now(), value });
+    if (value.history?.length || NO_HISTORY.has(id)) cache.set(cacheKey, { at: Date.now(), value });
     return value;
   } catch {
     return cached?.value ?? emptyReturns(id);

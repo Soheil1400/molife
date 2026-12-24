@@ -300,7 +300,7 @@ export function MarketCategoryView({ market }: { market: MarketPage }) {
                   <QuoteSkeleton key={item.id} count={1} />
                 ) : (
                   <div key={item.id} className="card quote-card flex items-center justify-between p-4">
-                    <p className="font-semibold">{label}</p>
+                    <p className="text-sm font-semibold">{label}</p>
                     <span className="muted text-xs">—</span>
                   </div>
                 );

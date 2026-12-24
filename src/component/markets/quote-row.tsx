@@ -150,7 +150,7 @@ function QuoteContent({
             className="h-11 w-11 rounded-full bg-white object-cover"
           />
           <div>
-            <p className="font-semibold">{label}</p>
+            <p className="text-sm font-semibold">{label}</p>
             {quote.stale ? <p className="text-xs text-danger">{staleLabel}</p> : null}
           </div>
         </div>

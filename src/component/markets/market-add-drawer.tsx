@@ -16,6 +16,7 @@ import {
   normalizeMarketSearch,
 } from "@/utils/market-catalog";
 import { marketReturnsQuery, marketsQuery } from "@/utils/queries";
+import { useLockAppScroll } from "@/utils/use-lock-app-scroll";
 import type { Locale } from "@/model/constants";
 import type { Dictionary } from "@/model/i18n";
 import type {
@@ -52,6 +53,7 @@ export function MarketAddDrawer({
   const [previewId, setPreviewId] = useState<string | null>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const [trackHeight, setTrackHeight] = useState<number>();
+  useLockAppScroll();
   const searching = normalizeMarketSearch(query).length > 0;
   const itemsById = useMemo(() => catalogMap(catalogItems), [catalogItems]);
   const category = categories.find((item) => item.id === openCategory) ?? null;
@@ -378,7 +380,7 @@ function MarketPickRow({
           size={36}
           className="h-9 w-9 shrink-0 rounded-full bg-white object-cover"
         />
-        <span className="truncate font-medium">{marketLabel(item, locale)}</span>
+        <span className="truncate text-sm font-medium">{marketLabel(item, locale)}</span>
       </span>
       <span className="flex shrink-0 items-center">
         {added ? (

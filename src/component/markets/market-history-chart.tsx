@@ -127,7 +127,7 @@ export function MarketHistoryChart({
     <section aria-label={heading} className="my-4 rounded-2xl bg-bg py-4">
       <h3 className="muted px-4 text-xs font-semibold">{heading}</h3>
       {latest && change != null ? (
-        <div className="mt-1 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-4" aria-live="polite">
+        <div className="mt-1 space-y-1 px-4" aria-live="polite">
           <p className="text-lg font-bold tabular-nums">{formatValue(latest.p)}</p>
           <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
             <span className={trend > 0 ? "font-bold text-income" : trend < 0 ? "font-bold text-danger" : "muted"}>
@@ -139,7 +139,7 @@ export function MarketHistoryChart({
           </p>
         </div>
       ) : null}
-      <div className="relative my-2 h-32 w-full sm:h-36">
+      <div className="relative my-2 h-32 w-full overflow-hidden sm:h-36" dir="ltr">
         {latest ? (
           <Line
             role="img"

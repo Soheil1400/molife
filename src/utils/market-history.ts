@@ -46,3 +46,23 @@ export function marketHistoryChange(points: readonly MarketHistoryPoint[]) {
   if (points.length < 2 || !last || first.p <= 0) return null;
   return ((last.p - first.p) / first.p) * 100;
 }
+
+const TGJU_RIAL_IDS = new Set([
+  "usdt",
+  "quarter",
+  "half",
+  "emami",
+  "bahar",
+  "mesghal",
+  "gold18",
+  "gold24",
+]);
+
+export function historyUsesRial(id: string) {
+  return TGJU_RIAL_IDS.has(id) || id.startsWith("gf_") || id.startsWith("ir_") || id.startsWith("lv_");
+}
+
+export function historyPricesToToman(id: string, points: readonly MarketHistoryPoint[]) {
+  if (!historyUsesRial(id)) return [...points];
+  return points.map((point) => ({ ...point, p: point.p / 10 }));
+}

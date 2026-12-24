@@ -12,6 +12,7 @@ import {
   marketLabelById,
 } from "@/utils/market-catalog";
 import { quoteDigits } from "@/utils/market-watchlist";
+import { useLockAppScroll } from "@/utils/use-lock-app-scroll";
 import type { Locale } from "@/model/constants";
 import type { Dictionary } from "@/model/i18n";
 import type {
@@ -40,6 +41,7 @@ export function MarketDetailDrawer({
   categories: MarketCategory[];
   onClose: () => void;
 }) {
+  useLockAppScroll();
   return (
     <div className="fixed inset-0 z-40 flex items-end justify-center">
       <button
