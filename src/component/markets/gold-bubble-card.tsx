@@ -50,7 +50,7 @@ export function GoldBubbleCard({
             {result ? formatToman(result.bubble, locale) : "—"}
           </p>
         </div>
-        <div className="border-s border-line ps-3">
+        <div>
           <h3 className="text-sm font-bold">{fa ? "قیمت بدون حباب" : "Price without premium"}</h3>
           <p className="mt-2 text-base font-bold tabular-nums">
             {result ? formatToman(result.fairPrice, locale) : "—"}

@@ -120,7 +120,7 @@ export function MarketDetailBody({
         </div>
       </div>
       <div className="mb-4 rounded-xl bg-bg px-4 py-3">
-        <p className="text-2xl font-bold">
+        <p className="text-xl font-bold tabular-nums">
           <AnimatedNumber
             value={quote.price}
             format={(value) =>
@@ -147,13 +147,13 @@ export function MarketDetailBody({
             <span className="muted">{dict.lastUpdate}: </span>
             {updatedTime}
           </p>
-          <p className="rounded-lg bg-card px-3 py-2">
+          <p className="rounded-lg bg-card px-3 py-2 text-right">
             <span className="muted">{dict.lowPrice}: </span>
             {quote.low != null
               ? formatMarketPrice(quote.low, quote.unit, locale, tomanDigits)
               : "—"}
           </p>
-          <p className="rounded-lg bg-card px-3 py-2 text-end">
+          <p className="rounded-lg bg-card px-3 py-2 text-right">
             <span className="muted">{dict.highPrice}: </span>
             {quote.high != null
               ? formatMarketPrice(quote.high, quote.unit, locale, tomanDigits)

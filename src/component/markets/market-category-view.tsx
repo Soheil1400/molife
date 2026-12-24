@@ -6,6 +6,7 @@ import { ArrowLeft, ChevronDown, SlidersHorizontal, X } from "lucide-react";
 import Link from "next/link";
 import { RefreshButton } from "@/component/action-icons";
 import { IranMarketOverview } from "@/component/markets/iran-market-overview";
+import { CryptoSentimentCard } from "@/component/markets/crypto-sentiment-card";
 import { GoldBubbleCard } from "@/component/markets/gold-bubble-card";
 import { MarketCategorySkeleton } from "@/component/markets/market-category-skeleton";
 import { MarketDetailDrawer } from "@/component/markets/market-detail-drawer";
@@ -226,6 +227,7 @@ export function MarketCategoryView({ market }: { market: MarketPage }) {
           <RefreshButton aria-label={dict.lastUpdate} disabled={refreshing || (!isIran && ids.length === 0)} onClick={refresh} />
         </div>
       </PageHeader>
+      {market === "crypto" ? <CryptoSentimentCard locale={locale} /> : null}
       {market === "gold" && !waitingForPrices ? <GoldBubbleCard prices={prices} locale={locale} /> : null}
       {isIran ? (
         <IranMarketOverview

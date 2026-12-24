@@ -84,7 +84,7 @@ export function AssetGroupCard({
           {dragHandle}
           <AssetIcon type={group.type} logo={logo} />
           <div>
-            <p className="text-sm font-semibold">{label}</p>
+            <p className="text-xs font-semibold">{label}</p>
             <p className="muted text-[11px] leading-4">
               {formatAssetQuantity(group.type, group.quantity, locale, dict, catalogItem)}
             </p>

@@ -155,7 +155,7 @@ function QuoteContent({
           </div>
         </div>
         <div className="text-end">
-          <p className="font-bold">
+          <p className="text-sm font-bold tabular-nums">
             <AnimatedNumber
               value={quote.price}
               format={(value) => formatMarketPrice(value, quote.unit, locale, tomanDigits)}
@@ -169,12 +169,12 @@ function QuoteContent({
         </div>
       </div>
       {quote.low != null || quote.high != null ? (
-        <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
+        <div className="mt-3 grid grid-cols-2 gap-2 text-right text-xs">
           <p className="rounded-lg bg-bg px-3 py-2">
             <span className="muted">{lowLabel}: </span>
             {quote.low != null ? formatMarketPrice(quote.low, quote.unit, locale, tomanDigits) : "—"}
           </p>
-          <p className="rounded-lg bg-bg px-3 py-2 text-end">
+          <p className="rounded-lg bg-bg px-3 py-2">
             <span className="muted">{highLabel}: </span>
             {quote.high != null ? formatMarketPrice(quote.high, quote.unit, locale, tomanDigits) : "—"}
           </p>
