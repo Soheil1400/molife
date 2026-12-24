@@ -2,6 +2,7 @@
 
 import { FormEvent, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Search } from "lucide-react";
+import { AssetActionButton } from "@/component/assets/asset-action-button";
 import { AssetIcon } from "@/component/asset-icon";
 import { AssetFormFields } from "@/component/assets/asset-form-fields";
 import { BackButton } from "@/component/back-button";
@@ -30,6 +31,7 @@ import type {
 export function AssetAddDrawer({
   visible,
   adding,
+  pending,
   addStep,
   addTitle,
   category,
@@ -54,6 +56,7 @@ export function AssetAddDrawer({
 }: {
   visible: boolean;
   adding: boolean;
+  pending: boolean;
   addStep: number;
   addTitle: string;
   category: MarketCategoryId | null;
@@ -170,6 +173,7 @@ export function AssetAddDrawer({
           visible ? "opacity-100" : "opacity-0"
         }`}
         aria-label={dict.cancel}
+        disabled={pending}
         onClick={onClose}
       />
       <div
@@ -179,7 +183,7 @@ export function AssetAddDrawer({
       >
         <div className="mx-auto mb-4 h-1.5 w-12 shrink-0 rounded-full bg-line" />
         <div className="mb-4 flex shrink-0 items-center gap-3">
-          {addStep > 0 ? <BackButton onClick={onBack} /> : null}
+          {addStep > 0 ? <BackButton disabled={pending} onClick={onBack} /> : null}
           <div>
             <p className="text-lg font-bold">{dict.addAsset}</p>
             <p className="muted text-sm">{addTitle}</p>
@@ -316,13 +320,14 @@ export function AssetAddDrawer({
           </div>
         </div>
         {addStep === 2 ? (
-          <button
+          <AssetActionButton
+            pending={pending}
             type="submit"
             form={formId}
             className="accent-btn mt-2 w-full shrink-0 rounded-lg py-3 font-semibold"
           >
             {dict.save}
-          </button>
+          </AssetActionButton>
         ) : null}
       </div>
     </div>

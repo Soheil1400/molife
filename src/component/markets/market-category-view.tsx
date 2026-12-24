@@ -1,10 +1,11 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, SlidersHorizontal, X } from "lucide-react";
+import { ArrowLeft, ChevronDown, SlidersHorizontal, X } from "lucide-react";
 import Link from "next/link";
 import { RefreshButton } from "@/component/action-icons";
+import { IranMarketOverview } from "@/component/markets/iran-market-overview";
 import { GoldBubbleCard } from "@/component/markets/gold-bubble-card";
 import { MarketCategorySkeleton } from "@/component/markets/market-category-skeleton";
 import { MarketDetailDrawer } from "@/component/markets/market-detail-drawer";
@@ -13,8 +14,10 @@ import { MarketQuoteCard } from "@/component/markets/quote-row";
 import { PageHeader } from "@/component/page-header";
 import { useApp } from "@/component/providers";
 import { QuoteSkeleton } from "@/component/skeleton";
+import type { IranEquities, IranIndex } from "@/model/iran-equities";
 import type { MarketCatalogItem } from "@/model/market";
-import { catalogMap, marketLabel } from "@/utils/market-catalog";
+import { api } from "@/utils/client";
+import { catalogMap, marketLabel, normalizeMarketSearch } from "@/utils/market-catalog";
 import { goldSectionLabels, MARKET_PAGES, type MarketPage } from "@/utils/market-pages";
 import type { MarketRange } from "@/utils/market-history";
 import { rankMarketItems } from "@/utils/market-ranking";
@@ -25,12 +28,24 @@ const domesticGoldIds = ["gold18", "gold24", "mesghal", "emami", "bahar", "half"
 const categoryByPage = {
   crypto: "crypto",
   stocks: "stocks",
-  leveraged: "iranLeveraged",
 } as const;
+
+type MarketSection = {
+  id: string;
+  title: string | null;
+  items: MarketCatalogItem[];
+  marketCap?: number;
+};
+
+function iranSearchKey(value: string) {
+  return normalizeMarketSearch(value).replace(/[\s\u200c]/g, "");
+}
 
 export function MarketCategoryView({ market }: { market: MarketPage }) {
   const { dict, locale } = useApp();
   const fa = locale === "fa";
+  const isIran = market === "iran";
+  const [search, setSearch] = useState("");
   const queryClient = useQueryClient();
   const [detail, setDetail] = useState<{ id: string; visible: boolean } | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -48,7 +63,40 @@ export function MarketCategoryView({ market }: { market: MarketPage }) {
   const items = catalog.data?.items ?? [];
   const byId = catalogMap(items);
   const goldLabels = goldSectionLabels(locale);
-  const sections = market !== "gold" ? [{
+  const iranEquities = useQuery({
+    queryKey: ["iran-equities"],
+    queryFn: ({ signal }) => api<IranEquities>("/api/markets/iran", { signal }),
+    enabled: isIran,
+    refetchInterval: 30_000,
+  });
+  const iranIndex = useQuery({
+    queryKey: ["iran-index"],
+    queryFn: ({ signal }) => api<IranIndex>("/api/markets/iran?view=index", { signal }),
+    enabled: isIran,
+    refetchInterval: 30_000,
+  });
+  const leveragedFunds = isIran ? items.filter((item) => item.category === "iranLeveraged") : [];
+  const needle = iranSearchKey(search);
+  const iranSections = [
+    ...(iranEquities.data?.groups ?? []).map((group) => ({
+      id: group.id,
+      title: group[locale],
+      marketCap: group.marketCap,
+      items: group.ids.map((id) => byId[id]).filter((item): item is MarketCatalogItem => Boolean(item)),
+    })),
+    {
+      id: "leveraged-funds",
+      title: fa ? "صندوق‌های اهرمی" : "Leveraged funds",
+      items: leveragedFunds,
+    },
+  ].map((section) => ({
+    ...section,
+    items: iranSearchKey(section.title).includes(needle)
+      ? section.items
+      : section.items.filter((item) => [item.fa, item.en, item.keywords ?? ""]
+        .some((value) => iranSearchKey(value).includes(needle))),
+  })).filter((section) => section.items.length > 0);
+  const sections: MarketSection[] = market === "iran" ? iranSections : market !== "gold" ? [{
     id: market,
     title: null,
     items: items.filter((item) => item.category === categoryByPage[market]),
@@ -70,19 +118,24 @@ export function MarketCategoryView({ market }: { market: MarketPage }) {
     },
   ];
   const sectionIds = sections.flatMap((section) => section.items.map((item) => item.id));
-  const ranking = useQuery(marketRankingQuery(range ? sectionIds : []));
+  const ranking = useQuery(marketRankingQuery(range ? [...sectionIds].sort() : []));
   const rankedReturns = new Map((ranking.data?.rows ?? []).map((row) => [row.id, row]));
   const ids = [...new Set([
-    ...sectionIds,
+    ...(isIran ? leveragedFunds.map((item) => item.id) : sectionIds),
     ...(market === "gold" ? ["gold", "usdt"].filter((id) => Boolean(byId[id])) : []),
   ])];
   const quotes = useQuery(marketsQuery(ids));
-  const waitingForPrices = catalog.isPending || (ids.length > 0 && quotes.isPending);
+  const waitingForPrices = catalog.isPending || (!isIran && ids.length > 0 && quotes.isPending);
   const detailId = detail?.id ?? "";
   const history = useQuery({ ...marketReturnsQuery(detailId), enabled: Boolean(detailId) });
-  const prices = new Map((quotes.data?.quotes ?? []).map((quote) => [quote.id, quote]));
+  const prices = new Map([
+    ...(iranEquities.data?.quotes ?? []),
+    ...(quotes.data?.quotes ?? []),
+  ].map((quote) => [quote.id, quote]));
   const title = MARKET_PAGES[market][locale];
-  const updatedAt = quotes.data?.updatedAt;
+  const updatedAt = isIran && iranEquities.dataUpdatedAt
+    ? iranEquities.dataUpdatedAt
+    : quotes.data?.updatedAt;
   const latestTime = updatedAt ? new Date(updatedAt).toLocaleTimeString(fa ? "fa-IR" : "en-US") : "";
 
   function closeRanking() {
@@ -97,11 +150,19 @@ export function MarketCategoryView({ market }: { market: MarketPage }) {
   }
 
   async function refresh() {
-    if (refreshing || ids.length === 0) return;
+    if (refreshing || (!isIran && ids.length === 0)) return;
     setRefreshing(true);
     setRefreshError(false);
     try {
-      queryClient.setQueryData(queryKeys.markets(ids), await fetchMarkets(ids, true));
+      const requests = [];
+      if (ids.length > 0) {
+        requests.push(fetchMarkets(ids, true).then((data) => queryClient.setQueryData(queryKeys.markets(ids), data)));
+      }
+      if (isIran) {
+        requests.push(iranEquities.refetch({ throwOnError: true }), iranIndex.refetch({ throwOnError: true }));
+      }
+      const results = await Promise.allSettled(requests);
+      setRefreshError(results.some((result) => result.status === "rejected"));
     } catch {
       setRefreshError(true);
     } finally {
@@ -162,10 +223,20 @@ export function MarketCategoryView({ market }: { market: MarketPage }) {
           >
             <SlidersHorizontal size={18} aria-hidden="true" />
           </button>
-          <RefreshButton aria-label={dict.lastUpdate} disabled={refreshing || ids.length === 0} onClick={refresh} />
+          <RefreshButton aria-label={dict.lastUpdate} disabled={refreshing || (!isIran && ids.length === 0)} onClick={refresh} />
         </div>
       </PageHeader>
       {market === "gold" && !waitingForPrices ? <GoldBubbleCard prices={prices} locale={locale} /> : null}
+      {isIran ? (
+        <IranMarketOverview
+          locale={locale}
+          index={iranIndex.data}
+          loading={iranIndex.isPending}
+          unavailable={iranIndex.isError}
+          query={search}
+          onSearch={setSearch}
+        />
+      ) : null}
       {latestTime ? <p className="muted mb-4 text-xs">{dict.lastUpdate}: {latestTime}</p> : null}
       {range ? (
         <p className="muted mb-4 text-xs" role="status">
@@ -180,14 +251,28 @@ export function MarketCategoryView({ market }: { market: MarketPage }) {
       {catalog.isError || quotes.isError || refreshError ? (
         <p className="card mb-4 p-4 text-center text-sm text-danger" role="status">{dict.error}</p>
       ) : null}
+      {isIran && iranEquities.isError ? (
+        <p className="card mb-4 p-4 text-center text-sm text-danger" role="status">
+          {fa ? "به‌روزرسانی گروه‌های بورس در دسترس نیست." : "The latest industry data is unavailable."}
+        </p>
+      ) : null}
+      {isIran && !catalog.isPending && iranEquities.isPending ? <QuoteSkeleton count={4} /> : null}
       {waitingForPrices ? (
         <MarketCategorySkeleton market={market} locale={locale} />
       ) : catalog.data ? (
         <div className="space-y-6">
-          {sections.map((section) => (
-            <section key={section.id} aria-label={section.title ?? title} className="space-y-3">
-              {section.title ? <h2 className="text-base font-bold">{section.title}</h2> : null}
-              {section.items.length === 0 ? (
+          {isIran && needle && sections.length === 0 && !iranEquities.isPending ? (
+            <p className="card muted p-4 text-center text-sm" role="status">{dict.noMarketResults}</p>
+          ) : null}
+          {sections.map((section, index) => (
+            <MarketGroup
+              key={section.id}
+              title={section.title}
+              label={section.title ?? title}
+              expandable={section.marketCap !== undefined && !needle}
+              initiallyOpen={index === 0}
+            >
+              {() => section.items.length === 0 ? (
                 <p className="card muted p-4 text-center text-sm">{fa ? "آیتمی پیدا نشد" : "No markets found"}</p>
               ) : (range && ranking.data
                 ? rankMarketItems(section.items, rankedReturns, range)
@@ -209,7 +294,7 @@ export function MarketCategoryView({ market }: { market: MarketPage }) {
                       value: rankedReturns.get(item.id)?.[range] ?? null,
                     } : undefined}
                   />
-                ) : quotes.isFetching ? (
+                ) : item.category !== "iranStocks" && quotes.isFetching ? (
                   <QuoteSkeleton key={item.id} count={1} />
                 ) : (
                   <div key={item.id} className="card quote-card flex items-center justify-between p-4">
@@ -218,7 +303,7 @@ export function MarketCategoryView({ market }: { market: MarketPage }) {
                   </div>
                 );
               })}
-            </section>
+            </MarketGroup>
           ))}
         </div>
       ) : null}
@@ -247,5 +332,39 @@ export function MarketCategoryView({ market }: { market: MarketPage }) {
         />
       ) : null}
     </main>
+  );
+}
+
+function MarketGroup({
+  title,
+  label,
+  expandable,
+  initiallyOpen,
+  children,
+}: {
+  title: string | null;
+  label: string;
+  expandable: boolean;
+  initiallyOpen: boolean;
+  children: () => ReactNode;
+}) {
+  const [open, setOpen] = useState(initiallyOpen);
+  return (
+    <section aria-label={label} className="space-y-3">
+      {expandable ? (
+        <h2>
+          <button
+            type="button"
+            aria-expanded={open}
+            onClick={() => setOpen(!open)}
+            className="card flex w-full items-center justify-between gap-3 p-4 text-start text-base font-bold"
+          >
+            {title}
+            <ChevronDown size={18} aria-hidden="true" className={open ? "rotate-180" : ""} />
+          </button>
+        </h2>
+      ) : title ? <h2 className="text-base font-bold">{title}</h2> : null}
+      {!expandable || open ? children() : null}
+    </section>
   );
 }

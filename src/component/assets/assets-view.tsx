@@ -156,6 +156,7 @@ export function AssetsView() {
       throw new Error("missing_delete_target");
     },
     onSuccess: async (result) => {
+      await queryClient.invalidateQueries({ queryKey: queryKeys.assets });
       if (result === "lot") {
         closeDeleteDrawer();
         showSnack(dict.lotDeleted);
@@ -164,7 +165,6 @@ export function AssetsView() {
         closeDeleteDrawer();
         showSnack(dict.assetDeleted);
       }
-      await queryClient.invalidateQueries({ queryKey: queryKeys.assets });
     },
     onError: () => {
       showSnack(dict.error, "err");
@@ -262,6 +262,7 @@ export function AssetsView() {
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
+    if (saveAsset.isPending) return;
     const parsedQuantity = type === "cash" ? parseAmount(quantity) : parseDecimal(quantity);
     const parsedBuy =
       type === "cash" || !buyPrice
@@ -335,7 +336,7 @@ export function AssetsView() {
 
       <section className="card mb-4 p-5">
         <p className="muted text-sm">{dict.totalAssets}</p>
-        <p className="mt-2 text-[28px] leading-9 font-bold">
+        <p className="mt-2 text-xl font-bold">
           <AnimatedNumber value={total} format={(value) => formatToman(value, locale)} />
         </p>
         <p className="muted mt-2 text-xs">
@@ -402,6 +403,7 @@ export function AssetsView() {
         <AssetAddDrawer
           visible={addVisible}
           adding={adding}
+          pending={saveAsset.isPending}
           addStep={addStep}
           addTitle={addTitle}
           category={category}
@@ -446,6 +448,7 @@ export function AssetsView() {
       {editingLot ? (
         <AssetEditDrawer
           visible={editVisible}
+          pending={saveAsset.isPending}
           type={type}
           label={assetLabel(type, catalogById, locale, dict)}
           logo={assetLogo(type, catalogById)}
@@ -465,10 +468,13 @@ export function AssetsView() {
       {pendingDelete || pendingDeleteLot ? (
         <AssetDeleteDrawer
           visible={drawerVisible}
+          pending={deleteAsset.isPending}
           lotDelete={Boolean(pendingDeleteLot)}
           dict={dict}
           onClose={closeDeleteDrawer}
-          onConfirm={() => deleteAsset.mutate()}
+          onConfirm={() => {
+            if (!deleteAsset.isPending) deleteAsset.mutate();
+          }}
         />
       ) : null}
 

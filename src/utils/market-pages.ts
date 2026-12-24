@@ -4,7 +4,7 @@ export const MARKET_PAGES = {
   gold: { fa: "بازار طلا", en: "Gold market" },
   crypto: { fa: "کریپتو", en: "Crypto" },
   stocks: { fa: "سهام آمریکا", en: "US stocks" },
-  leveraged: { fa: "صندوق اهرمی", en: "Leveraged funds" },
+  iran: { fa: "بورس", en: "Iran stocks" },
 } as const;
 
 export type MarketPage = keyof typeof MARKET_PAGES;

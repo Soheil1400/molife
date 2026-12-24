@@ -22,7 +22,7 @@ export function HomeSummary({
   return (
     <section className="card mb-4 p-5">
       <p className="muted text-sm">{dict.assets}</p>
-      <p className="mt-2 text-3xl font-bold">{formatToman(totalAssets, locale)}</p>
+      <p className="mt-2 text-xl font-bold">{formatToman(totalAssets, locale)}</p>
       <GoalProgress
         current={totalAssets}
         goalAmount={goalAmount}

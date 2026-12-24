@@ -1028,7 +1028,7 @@ async function loadTsetmcIranQuotes() {
   return mapped;
 }
 
-function quoteFromShakhesban(row: Record<string, unknown> | undefined): QuoteInput | null {
+export function quoteFromShakhesban(row: Record<string, unknown> | undefined): QuoteInput | null {
   if (!row) return null;
   const last = rialToToman(row.last_price) ?? rialToToman(row.final_price);
   if (last == null) return null;
@@ -1048,7 +1048,7 @@ function quoteFromShakhesban(row: Record<string, unknown> | undefined): QuoteInp
   };
 }
 
-async function loadShakhesbanBoard(slug: "stock" | "fund") {
+export async function loadShakhesbanBoard(slug: "stock" | "fund") {
   const headers = { "User-Agent": CHROME_UA, Referer: "https://www.shakhesban.com/" };
   const first = await fetchJson(
     `https://www.shakhesban.com/api/board?slug=${slug}&offset=0&limit=${SHAKHESBAN_BOARD_LIMIT}`,
@@ -1058,6 +1058,7 @@ async function loadShakhesbanBoard(slug: "stock" | "fund") {
   );
   const rows = Array.isArray(first?.rows) ? [...first.rows] : [];
   const total = Number(first?.total) || rows.length;
+  if (rows.length === 0) throw new Error("Shakhesban returned an empty board");
   const offsets: number[] = [];
   for (let offset = rows.length; offset < total; offset += SHAKHESBAN_BOARD_LIMIT) {
     offsets.push(offset);

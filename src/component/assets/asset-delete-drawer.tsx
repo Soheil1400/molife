@@ -1,15 +1,18 @@
 "use client";
 
+import { AssetActionButton } from "@/component/assets/asset-action-button";
 import type { Dictionary } from "@/model/i18n";
 
 export function AssetDeleteDrawer({
   visible,
+  pending,
   lotDelete,
   dict,
   onClose,
   onConfirm,
 }: {
   visible: boolean;
+  pending: boolean;
   lotDelete: boolean;
   dict: Dictionary;
   onClose: () => void;
@@ -23,6 +26,7 @@ export function AssetDeleteDrawer({
           visible ? "opacity-100" : "opacity-0"
         }`}
         aria-label={dict.cancel}
+        disabled={pending}
         onClick={onClose}
       />
       <div
@@ -39,17 +43,19 @@ export function AssetDeleteDrawer({
           <button
             type="button"
             className="rounded-lg bg-bg py-3 font-semibold"
+            disabled={pending}
             onClick={onClose}
           >
             {dict.cancel}
           </button>
-          <button
+          <AssetActionButton
             type="button"
+            pending={pending}
             className="rounded-lg bg-danger py-3 font-semibold text-white"
             onClick={onConfirm}
           >
             {dict.delete}
-          </button>
+          </AssetActionButton>
         </div>
       </div>
     </div>

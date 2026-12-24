@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent } from "react";
+import { AssetActionButton } from "@/component/assets/asset-action-button";
 import { AssetIcon } from "@/component/asset-icon";
 import { Field } from "@/component/field";
 import { assetBuyCurrency } from "@/utils/asset-math";
@@ -12,6 +13,7 @@ import type { MarketUnit } from "@/model/market";
 export function AssetFormFields({
   type,
   formId,
+  pending = false,
   label,
   logo,
   unit,
@@ -26,6 +28,7 @@ export function AssetFormFields({
 }: {
   type: string;
   formId?: string;
+  pending?: boolean;
   label: string;
   logo?: string;
   unit?: MarketUnit | null;
@@ -77,7 +80,9 @@ export function AssetFormFields({
       ) : null}
       {error ? <p className="text-sm text-danger">{error}</p> : null}
       {!formId ? (
-        <button type="submit" className="accent-btn w-full rounded-lg py-3 font-semibold">{dict.save}</button>
+        <AssetActionButton type="submit" pending={pending} className="accent-btn w-full rounded-lg py-3 font-semibold">
+          {dict.save}
+        </AssetActionButton>
       ) : null}
     </form>
   );

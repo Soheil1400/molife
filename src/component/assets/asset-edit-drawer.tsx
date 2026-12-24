@@ -8,6 +8,7 @@ import type { MarketUnit } from "@/model/market";
 
 export function AssetEditDrawer({
   visible,
+  pending,
   type,
   label,
   logo,
@@ -23,6 +24,7 @@ export function AssetEditDrawer({
   onSubmit,
 }: {
   visible: boolean;
+  pending: boolean;
   type: string;
   label: string;
   logo?: string;
@@ -45,6 +47,7 @@ export function AssetEditDrawer({
           visible ? "opacity-100" : "opacity-0"
         }`}
         aria-label={dict.cancel}
+        disabled={pending}
         onClick={onClose}
       />
       <div
@@ -55,6 +58,7 @@ export function AssetEditDrawer({
         <div className="mx-auto mb-4 h-1.5 w-12 rounded-full bg-line" />
         <p className="mb-4 text-lg font-bold">{dict.editAsset}</p>
         <AssetFormFields
+          pending={pending}
           type={type}
           label={label}
           logo={logo}

@@ -7,9 +7,11 @@ import { useApp } from "./providers";
 export function BackButton({
   href = "/home",
   onClick,
+  disabled,
 }: {
   href?: string;
   onClick?: () => void;
+  disabled?: boolean;
 }) {
   const { dict, locale } = useApp();
   const className = "card flex h-11 w-11 items-center justify-center";
@@ -17,7 +19,7 @@ export function BackButton({
 
   if (onClick) {
     return (
-      <button type="button" onClick={onClick} className={className} aria-label={dict.back}>
+      <button type="button" disabled={disabled} onClick={onClick} className={className} aria-label={dict.back}>
         {icon}
       </button>
     );

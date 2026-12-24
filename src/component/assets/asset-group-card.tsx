@@ -21,16 +21,17 @@ export function SortableAssetGroupCard({
   reorderable,
   ...props
 }: ComponentProps<typeof AssetGroupCard> & { index: number; reorderable: boolean }) {
+  const canReorder = reorderable && !props.editing;
   const { ref, handleRef, isDragging } = useSortable({
     id: props.group.type,
     index,
-    disabled: props.editing || !reorderable,
+    disabled: !canReorder,
     modifiers: [RestrictToVerticalAxis],
   });
 
   return (
-    <div ref={ref} className={`quote-card ${isDragging ? "is-dragging rounded-2xl ring-2 ring-accent" : ""}`}>
-      <AssetGroupCard {...props} dragHandle={reorderable && !props.editing ? (
+    <div ref={canReorder ? ref : undefined} className={`quote-card ${isDragging ? "is-dragging rounded-2xl ring-2 ring-accent" : ""}`}>
+      <AssetGroupCard {...props} dragHandle={canReorder ? (
         <button
           ref={handleRef}
           type="button"
@@ -95,7 +96,7 @@ export function AssetGroupCard({
               {dict.assetPriceUnavailable}
             </p>
           ) : (
-            <p className="text-end text-sm font-semibold">
+            <p className="text-end text-xs font-semibold">
               <AnimatedNumber
                 value={group.liveValue}
                 format={(value) => formatToman(value, locale)}
@@ -195,7 +196,7 @@ function AssetLotRow({
         <p className="whitespace-nowrap text-xs font-medium">
           {formatAssetQuantity(lot.type, lot.quantity, locale, dict, catalogItem)}
         </p>
-        <p className={`text-end text-xs font-semibold ${lot.priceUnavailable ? "text-danger" : ""}`}>
+        <p className={`text-end text-[11px] font-semibold ${lot.priceUnavailable ? "text-danger" : ""}`}>
           {lot.priceUnavailable ? dict.assetPriceUnavailable : (
             <TomanAmount value={lot.liveValue} locale={locale} dict={dict} />
           )}

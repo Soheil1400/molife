@@ -24,7 +24,7 @@ export function calculateGoldBubble(prices: ReadonlyMap<string, MarketQuote>) {
   const bubble = localGold - fairPrice;
   const bubblePercent = bubble / fairPrice * 100;
   if (![impliedDollar, bubble, bubblePercent].every(Number.isFinite)) return null;
-  return { impliedDollar, bubble, bubblePercent };
+  return { impliedDollar, bubble, bubblePercent, fairPrice };
 }
 
 export function GoldBubbleCard({
@@ -43,10 +43,20 @@ export function GoldBubbleCard({
 
   return (
     <section aria-label={title} className="card mb-4 p-4">
-      <h2 className="text-sm font-bold">{title}</h2>
-      <p className={`mt-2 text-xl font-bold tabular-nums ${tone}`}>
-        {result ? formatToman(result.bubble, locale) : "—"}
-      </p>
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <h2 className="text-sm font-bold">{title}</h2>
+          <p className={`mt-2 text-base font-bold tabular-nums ${tone}`}>
+            {result ? formatToman(result.bubble, locale) : "—"}
+          </p>
+        </div>
+        <div className="border-s border-line ps-3">
+          <h3 className="text-sm font-bold">{fa ? "قیمت بدون حباب" : "Price without premium"}</h3>
+          <p className="mt-2 text-base font-bold tabular-nums">
+            {result ? formatToman(result.fairPrice, locale) : "—"}
+          </p>
+        </div>
+      </div>
       <dl className="mt-3 grid grid-cols-2 gap-2 text-xs">
         <div className="rounded-lg bg-bg p-2.5">
           <dt className="muted">{fa ? "دلار محاسباتی" : "Implied dollar rate"}</dt>

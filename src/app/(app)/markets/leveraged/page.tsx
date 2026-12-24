@@ -1,5 +1,5 @@
-import { MarketCategoryView } from "@/component/markets/market-category-view";
+import { redirect } from "next/navigation";
 
-export default function Page() {
-  return <MarketCategoryView market="leveraged" />;
+export default function LeveragedPage() {
+  redirect("/markets/iran");
 }

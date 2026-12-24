@@ -67,12 +67,17 @@ export function MarketHistoryChart({
     animation: false,
     parsing: false,
     interaction: { mode: "nearest", axis: "x", intersect: false },
-    layout: { padding: { left: 4, right: 6, top: 8, bottom: 4 } },
+    layout: { padding: { left: 0, right: 4, top: 8, bottom: 4 } },
     scales: {
-      x: { type: "linear", display: false },
+      x: {
+        type: "linear",
+        display: false,
+        min: points[0]?.t,
+        max: latest?.t,
+      },
       y: {
         type: "linear",
-        position: fa ? "right" : "left",
+        position: "left",
         grace: "12%",
         border: { display: false },
         grid: {

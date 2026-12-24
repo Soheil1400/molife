@@ -138,7 +138,7 @@ export function MarketsView() {
         { page: "gold", icon: Coins },
         { page: "crypto", icon: Bitcoin },
         { page: "stocks", icon: ChartNoAxesCombined },
-        { page: "leveraged", icon: Layers },
+        { page: "iran", icon: Layers },
       ] as const).map(({ page, icon: Icon }) => (
         <Link
           key={page}

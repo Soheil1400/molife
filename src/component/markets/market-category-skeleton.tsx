@@ -17,7 +17,7 @@ export function MarketCategorySkeleton({
 
   return (
     <div role="status" aria-label={label} aria-busy="true">
-      {market === "gold" ? (
+      {market === "gold" || market === "iran" ? (
         <div className="card mb-4 space-y-3 p-4">
           <Skeleton className="h-4 w-32" />
           <Skeleton className="h-6 w-40" />
