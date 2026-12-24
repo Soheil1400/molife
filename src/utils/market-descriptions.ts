@@ -754,6 +754,9 @@ export function marketDescription(id: string, locale: Locale) {
   if (unique) return unique[locale];
   const item = MARKET_CATALOG_MAP[id];
   if (!item) return "";
+  if (item.category === "currency") return locale === "fa"
+    ? `${item.fa} از ارزهای قابل پیگیری در صرافی است.\nقیمت بازار آزاد از شبکه اطلاع رسانی طلا و ارز دریافت می‌شود.\nنرخ نمایش داده‌شده به تومان برای یک واحد ارز است.\nاین قیمت ممکن است با نرخ خرید و فروش صرافی متفاوت باشد.`
+    : `${item.en} is a currency tracked in the Exchange rates section.\nThe free-market rate comes from TGJU.\nPrices are quoted in toman per currency unit.\nExchange providers may offer different actual buy and sell rates.`;
   if (item.category === "goldFunds") return goldFundDescription(item, locale);
   if (item.category === "iranStocks") return iranStockDescription(item, locale);
   return fallbackDescription(item, locale);

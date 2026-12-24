@@ -18,6 +18,7 @@ import { ProfileButton } from "@/component/profile-button";
 import { useApp } from "@/component/providers";
 import { CardSkeleton, PageHeaderSkeleton, Skeleton } from "@/component/skeleton";
 import { Snackbar } from "@/component/snackbar";
+import { currencyCode } from "@/utils/currencies";
 import { assetBuyCurrency } from "@/utils/asset-math";
 import {
   assetLabel,
@@ -235,7 +236,7 @@ export function AssetsView() {
     setBuyPrice(
       lot.buyPrice == null
         ? ""
-        : lot.buyCurrency === "usd"
+        : (lot.buyCurrency === "usd" || currencyCode(lot.type))
           ? formatInputDecimal(String(lot.buyPrice), locale)
           : formatInputAmount(String(Math.round(lot.buyPrice)), locale),
     );
@@ -282,7 +283,7 @@ export function AssetsView() {
     const parsedBuy =
       type === "cash" || !buyPrice
         ? null
-        : buyCurrency === "usd"
+        : (buyCurrency === "usd" || currencyCode(type))
           ? parseDecimal(buyPrice)
           : parseAmount(buyPrice) || parseDecimal(buyPrice);
     if (parsedQuantity <= 0 || (parsedBuy != null && parsedBuy <= 0)) {

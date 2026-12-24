@@ -13,6 +13,8 @@ import { Snackbar } from "@/component/snackbar";
 import { api } from "@/utils/client";
 import { formatInputAmount, parseAmount, toLatinDigits } from "@/utils/format";
 import { profileQuery, queryKeys } from "@/utils/queries";
+import { PushSettings } from "@/component/profile/push-settings";
+import { disablePush } from "@/utils/web-push-client";
 import { updateWebApp } from "@/utils/update-web";
 import type { UserProfile } from "@/utils/profile";
 import type { Snack } from "@/model/ui";
@@ -92,6 +94,7 @@ export function ProfileView() {
   }
 
   async function logout() {
+    await disablePush().catch(() => {});
     await fetch("/api/auth/logout", { method: "POST" });
     queryClient.clear();
     router.replace("/login");
@@ -217,6 +220,7 @@ export function ProfileView() {
           </button>
         </div>
       </section>
+      <PushSettings locale={locale} />
       <button
         type="button"
         onClick={updateWeb}

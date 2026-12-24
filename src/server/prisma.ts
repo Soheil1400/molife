@@ -14,7 +14,7 @@ function createPrismaClient() {
 }
 
 function isCurrentClient(client: PrismaClient | undefined) {
-  return Boolean(client?.debt && client.transactionCategory);
+  return Boolean(client?.debt && client.transactionCategory && client.pushSubscription && client.priceAlert && client.notificationDelivery);
 }
 
 const cached = globalForPrisma.prisma;

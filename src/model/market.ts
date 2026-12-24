@@ -1,6 +1,7 @@
 export type MarketUnit = "toman" | "usd" | "percent" | "point";
 
 export type MarketCategoryId =
+  | "currency"
   | "crypto"
   | "stocks"
   | "commodities"

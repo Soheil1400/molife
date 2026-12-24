@@ -29,7 +29,23 @@ function asCategoryId(value: string): MarketCategoryId {
 
 async function seedMarketCatalogIfEmpty() {
   const existing = await prisma.marketItem.count();
-  if (existing > 0) return;
+  if (existing > 0) {
+    // Existing installations already have a seeded catalog; add the new category in place.
+    const currency = MARKET_CATEGORIES.find((category) => category.id === "currency")!;
+    await prisma.$transaction(async (tx) => {
+      await tx.marketCategory.createMany({
+        data: [{ ...currency, sortOrder: MARKET_CATEGORIES.indexOf(currency) }], skipDuplicates: true,
+      });
+      await tx.marketItem.createMany({
+        data: MARKET_CATALOG.filter((item) => item.category === "currency").map((item, index) => ({
+          id: item.id, categoryId: item.category, fa: item.fa, en: item.en, unit: item.unit,
+          logo: item.logo, keywords: item.keywords ?? null, descriptionFa: marketDescription(item.id, "fa"),
+          descriptionEn: marketDescription(item.id, "en"), sortOrder: index,
+        })), skipDuplicates: true,
+      });
+    });
+    return;
+  }
 
   await prisma.$transaction(async (tx) => {
     const again = await tx.marketItem.count();

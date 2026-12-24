@@ -1,3 +1,4 @@
+import { currencyCode, currencyQuoteDivisor } from "@/utils/currencies";
 import type { Locale } from "@/model/constants";
 import type { MarketHistoryPoint, MarketUnit } from "@/model/market";
 
@@ -60,12 +61,12 @@ const TGJU_RIAL_IDS = new Set([
 ]);
 
 export function historyUsesRial(id: string) {
-  return TGJU_RIAL_IDS.has(id) || id.startsWith("gf_") || id.startsWith("ir_") || id.startsWith("lv_");
+  return Boolean(currencyCode(id)) || TGJU_RIAL_IDS.has(id) || id.startsWith("gf_") || id.startsWith("ir_") || id.startsWith("lv_");
 }
 
 export function historyPricesToToman(id: string, points: readonly MarketHistoryPoint[]) {
   if (!historyUsesRial(id)) return [...points];
-  return points.map((point) => ({ ...point, p: point.p / 10 }));
+  return points.map((point) => ({ ...point, p: point.p / currencyQuoteDivisor(id) }));
 }
 
 // The time axis stays LTR; isolate each Persian label so the compact unit

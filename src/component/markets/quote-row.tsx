@@ -4,13 +4,14 @@ import { RestrictToVerticalAxis } from "@dnd-kit/abstract/modifiers";
 import { useSortable } from "@dnd-kit/react/sortable";
 import { GripVertical, Trophy, WifiOff } from "lucide-react";
 import type { ReactNode } from "react";
+import { MarketClosedBadge } from "@/component/markets/market-session-info";
 import { TrashButton } from "@/component/action-icons";
 import { AnimatedNumber } from "@/component/animated-number";
 import { AppImage } from "@/component/app-image";
 import { formatMarketPrice, formatPercent } from "@/utils/format";
 import { quoteDigits } from "@/utils/market-watchlist";
 import type { Locale } from "@/model/constants";
-import type { MarketQuote } from "@/model/market";
+import type { MarketCategoryId, MarketQuote } from "@/model/market";
 
 export function QuoteRow({
   quote,
@@ -18,6 +19,7 @@ export function QuoteRow({
   locale,
   label,
   staleLabel,
+  marketCategory,
   lowLabel,
   highLabel,
   reorderLabel,
@@ -32,6 +34,7 @@ export function QuoteRow({
   locale: Locale;
   label: string;
   staleLabel: string;
+  marketCategory?: MarketCategoryId;
   lowLabel: string;
   highLabel: string;
   reorderLabel: string;
@@ -69,6 +72,7 @@ export function QuoteRow({
         locale={locale}
         label={label}
         staleLabel={staleLabel}
+        marketCategory={marketCategory}
         lowLabel={lowLabel}
         highLabel={highLabel}
         action={editing ? (
@@ -94,6 +98,7 @@ export function QuoteRow({
 }
 
 type QuoteContentProps = {
+  marketCategory?: MarketCategoryId;
   quote: MarketQuote;
   locale: Locale;
   label: string;
@@ -174,6 +179,7 @@ function QuoteContent({
   highLabel,
   action,
   badge,
+  marketCategory,
 }: QuoteContentProps & { action?: ReactNode; badge?: string }) {
   const tomanDigits = quoteDigits(quote);
   return (
@@ -188,6 +194,7 @@ function QuoteContent({
           />
           <div>
             <QuoteName label={label} badge={badge} />
+            <MarketClosedBadge id={quote.id} category={marketCategory} locale={locale} />
             {quote.stale ? <QuoteConnectionStatus label={staleLabel} /> : null}
           </div>
         </div>

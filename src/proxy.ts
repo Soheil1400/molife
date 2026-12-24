@@ -9,6 +9,7 @@ export function proxy(request: NextRequest) {
   const hasSession = Boolean(request.cookies.get(SESSION_COOKIE)?.value);
   const isPublic = PUBLIC_PATHS.includes(pathname);
   const isAuthApi = pathname.startsWith("/api/auth");
+  const isCron = pathname === "/api/cron/notifications";
   const isMediaApi = pathname.startsWith("/api/media/");
   const isStatic =
     pathname.startsWith("/_next") ||
@@ -22,7 +23,7 @@ export function proxy(request: NextRequest) {
     pathname === "/sw.js" ||
     pathname === "/manifest.webmanifest";
 
-  if (isStatic || isAuthApi || isMediaApi) {
+  if (isStatic || isAuthApi || isMediaApi || isCron) {
     return NextResponse.next();
   }
 

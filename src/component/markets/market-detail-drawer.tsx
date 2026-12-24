@@ -2,6 +2,8 @@
 
 import { AnimatedNumber } from "@/component/animated-number";
 import { AppImage } from "@/component/app-image";
+import { MarketDetailActions } from "@/component/markets/market-detail-actions";
+import { MarketSessionInfo } from "@/component/markets/market-session-info";
 import { DomesticGoldDetails } from "@/component/markets/domestic-gold-details";
 import { QuoteConnectionStatus } from "@/component/markets/quote-row";
 import { isDomesticGold } from "@/utils/gold-valuation";
@@ -64,7 +66,7 @@ export function MarketDetailDrawer({
           visible ? "translate-y-0" : "translate-y-full"
         }`}
       >
-        <div className="mx-auto mb-4 h-1.5 w-12 rounded-full bg-line" />
+        <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-line" />
         {quote ? (
           <MarketDetailBody
             quote={quote}
@@ -119,7 +121,7 @@ export function MarketDetailBody({
           size={48}
           className="h-12 w-12 rounded-full bg-white object-cover"
         />
-        <div>
+        <div className="min-w-0 flex-1">
           <p className="text-lg font-bold">{label}</p>
           {category ? (
             <p className="muted text-sm">
@@ -130,6 +132,7 @@ export function MarketDetailBody({
             <QuoteConnectionStatus label={dict.stale} />
           ) : null}
         </div>
+        <MarketDetailActions key={`actions-${quote.id}`} quote={quote} locale={locale} catalogItems={catalogItems} />
       </div>
       <div className="mb-4 rounded-xl bg-bg px-4 py-3">
         <p className="text-xl font-bold tabular-nums">
@@ -173,6 +176,7 @@ export function MarketDetailBody({
           </p>
         </div>
       </div>
+      <MarketSessionInfo quote={quote} category={item?.category} locale={locale} />
       {isDomesticGold(quote.id) ? <DomesticGoldDetails quote={quote} locale={locale} prices={prices} /> : null}
       {item?.category === "goldFunds" ? <GoldFundDetails id={quote.id} locale={locale} /> : null}
       <p className="mb-2 text-sm font-semibold">{dict.marketReturns}</p>
@@ -198,7 +202,7 @@ export function MarketDetailBody({
         }}
       />
       <MarketDescription
-        key={quote.id}
+        key={`description-${quote.id}`}
         lines={marketDescriptionLines(item, locale)}
         title={dict.marketDescription}
         locale={locale}

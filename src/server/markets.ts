@@ -1,4 +1,6 @@
 import { getTreasuryHistory, isTreasuryYield } from "@/server/treasury-yields";
+import { extractPremarket } from "@/utils/market-session";
+import { CURRENCIES, currencyQuoteDivisor } from "@/utils/currencies";
 import { ASSET_QUOTE_IDS } from "@/utils/market-catalog";
 import { getMarketCatalogMap } from "@/server/market-catalog";
 import { TSETMC_INS_ID } from "@/server/tsetmc-iran";
@@ -175,6 +177,7 @@ const YAHOO_SYMBOLS: Record<string, { symbol: string; live?: boolean }> = {
 };
 
 const TGJU_KEYS: Record<string, string> = {
+  ...Object.fromEntries(CURRENCIES.map(([code, key]) => [`fx_${code}`, key])),
   quarter: "rob",
   half: "nim",
   emami: "sekee",
@@ -960,10 +963,10 @@ async function loadTgjuQuotes() {
     const high = parseLooseNumber(row?.h);
     const low = parseLooseNumber(row?.l);
     mapped[id] = {
-      price: rial / 10,
+      price: rial / currencyQuoteDivisor(id),
       changePercent: change,
-      high: high != null ? high / 10 : null,
-      low: low != null ? low / 10 : null,
+      high: high != null && high > 0 ? high / currencyQuoteDivisor(id) : null,
+      low: low != null && low > 0 ? low / currencyQuoteDivisor(id) : null,
     };
   }
   tgjuCache = { at: Date.now(), data: mapped };
@@ -1345,3 +1348,11 @@ export function quoteMap(quotes: MarketQuote[]) {
 }
 
 export { valueAssetInToman } from "@/utils/asset-math";
+
+
+export async function getPremarket(id: string) {
+  const source = YAHOO_SYMBOLS[id];
+  if (!source || source.symbol.startsWith("^")) return null;
+  const data = await fetchJson(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(source.symbol)}?interval=1m&range=1d&includePrePost=true`);
+  return extractPremarket(data?.chart?.result?.[0]);
+}

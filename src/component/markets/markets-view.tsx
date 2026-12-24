@@ -5,7 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { move } from "@dnd-kit/helpers";
 import { DragDropProvider } from "@dnd-kit/react";
 import { isSortable } from "@dnd-kit/react/sortable";
-import { Bitcoin, CalendarDays, ChartNoAxesCombined, Coins, Layers, Pencil } from "lucide-react";
+import { Banknote, Bitcoin, CalendarDays, ChartNoAxesCombined, Coins, Layers, Pencil } from "lucide-react";
 import Link from "next/link";
 import { RefreshButton } from "@/component/action-icons";
 import { MarketAddDrawer } from "@/component/markets/market-add-drawer";
@@ -21,7 +21,7 @@ import {
   catalogMap,
   marketLabelById,
 } from "@/utils/market-catalog";
-import { orderQuotes, persistOrder, readOrder } from "@/utils/market-watchlist";
+import { MARKET_ORDER_EVENT, orderQuotes, persistOrder, readOrder } from "@/utils/market-watchlist";
 import {
   fetchMarkets,
   marketCatalogQuery,
@@ -53,6 +53,7 @@ export function MarketsView() {
     ...marketsQuery(order ?? []),
     enabled: order != null && order.length > 0,
   });
+  const detailQuoteQuery = useQuery({ ...marketsQuery(detailId ? [detailId] : []), enabled: Boolean(detailId) });
   const returnsQueryResult = useQuery({
     ...marketReturnsQuery(detailId ?? ""),
     enabled: Boolean(detailId),
@@ -132,6 +133,17 @@ export function MarketsView() {
     applyWatchlist(readOrder(catalogQueryResult.data.items.map((item) => item.id)));
   }, [catalogQueryResult.data]);
 
+  useEffect(() => {
+    function syncOrder() {
+      const next = readOrder(catalogQueryResult.data?.items.map((item) => item.id));
+      orderRef.current = next;
+      setOrder(next);
+    }
+    window.addEventListener(MARKET_ORDER_EVENT, syncOrder);
+    window.addEventListener("storage", syncOrder);
+    return () => { window.removeEventListener(MARKET_ORDER_EVENT, syncOrder); window.removeEventListener("storage", syncOrder); };
+  }, [catalogQueryResult.data]);
+
   const marketLinks = (
     <nav aria-label={locale === "fa" ? "دسته‌های بازار" : "Market categories"} className="mb-4 grid grid-cols-2 gap-3">
       {([
@@ -151,10 +163,14 @@ export function MarketsView() {
       ))}
       <Link
         href="/markets/calendar"
-        className="card col-span-2 flex min-h-11 items-center justify-center gap-2 px-3 py-2 text-sm font-semibold"
+        className="card flex min-h-11 items-center justify-center gap-2 px-3 py-2 text-sm font-semibold"
       >
         <CalendarDays size={18} aria-hidden="true" />
         {locale === "fa" ? "شاخص‌های اقتصادی" : "Economic indicators"}
+      </Link>
+      <Link href="/markets/currency" className="card flex min-h-11 items-center justify-center gap-2 px-3 py-2 text-sm font-semibold">
+        <Banknote size={18} aria-hidden="true" />
+        {MARKET_PAGES.currency[locale]}
       </Link>
     </nav>
   );
@@ -265,6 +281,7 @@ export function MarketsView() {
                   index={index}
                   locale={locale}
                   label={marketLabelById(itemsById, quote.id, locale)}
+                  marketCategory={itemsById[quote.id]?.category}
                   staleLabel={dict.stale}
                   lowLabel={dict.lowPrice}
                   highLabel={dict.highPrice}
@@ -284,7 +301,7 @@ export function MarketsView() {
       {detailId ? (
         <MarketDetailDrawer
           visible={detailVisible}
-          quote={(quotes ?? []).find((item) => item.id === detailId)}
+          quote={detailQuoteQuery.data?.quotes.find((item) => item.id === detailId) ?? (quotes ?? []).find((item) => item.id === detailId)}
           locale={locale}
           dict={dict}
           returnsState={returnsState}

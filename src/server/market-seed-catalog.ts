@@ -1,6 +1,8 @@
 import type { MarketCatalogSeedItem, MarketCategory } from "@/model/market";
 import { IRAN_LEVERAGED_CATALOG, IRAN_STOCK_CATALOG } from "@/utils/iran-markets";
 
+import { CURRENCY_CATALOG } from "@/utils/currencies";
+
 export type MarketSeedItem = MarketCatalogSeedItem;
 
 export const MARKET_CATEGORIES: MarketCategory[] = [
@@ -10,6 +12,7 @@ export const MARKET_CATEGORIES: MarketCategory[] = [
   { id: "goldFunds", fa: "صندوق طلا", en: "Gold funds" },
   { id: "onlineGold", fa: "طلای آنلاین", en: "Online gold" },
   { id: "domestic", fa: "طلا و سکه", en: "Gold & coins" },
+  { id: "currency", fa: "صرافی", en: "Exchange rates" },
   { id: "iranStocks", fa: "سهام بورس ایران", en: "Iran stocks" },
   { id: "iranLeveraged", fa: "صندوق‌های اهرمی بورس ایران", en: "Iran leveraged funds" },
 ];
@@ -182,6 +185,7 @@ export const MARKET_CATALOG: MarketSeedItem[] = [
   { id: "mesghal", category: "domestic", fa: "مثقال طلا", en: "Gold mesghal", unit: "toman", logo: "/brands/gold.svg" },
   { id: "gold18", category: "domestic", fa: "طلای ۱۸ عیار", en: "18k gold", unit: "toman", logo: "/brands/gold.svg" },
   { id: "gold24", category: "domestic", fa: "طلای ۲۴ عیار", en: "24k gold", unit: "toman", logo: "/brands/gold.svg" },
+  ...CURRENCY_CATALOG,
   ...IRAN_STOCK_CATALOG,
   ...IRAN_LEVERAGED_CATALOG,
 ];

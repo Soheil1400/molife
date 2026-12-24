@@ -1,3 +1,4 @@
+import { CURRENCIES } from "@/utils/currencies";
 import { getTreasuryHistory, isTreasuryYield } from "@/server/treasury-yields";
 import { TSETMC_INS_CODE } from "@/server/tsetmc-iran";
 import { getMarketCatalogMap, isKnownMarketId } from "@/server/market-catalog";
@@ -174,6 +175,7 @@ const YAHOO_SYMBOLS: Record<string, string> = {
 };
 
 const TGJU_SYMBOLS: Record<string, string> = {
+  ...Object.fromEntries(CURRENCIES.map(([code, key]) => [`fx_${code}`, key.toUpperCase()])),
   gold: "ONS",
   usdt: "crypto-tether-irr",
   quarter: "ROB",

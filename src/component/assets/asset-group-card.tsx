@@ -8,6 +8,7 @@ import { TrashButton } from "@/component/action-icons";
 import { AnimatedNumber } from "@/component/animated-number";
 import { AssetIcon } from "@/component/asset-icon";
 import { TomanAmount } from "@/component/toman-amount";
+import { currencyCode } from "@/utils/currencies";
 import { formatAssetQuantity, pnlClass } from "@/utils/assets";
 import { formatMarketPrice, formatToman } from "@/utils/format";
 import { useLockAppScroll } from "@/utils/use-lock-app-scroll";
@@ -222,8 +223,8 @@ function AssetLotRow({
           <>
             <p className="muted min-w-0 whitespace-nowrap text-[10px] leading-4">
               {lot.buyPrice != null ? (
-                lot.buyCurrency === "usd" ? (
-                  `${dict.buyPriceLabel}: ${formatMarketPrice(lot.buyPrice, "usd", locale)}`
+                (lot.buyCurrency === "usd" || currencyCode(lot.type)) ? (
+                  `${dict.buyPriceLabel}: ${formatMarketPrice(lot.buyPrice, lot.buyCurrency === "usd" ? "usd" : "toman", locale, 3)}`
                 ) : (
                   <span className="inline-flex items-baseline gap-1">
                     <span>{dict.buyPriceLabel}:</span>

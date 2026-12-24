@@ -1,6 +1,7 @@
 import type { Locale } from "@/model/constants";
 
 export const MARKET_PAGES = {
+  currency: { fa: "صرافی", en: "Exchange rates" },
   gold: { fa: "بازار طلا", en: "Gold market" },
   crypto: { fa: "کریپتو", en: "Crypto" },
   stocks: { fa: "سهام آمریکا", en: "US stocks" },

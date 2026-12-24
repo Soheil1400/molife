@@ -24,6 +24,8 @@ model User {
   loanPlans        LoanPlan[]
   transactionCategories TransactionCategory[]
   debts            Debt[]
+  pushSubscriptions PushSubscription[]
+  priceAlerts       PriceAlert[]
 }
 
 model TransactionCategory {
@@ -189,4 +191,43 @@ model MediaAsset {
   id    String @id
   mime  String
   bytes Bytes
+}
+
+model PushSubscription {
+  id        String @id @default(cuid())
+  userId    String
+  user      User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  endpoint  String @unique
+  p256dh    String
+  auth      String
+  locale    String @default("fa")
+  createdAt DateTime @default(now())
+  deliveries NotificationDelivery[]
+
+  @@index([userId])
+}
+
+model PriceAlert {
+  id          String @id @default(cuid())
+  userId      String
+  user        User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  marketId    String
+  target      Float
+  direction   String
+  triggeredAt DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([userId, marketId])
+  @@index([triggeredAt])
+}
+
+model NotificationDelivery {
+  id             String @id
+  subscriptionId String
+  subscription   PushSubscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  createdAt      DateTime @default(now())
+  sentAt         DateTime?
+
+  @@index([subscriptionId])
 }

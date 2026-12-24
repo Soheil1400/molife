@@ -1,3 +1,4 @@
+import { currencyCode } from "@/utils/currencies";
 import { formatGrouped, formatQuantity } from "@/utils/format";
 import { marketLabel } from "@/utils/market-catalog";
 import type { AssetCategoryId, Locale } from "@/model/constants";
@@ -71,6 +72,7 @@ export function assetUnit(
   item?: Pick<MarketCatalogItem, "id" | "category"> | null,
 ) {
   if (type === "cash") return dict.toman;
+  if (item?.category === "currency") return currencyCode(type) ?? dict.unit;
   if (type === "usdt") return dict.usdt;
   if (type === "btc") return dict.btc;
   if (type === "eth") return dict.eth;

@@ -4,6 +4,7 @@ import { FormEvent } from "react";
 import { AssetActionButton } from "@/component/assets/asset-action-button";
 import { AssetIcon } from "@/component/asset-icon";
 import { Field } from "@/component/field";
+import { currencyCode } from "@/utils/currencies";
 import { assetBuyCurrency } from "@/utils/asset-math";
 import { formatInputAmount, formatInputDecimal } from "@/utils/format";
 import type { Locale } from "@/model/constants";
@@ -42,6 +43,7 @@ export function AssetFormFields({
   onSubmit: (event: FormEvent) => void;
 }) {
   const buyCurrency = assetBuyCurrency(type, unit);
+  const decimalBuy = buyCurrency === "usd" || Boolean(currencyCode(type));
   const quantityLabel = type === "cash" ? dict.amount : dict.quantity;
   const buyPriceLabel =
     buyCurrency === "usd" ? dict.buyPriceUsd : buyCurrency === "toman" ? dict.buyPriceToman : "";
@@ -68,10 +70,10 @@ export function AssetFormFields({
         <Field
           label={buyPriceLabel}
           value={buyPrice}
-          inputMode={buyCurrency === "usd" ? "decimal" : "numeric"}
+          inputMode={decimalBuy ? "decimal" : "numeric"}
           onChange={(value) =>
             onBuyPrice(
-              buyCurrency === "usd"
+              decimalBuy
                 ? formatInputDecimal(value, locale)
                 : formatInputAmount(value, locale),
             )

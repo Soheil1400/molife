@@ -2,6 +2,7 @@
 
 import {
   Bitcoin,
+  Banknote,
   ChartLine,
   Coins,
   Fuel,
@@ -14,6 +15,7 @@ import {
 import type { MarketCategoryId } from "@/model/market";
 
 const CATEGORY_ICONS: Record<MarketCategoryId, { icon: LucideIcon; color: string }> = {
+  currency: { icon: Banknote, color: "#0f766e" },
   crypto: { icon: Bitcoin, color: "#d97706" },
   stocks: { icon: ChartLine, color: "#2563eb" },
   commodities: { icon: Fuel, color: "#0f766e" },

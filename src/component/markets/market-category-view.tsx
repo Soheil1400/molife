@@ -27,6 +27,7 @@ import { fetchMarkets, marketCatalogQuery, marketRankingQuery, marketReturnsQuer
 const domesticGoldIds = ["gold18", "gold24", "mesghal", "emami", "bahar", "half", "quarter"];
 
 const categoryByPage = {
+  currency: "currency",
   crypto: "crypto",
   stocks: "stocks",
 } as const;
@@ -289,6 +290,7 @@ export function MarketCategoryView({ market }: { market: MarketPage }) {
                     quote={quote}
                     locale={locale}
                     label={label}
+                    marketCategory={item.category}
                     recommended={market === "gold" && (item.id === "wallgold" || item.id === "gf_ayar")}
                     staleLabel={dict.stale}
                     lowLabel={dict.lowPrice}
