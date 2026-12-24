@@ -1,9 +1,6 @@
 import { prisma } from "@/server/prisma";
 import { requireUser } from "@/server/require-user";
-import {
-  EXPENSE_CATEGORIES,
-  INCOME_CATEGORIES,
-} from "@/utils/constants";
+import { canUseTransactionCategory } from "@/server/transaction-categories";
 import { getJalaliParts, jalaliToDate } from "@/utils/jalali";
 
 function parseDate(body: {
@@ -55,10 +52,8 @@ export async function POST(request: Request) {
   const amount = Math.round(Number(body?.amount));
   const quantity = Number(body?.quantity) > 0 ? Number(body.quantity) : 1;
   const category = String(body?.category ?? "");
-  const allowed =
-    type === "income" ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
 
-  if (!name || !Number.isFinite(amount) || amount <= 0 || !allowed.includes(category as never)) {
+  if (!name || !Number.isFinite(amount) || amount <= 0 || !(await canUseTransactionCategory(user.userId, type, category))) {
     return Response.json({ error: "invalid" }, { status: 400 });
   }
 

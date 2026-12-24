@@ -4,6 +4,7 @@ import { Pencil } from "lucide-react";
 import { TrashButton } from "@/component/action-icons";
 import { BankIcon } from "@/component/bank-icon";
 import { ProviderIcon } from "@/component/provider-icon";
+import { useTxCategories } from "@/component/transaction/tx-category-provider";
 import { TxIcon } from "@/component/tx-icon";
 import { formatToman } from "@/utils/format";
 import { useLoanCatalog } from "@/utils/use-loan-catalog";
@@ -35,6 +36,7 @@ export function TxRow({
 }) {
   const catalog = useLoanCatalog();
   const locked = isLockedTx(tx);
+  const customCategory = useTxCategories().get(tx.category);
   const showActions = Boolean(onEdit && onDelete);
 
   return (
@@ -52,7 +54,7 @@ export function TxRow({
             {isLoanTx(tx) && tx.provider ? catalog.bankLabel(tx.provider, locale) : tx.name}
           </p>
           <p className={`muted truncate ${compact ? "text-[11px]" : "text-xs"}`}>
-            {transactionSubtitle(tx, dict, locale, catalog.bankLabel)}
+            {transactionSubtitle(tx, dict, locale, catalog.bankLabel, customCategory?.name)}
           </p>
         </div>
       </div>

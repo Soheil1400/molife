@@ -21,6 +21,7 @@ export function JalaliDateField({
   today,
   onChange,
   className,
+  label,
   compact = false,
   allowFuture = false,
   onOpenChange,
@@ -31,6 +32,7 @@ export function JalaliDateField({
   today: { year: number; month: number; day: number };
   onChange: (next: { year: number; month: number; day: number }) => void;
   className?: string;
+  label?: string;
   compact?: boolean;
   allowFuture?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -76,7 +78,7 @@ export function JalaliDateField({
   return (
     <div className={className}>
       <span className="mb-2 flex items-center gap-2 text-sm muted">
-        <CalendarDays size={16} /> {dict.date}
+        <CalendarDays size={16} /> {label ?? dict.date}
       </span>
       <button
         type="button"

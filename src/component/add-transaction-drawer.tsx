@@ -5,6 +5,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { BackButton } from "@/component/back-button";
 import { useApp } from "@/component/providers";
 import { Snackbar } from "@/component/snackbar";
+import { NewTxCategoryStep } from "@/component/transaction/new-tx-category-step";
+import { useTxCategories } from "@/component/transaction/tx-category-provider";
 import { TxCategoryStep } from "@/component/transaction/tx-category-step";
 import { TxDetailsStep } from "@/component/transaction/tx-details-step";
 import { TxPayMethodStep } from "@/component/transaction/tx-pay-method-step";
@@ -52,11 +54,18 @@ export function AddTransactionDrawer({
   const [calendarOpen, setCalendarOpen] = useState(false);
   const snackTimer = useRef<number | null>(null);
   const rtl = locale === "fa";
-  const categories = type === "income" ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
+  const custom = useTxCategories();
+  const categories = [
+    ...(type === "income" ? INCOME_CATEGORIES : EXPENSE_CATEGORIES),
+    ...[...custom.values()].filter((item) => item.type === type).map((item) => item.id),
+  ];
   const isInstallment = type === "expense" && payMethod === "installment";
 
   const steps = useMemo<TxStepKey[]>(
-    () => transactionSteps(type, payMethod, provider),
+    () => {
+      const flow = transactionSteps(type, payMethod, provider);
+      return flow.includes("category") ? [...flow, "newCategory"] : flow;
+    },
     [type, payMethod, provider],
   );
 
@@ -228,6 +237,11 @@ export function AddTransactionDrawer({
     }
   }
 
+  function pickCategory(id: string) {
+    setCategory(id);
+    goTo("details");
+  }
+
   const subtitle =
     currentStep === "type"
       ? dict.pickTxType
@@ -239,7 +253,7 @@ export function AddTransactionDrawer({
             ? dict.pickPlanType
             : currentStep === "category"
               ? dict.pickTxCategory
-              : dict.txDetails;
+              : currentStep === "newCategory" ? dict.newCategory : dict.txDetails;
 
   return (
     <>
@@ -427,11 +441,14 @@ export function AddTransactionDrawer({
                           categories={categories}
                           category={category}
                           dict={dict}
-                          onPick={(item) => {
-                            setCategory(item);
-                            goTo("details");
-                          }}
+                          onPick={pickCategory}
+                          onNew={() => goTo("newCategory")}
                         />
+                      </div>
+                    ) : null}
+                    {stepKey === "newCategory" && currentStep === "newCategory" && type ? (
+                      <div ref={(node) => { stepRefs.current[index] = node; }}>
+                        <NewTxCategoryStep type={type} onCreated={pickCategory} />
                       </div>
                     ) : null}
                   </div>

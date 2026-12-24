@@ -3,6 +3,8 @@
 import { FormEvent, useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { BackButton } from "@/component/back-button";
+import { NewTxCategoryStep } from "@/component/transaction/new-tx-category-step";
+import { useTxCategories } from "@/component/transaction/tx-category-provider";
 import { TxCategoryStep } from "@/component/transaction/tx-category-step";
 import { TxDetailsStep } from "@/component/transaction/tx-details-step";
 import { api } from "@/utils/client";
@@ -33,7 +35,7 @@ export function TxEditDrawer({
 }) {
   const today = useJalaliToday();
   const queryClient = useQueryClient();
-  const [step, setStep] = useState<"details" | "category">("details");
+  const [step, setStep] = useState<"details" | "category" | "newCategory">("details");
   const [type, setType] = useState<"income" | "expense">(tx.type);
   const [name, setName] = useState(tx.name);
   const [amount, setAmount] = useState(formatInputAmount(String(tx.amount), locale));
@@ -45,7 +47,11 @@ export function TxEditDrawer({
   const [month, setMonth] = useState(tx.jalaliMonth);
   const [day, setDay] = useState(tx.jalaliDay);
   const [calendarOpen, setCalendarOpen] = useState(false);
-  const categories = type === "income" ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
+  const custom = useTxCategories();
+  const categories = [
+    ...(type === "income" ? INCOME_CATEGORIES : EXPENSE_CATEGORIES),
+    ...[...custom.values()].filter((item) => item.type === type).map((item) => item.id),
+  ];
 
   useEffect(() => {
     setStep("details");
@@ -85,9 +91,20 @@ export function TxEditDrawer({
   function changeType(next: "income" | "expense") {
     setType(next);
     const allowed = next === "income" ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
-    if (!allowed.includes(category as never)) {
+    if (!allowed.includes(category as never) && custom.get(category)?.type !== next) {
       setCategory(allowed[0]);
     }
+  }
+
+  function pickCategory(id: string) {
+    setCategory(id);
+    setStep("details");
+  }
+
+  function goBack() {
+    if (step === "newCategory") setStep("category");
+    else if (step === "category") setStep("details");
+    else onClose();
   }
 
   function onSubmit(event: FormEvent) {
@@ -116,23 +133,23 @@ export function TxEditDrawer({
       >
         <div className="mx-auto mb-4 h-1.5 w-12 rounded-full bg-line" />
         <div className="mb-4 flex items-center gap-3">
-          <BackButton onClick={() => (step === "category" ? setStep("details") : onClose())} />
+          <BackButton onClick={goBack} />
           <div>
             <p className="text-lg font-bold">{dict.editTransaction}</p>
             <p className="muted text-sm">
-              {step === "category" ? dict.pickTxCategory : dict.txDetails}
+              {step === "newCategory" ? dict.newCategory : step === "category" ? dict.pickTxCategory : dict.txDetails}
             </p>
           </div>
         </div>
-        {step === "category" ? (
+        {step === "newCategory" ? (
+          <NewTxCategoryStep type={type} onCreated={pickCategory} />
+        ) : step === "category" ? (
           <TxCategoryStep
             categories={categories}
             category={category}
             dict={dict}
-            onPick={(item) => {
-              setCategory(item);
-              setStep("details");
-            }}
+            onPick={pickCategory}
+            onNew={() => setStep("newCategory")}
           />
         ) : (
           <div className="space-y-4">

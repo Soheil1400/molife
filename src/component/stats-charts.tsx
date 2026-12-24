@@ -2,6 +2,8 @@
 
 import { ArcElement, Chart as ChartJS, Tooltip } from "chart.js";
 import { Doughnut } from "react-chartjs-2";
+import { useTxCategories } from "@/component/transaction/tx-category-provider";
+import { transactionCategoryLabel } from "@/utils/transaction-category";
 import { TxIcon } from "@/component/tx-icon";
 import { useApp } from "./providers";
 import { categoryColor } from "@/utils/category-colors";
@@ -17,6 +19,7 @@ export function StatsCharts({
   onSelectCategory?: (category: string) => void;
 }) {
   const { dict, locale } = useApp();
+  const custom = useTxCategories();
   const categoryEntries = Object.entries(categories).sort((a, b) => b[1] - a[1]);
   const total = categoryEntries.reduce((sum, [, value]) => sum + value, 0);
   const clickable = Boolean(onSelectCategory);
@@ -36,11 +39,11 @@ export function StatsCharts({
             <div className="relative h-40 w-40 overflow-hidden [&_canvas]:h-full [&_canvas]:w-full">
               <Doughnut
                 data={{
-                  labels: categoryEntries.map(([key]) => dict[key as keyof typeof dict] ?? key),
+                  labels: categoryEntries.map(([key]) => transactionCategoryLabel(key, dict, custom.get(key))),
                   datasets: [
                     {
                       data: categoryEntries.map(([, value]) => value),
-                      backgroundColor: categoryEntries.map(([key]) => categoryColor(key)),
+                      backgroundColor: categoryEntries.map(([key]) => custom.get(key)?.color ?? categoryColor(key)),
                       borderWidth: 0,
                       hoverOffset: 4,
                     },
@@ -80,10 +83,10 @@ export function StatsCharts({
                     <span className="flex min-w-0 items-center gap-2">
                       <span
                         className="h-2.5 w-2.5 shrink-0 rounded-full"
-                        style={{ backgroundColor: categoryColor(key) }}
+                        style={{ backgroundColor: custom.get(key)?.color ?? categoryColor(key) }}
                       />
                       <span className="truncate">
-                        {dict[key as keyof typeof dict] ?? key}
+                        {transactionCategoryLabel(key, dict, custom.get(key))}
                       </span>
                     </span>
                     <span className="shrink-0 font-semibold">{formatGrouped(value, locale)}</span>
@@ -122,7 +125,7 @@ export function StatsCharts({
                   <div className="flex items-center gap-3">
                     <TxIcon category={key} size={44} colored />
                     <div>
-                      <p className="font-medium">{dict[key as keyof typeof dict] ?? key}</p>
+                      <p className="font-medium">{transactionCategoryLabel(key, dict, custom.get(key))}</p>
                       <p className="muted text-xs">
                         {formatPlainNumber(percent, locale)}
                         {locale === "fa" ? "٪" : "%"}

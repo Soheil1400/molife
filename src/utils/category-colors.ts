@@ -13,6 +13,15 @@ export const CATEGORY_COLORS: Record<string, string> = {
   freelance: "#0ea5e9",
   gift: "#eab308",
   investment: "#84cc16",
+  housing: "#a855f7",
+  healthcare: "#e11d48",
+  subscriptions: "#2563eb",
+  travel: "#0891b2",
+  insurance: "#4f46e5",
+  businessIncome: "#059669",
+  rentalIncome: "#7c3aed",
+  pensionIncome: "#0284c7",
+  refundIncome: "#d97706",
   other: "#94a3b8",
 };
 

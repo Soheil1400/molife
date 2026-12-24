@@ -11,6 +11,7 @@ export type TxStepKey =
   | "provider"
   | "plan"
   | "details"
-  | "category";
+  | "category"
+  | "newCategory";
 
 export type PayMethod = "cash" | "installment";

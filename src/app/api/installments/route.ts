@@ -1,6 +1,6 @@
 import { prisma } from "@/server/prisma";
 import { requireUser } from "@/server/require-user";
-import { EXPENSE_CATEGORIES } from "@/utils/constants";
+import { canUseTransactionCategory } from "@/server/transaction-categories";
 import { jalaliToDate } from "@/utils/jalali";
 import {
   buildInstallmentSchedule,
@@ -54,7 +54,6 @@ export async function POST(request: Request) {
     !name ||
     !Number.isFinite(amount) ||
     amount <= 0 ||
-    !EXPENSE_CATEGORIES.includes(category as never) ||
     !isInstallmentProvider(provider) ||
     !isInstallmentPlanType(planType) ||
     !Number.isInteger(year) ||
@@ -64,7 +63,8 @@ export async function POST(request: Request) {
     month < 1 ||
     month > 12 ||
     day < 1 ||
-    day > 31
+    day > 31 ||
+    !(await canUseTransactionCategory(user.userId, "expense", category))
   ) {
     return Response.json({ error: "invalid" }, { status: 400 });
   }

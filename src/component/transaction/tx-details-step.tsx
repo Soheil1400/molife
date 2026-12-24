@@ -3,6 +3,8 @@
 import { FormEvent } from "react";
 import { Banknote, Hash, Tags, Type } from "lucide-react";
 import { JalaliDateField } from "@/component/jalali-date-field";
+import { useTxCategories } from "@/component/transaction/tx-category-provider";
+import { transactionCategoryLabel } from "@/utils/transaction-category";
 import { TxIcon } from "@/component/tx-icon";
 import { formatInputAmount, formatInputDecimal, formatPlainNumber, formatToman } from "@/utils/format";
 import { monthLabel } from "@/utils/jalali";
@@ -62,6 +64,7 @@ export function TxDetailsStep({
   onDate: (next: JalaliDate) => void;
   onSubmit: (event: FormEvent) => void;
 }) {
+  const custom = useTxCategories().get(category);
   return (
     <form className="space-y-4" onSubmit={onSubmit}>
       <div className="grid grid-cols-2 gap-3">
@@ -98,10 +101,10 @@ export function TxDetailsStep({
           className="flex w-full items-center justify-between rounded-2xl border border-line bg-bg px-4 py-3"
           onClick={onOpenCategory}
         >
-          <span className="flex items-center gap-2">
+          <span className="flex min-w-0 items-center gap-2">
             <TxIcon category={category} size={22} colored className="bg-transparent" />
-            <span className="font-semibold">
-              {dict[category as keyof typeof dict] as string}
+            <span className="min-w-0 wrap-break-word text-start font-semibold">
+              {transactionCategoryLabel(category, dict, custom)}
             </span>
           </span>
         </button>

@@ -2,6 +2,8 @@
 
 import { useEffect } from "react";
 import { Skeleton } from "@/component/skeleton";
+import { useTxCategories } from "@/component/transaction/tx-category-provider";
+import { transactionCategoryLabel } from "@/utils/transaction-category";
 import { TxIcon } from "@/component/tx-icon";
 import { TxRow } from "@/component/transaction/tx-row";
 import { useTxManage } from "@/component/transaction/use-tx-manage";
@@ -30,7 +32,7 @@ export function CategoryTxDrawer({
   onClose: () => void;
 }) {
   const manage = useTxManage(locale, dict);
-  const label = dict[category as keyof typeof dict] ?? category;
+  const label = transactionCategoryLabel(category, dict, useTxCategories().get(category));
 
   useEffect(() => {
     const previous = document.body.style.overflow;

@@ -1,3 +1,4 @@
+import { transactionCategoryLabel } from "@/utils/transaction-category";
 import { formatPlainNumber } from "@/utils/format";
 import { monthLabel } from "@/utils/jalali";
 import type { Locale } from "@/model/constants";
@@ -19,6 +20,7 @@ export function transactionSubtitle(
   dict: Dictionary,
   locale: Locale,
   resolveBankLabel?: (id: string, locale: Locale) => string,
+  customCategoryName?: string,
 ) {
   const date = `${formatPlainNumber(tx.jalaliDay, locale)} ${monthLabel(tx.jalaliMonth, locale)}`;
   if (isLoanTx(tx) && tx.provider) {
@@ -28,5 +30,5 @@ export function transactionSubtitle(
   if (tx.provider) {
     return `${dict[tx.provider as keyof typeof dict] ?? tx.provider} · ${dict.installmentOf} ${formatPlainNumber(tx.installmentIndex ?? 1, locale)}/${formatPlainNumber(tx.installmentCount ?? 1, locale)} · ${date}`;
   }
-  return `${dict[tx.category as keyof typeof dict] ?? tx.category} · ${date}`;
+  return `${customCategoryName ?? transactionCategoryLabel(tx.category, dict)} · ${date}`;
 }

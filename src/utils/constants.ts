@@ -8,7 +8,13 @@ export const EXPENSE_CATEGORIES = [
   "fun",
   "goods",
   "clothing",
+  "housing",
+  "healthcare",
+  "subscriptions",
+  "travel",
+  "insurance",
   "loan",
+  "other",
 ] as const;
 
 export const INCOME_CATEGORIES = [
@@ -16,6 +22,10 @@ export const INCOME_CATEGORIES = [
   "freelance",
   "gift",
   "investment",
+  "businessIncome",
+  "rentalIncome",
+  "pensionIncome",
+  "refundIncome",
   "other",
 ] as const;
 

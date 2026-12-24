@@ -1,20 +1,34 @@
 import {
-  Bus,
-  Clapperboard,
-  Coffee,
-  GraduationCap,
-  Landmark,
-  Shirt,
-  ShoppingBag,
-  HandCoins,
-  ShoppingBasket,
-  Wallet,
-  Gift,
-  Briefcase,
-  BadgeDollarSign,
-  CircleDollarSign,
+  BadgeDollarSign, Banknote, Briefcase, Bus, Car, CircleDollarSign, Clapperboard,
+  Coffee, Gift, GraduationCap, HandCoins, HeartPulse, House, Landmark, Plane,
+  ShieldCheck, Shirt, ShoppingBag, ShoppingBasket, Smartphone, Utensils, Wallet, Zap,
 } from "lucide-react";
+import { useTxCategories } from "@/component/transaction/tx-category-provider";
+import type { TransactionCategoryIcon } from "@/model/transaction-category";
 import { categoryColor } from "@/utils/category-colors";
+
+export const CUSTOM_TX_ICONS = {
+  wallet: Wallet,
+  basket: ShoppingBasket,
+  house: House,
+  heart: HeartPulse,
+  coffee: Coffee,
+  bus: Bus,
+  car: Car,
+  plane: Plane,
+  graduation: GraduationCap,
+  briefcase: Briefcase,
+  gift: Gift,
+  landmark: Landmark,
+  coins: CircleDollarSign,
+  shirt: Shirt,
+  film: Clapperboard,
+  phone: Smartphone,
+  shield: ShieldCheck,
+  utility: Zap,
+  food: Utensils,
+  hands: HandCoins,
+} satisfies Record<TransactionCategoryIcon, typeof Wallet>;
 
 const ICONS = {
   daily: ShoppingBasket,
@@ -26,11 +40,20 @@ const ICONS = {
   fun: Clapperboard,
   goods: ShoppingBag,
   clothing: Shirt,
+  housing: House,
+  healthcare: HeartPulse,
+  subscriptions: Smartphone,
+  travel: Plane,
+  insurance: ShieldCheck,
   loan: HandCoins,
   salary: BadgeDollarSign,
   freelance: Briefcase,
   gift: Gift,
   investment: CircleDollarSign,
+  businessIncome: ShoppingBag,
+  rentalIncome: House,
+  pensionIncome: Banknote,
+  refundIncome: HandCoins,
   other: Wallet,
 };
 
@@ -45,20 +68,19 @@ export function TxIcon({
   className?: string;
   colored?: boolean;
 }) {
-  const Icon = ICONS[category as keyof typeof ICONS] ?? Wallet;
-  const color = categoryColor(category);
+  const custom = useTxCategories().get(category);
+  const Icon = (custom ? CUSTOM_TX_ICONS[custom.icon as TransactionCategoryIcon] : ICONS[category as keyof typeof ICONS]) ?? Wallet;
+  const color = custom?.color ?? categoryColor(category);
   return (
     <div
-      className={`flex items-center justify-center rounded-lg ${colored ? "" : className}`}
+      className={`flex shrink-0 items-center justify-center rounded-lg ${colored ? "" : className}`}
       style={{
         width: size,
         height: size,
-        ...(colored
-          ? { backgroundColor: `${color}22`, color }
-          : undefined),
+        ...(colored ? { backgroundColor: `${color}22`, color } : undefined),
       }}
     >
-      <Icon size={Math.round(size * 0.52)} />
+      <Icon aria-hidden="true" size={Math.round(size * 0.52)} />
     </div>
   );
 }
