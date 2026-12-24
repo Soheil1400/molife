@@ -1,11 +1,12 @@
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
-import { AssetGroupCard } from "@/component/assets/asset-group-card";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { AssetGroupCard, AssetGroupDetailDrawer } from "@/component/assets/asset-group-card";
 import { t } from "@/utils/i18n";
 import type { AssetGroup } from "@/model/asset";
 
 const dict = t("fa");
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 const group: AssetGroup = {
   type: "usdt",
@@ -29,42 +30,41 @@ const group: AssetGroup = {
 };
 
 describe("AssetGroupCard", () => {
-  it("shows the group and expands purchases", async () => {
+  it("opens purchase details from the asset itself without showing inline lots", async () => {
     const user = userEvent.setup();
-    const onToggle = vi.fn();
-    const { rerender } = render(
+    const onOpen = vi.fn();
+    render(
       <AssetGroupCard
         group={group}
         label={dict.usdt}
         locale="fa"
         dict={dict}
         editing={false}
-        expanded={false}
-        onToggle={onToggle}
+        onOpen={onOpen}
         onDeleteGroup={vi.fn()}
-        onEditLot={vi.fn()}
-        onDeleteLot={vi.fn()}
       />,
     );
 
     expect(screen.getByText(dict.usdt)).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: dict.purchases }));
-    expect(onToggle).toHaveBeenCalledOnce();
+    expect(screen.queryByText(/۱۰۰ تتر/)).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: `${dict.usdt} · ${dict.purchases}` }));
+    expect(onOpen).toHaveBeenCalledOnce();
+  });
 
-    rerender(
-      <AssetGroupCard
-        group={group}
-        label={dict.usdt}
-        locale="fa"
-        dict={dict}
-        editing={false}
-        expanded
-        onToggle={onToggle}
-        onDeleteGroup={vi.fn()}
-        onEditLot={vi.fn()}
-        onDeleteLot={vi.fn()}
-      />,
+  it("keeps lot edit and delete actions inside the bottom drawer", async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal("matchMedia", () => ({ matches: true }));
+    const onEdit = vi.fn();
+    const onDelete = vi.fn();
+    render(
+      <AssetGroupDetailDrawer group={group} label={dict.usdt} locale="fa" dict={dict}
+        visible onClose={vi.fn()} onEditLot={onEdit} onDeleteLot={onDelete} />,
     );
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(screen.getByText(/۱۰۰ تتر/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: dict.editAsset }));
+    expect(onEdit).toHaveBeenCalledWith(group.lots[0]);
+    await user.click(screen.getByRole("button", { name: dict.delete }));
+    expect(onDelete).toHaveBeenCalledWith(group.lots[0]);
   });
 });

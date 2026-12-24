@@ -2,6 +2,9 @@
 
 import { AnimatedNumber } from "@/component/animated-number";
 import { AppImage } from "@/component/app-image";
+import { DomesticGoldDetails } from "@/component/markets/domestic-gold-details";
+import { QuoteConnectionStatus } from "@/component/markets/quote-row";
+import { isDomesticGold } from "@/utils/gold-valuation";
 import { GoldFundDetails } from "@/component/markets/gold-fund-details";
 import { MarketHistoryChart } from "@/component/markets/market-history-chart";
 import { MarketDescription } from "@/component/markets/market-description";
@@ -32,6 +35,7 @@ export function MarketDetailDrawer({
   returnsState,
   catalogItems,
   categories,
+  prices,
   onClose,
 }: {
   visible: boolean;
@@ -41,6 +45,7 @@ export function MarketDetailDrawer({
   returnsState: MarketReturns | "loading" | undefined;
   catalogItems: MarketCatalogItem[];
   categories: MarketCategory[];
+  prices?: ReadonlyMap<string, MarketQuote>;
   onClose: () => void;
 }) {
   useLockAppScroll();
@@ -68,6 +73,7 @@ export function MarketDetailDrawer({
             returnsState={returnsState}
             catalogItems={catalogItems}
             categories={categories}
+            prices={prices}
           />
         ) : null}
       </div>
@@ -82,6 +88,7 @@ export function MarketDetailBody({
   returnsState,
   catalogItems,
   categories,
+  prices,
 }: {
   quote: MarketQuote;
   locale: Locale;
@@ -89,6 +96,7 @@ export function MarketDetailBody({
   returnsState: MarketReturns | "loading" | undefined;
   catalogItems: MarketCatalogItem[];
   categories: MarketCategory[];
+  prices?: ReadonlyMap<string, MarketQuote>;
 }) {
   const items = catalogMap(catalogItems);
   const item = items[quote.id];
@@ -119,18 +127,18 @@ export function MarketDetailBody({
             </p>
           ) : null}
           {quote.stale ? (
-            <p className="text-xs text-danger">{dict.stale}</p>
+            <QuoteConnectionStatus label={dict.stale} />
           ) : null}
         </div>
       </div>
       <div className="mb-4 rounded-xl bg-bg px-4 py-3">
         <p className="text-xl font-bold tabular-nums">
-          <AnimatedNumber
+          {quote.stale && quote.price === 0 ? "—" : <AnimatedNumber
             value={quote.price}
             format={(value) =>
               formatMarketPrice(value, quote.unit, locale, tomanDigits)
             }
-          />
+          />}
         </p>
         <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
           <p className="rounded-lg bg-card px-3 py-2">
@@ -165,6 +173,7 @@ export function MarketDetailBody({
           </p>
         </div>
       </div>
+      {isDomesticGold(quote.id) ? <DomesticGoldDetails quote={quote} locale={locale} prices={prices} /> : null}
       {item?.category === "goldFunds" ? <GoldFundDetails id={quote.id} locale={locale} /> : null}
       <p className="mb-2 text-sm font-semibold">{dict.marketReturns}</p>
       <ReturnsGrid

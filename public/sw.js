@@ -1,4 +1,4 @@
-const CACHE = "molife-static-v4";
+const CACHE = "molife-static-v5";
 const PRECACHE = [
   "/",
   "/icons/icon-192.png",
@@ -18,9 +18,13 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key))))
+      .then((keys) => Promise.all(keys.filter((key) => key.startsWith("molife-static-") && key !== CACHE).map((key) => caches.delete(key))))
       .then(() => self.clients.claim()),
   );
+});
+
+self.addEventListener("message", (event) => {
+  if (event.data?.type === "SKIP_WAITING") event.waitUntil(self.skipWaiting());
 });
 
 self.addEventListener("fetch", (event) => {
@@ -32,7 +36,7 @@ self.addEventListener("fetch", (event) => {
   if (url.pathname.startsWith("/api/")) return;
 
   event.respondWith(
-    fetch(request)
+    fetch(request, request.mode === "navigate" ? { cache: "no-store" } : undefined)
       .then((response) => {
         if (response.ok && (url.pathname.startsWith("/icons/") || url.pathname.startsWith("/splash/"))) {
           const copy = response.clone();

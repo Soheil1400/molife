@@ -16,6 +16,7 @@ import type { MarketReturns, MarketUnit } from "@/model/market";
 import { formatMarketPrice, formatPercent } from "@/utils/format";
 import {
   MARKET_RANGES,
+  marketAxisLabel,
   marketHistoryChange,
   marketHistoryRange,
   type MarketRange,
@@ -94,7 +95,7 @@ export function MarketHistoryChart({
             const distinct = new Set(ticks.map((tick) => tickFormat.format(tick.value)));
             const formatter = distinct.size === ticks.length ? tickFormat : preciseTickFormat;
             const label = formatter.format(Number(value));
-            return unit === "percent" ? `${label}%` : label;
+            return marketAxisLabel(label, unit, locale);
           },
         },
       },

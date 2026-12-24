@@ -5,11 +5,10 @@ import { useQuery } from "@tanstack/react-query";
 import { ClipboardList, HandCoins, Wallet } from "lucide-react";
 import { BrandLogo } from "@/component/brand-logo";
 import { HomeSummary } from "@/component/home/home-summary";
-import { HomeTxList } from "@/component/home/home-tx-list";
 import { PageHeader } from "@/component/page-header";
 import { ProfileButton } from "@/component/profile-button";
 import { useApp } from "@/component/providers";
-import { CardSkeleton, Skeleton } from "@/component/skeleton";
+import { Skeleton } from "@/component/skeleton";
 import { sumLiveValue } from "@/utils/assets";
 import { sumByType } from "@/utils/home";
 import { assetsQuery, profileQuery, transactionsQuery } from "@/utils/queries";
@@ -56,7 +55,11 @@ export function HomeView() {
             <Skeleton className="h-16" />
           </div>
         </section>
-        <CardSkeleton rows={4} />
+        <div className="mb-4 grid grid-cols-3 gap-2">
+          <Skeleton className="h-16" />
+          <Skeleton className="h-16" />
+          <Skeleton className="h-16" />
+        </div>
       </main>
     );
   }
@@ -99,7 +102,6 @@ export function HomeView() {
             <Skeleton className="h-16" />
             <Skeleton className="h-16" />
           </div>
-          <CardSkeleton rows={4} />
         </>
       ) : (
         <>
@@ -124,8 +126,6 @@ export function HomeView() {
               </Link>
             ))}
           </div>
-
-          <HomeTxList transactions={transactions} locale={locale} dict={dict} />
         </>
       )}
     </main>

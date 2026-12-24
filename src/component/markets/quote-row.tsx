@@ -2,7 +2,7 @@
 
 import { RestrictToVerticalAxis } from "@dnd-kit/abstract/modifiers";
 import { useSortable } from "@dnd-kit/react/sortable";
-import { GripVertical } from "lucide-react";
+import { GripVertical, Trophy, WifiOff } from "lucide-react";
 import type { ReactNode } from "react";
 import { TrashButton } from "@/component/action-icons";
 import { AnimatedNumber } from "@/component/animated-number";
@@ -124,7 +124,10 @@ export function MarketQuoteCard({
         <QuoteContent {...props} quote={quote} badge={badge} />
       ) : (
         <div className="flex items-center justify-between gap-2">
-          <QuoteName label={props.label} badge={badge} />
+          <div>
+            <QuoteName label={props.label} badge={badge} />
+            <QuoteConnectionStatus label={props.staleLabel} />
+          </div>
           <span className="muted text-xs">—</span>
         </div>
       )}
@@ -153,7 +156,8 @@ function QuoteName({ label, badge }: { label: string; badge?: string }) {
     <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm font-semibold">
       <span>{label}</span>
       {badge ? (
-        <span className="whitespace-nowrap rounded-full bg-accent px-1.5 py-0.5 text-[10px] leading-4 text-accent-ink">
+        <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-accent px-1.5 py-0.5 text-[10px] leading-4 text-accent-ink">
+          <Trophy size={12} aria-hidden="true" />
           {badge}
         </span>
       ) : null}
@@ -184,15 +188,15 @@ function QuoteContent({
           />
           <div>
             <QuoteName label={label} badge={badge} />
-            {quote.stale ? <p className="text-xs text-danger">{staleLabel}</p> : null}
+            {quote.stale ? <QuoteConnectionStatus label={staleLabel} /> : null}
           </div>
         </div>
         <div className="text-end">
           <p className="text-sm font-bold tabular-nums">
-            <AnimatedNumber
+            {quote.stale && quote.price === 0 ? "—" : <AnimatedNumber
               value={quote.price}
               format={(value) => formatMarketPrice(value, quote.unit, locale, tomanDigits)}
-            />
+            />}
           </p>
           {quote.changePercent != null ? (
             <p className={`text-xs ${quote.changePercent >= 0 ? "text-income" : "text-danger"}`}>
@@ -214,5 +218,14 @@ function QuoteContent({
         </div>
       ) : null}
     </>
+  );
+}
+
+export function QuoteConnectionStatus({ label }: { label: string }) {
+  return (
+    <span role="status" className="mt-1 inline-flex items-center gap-1 rounded-full bg-bg px-1.5 py-0.5 text-[10px] font-medium text-danger">
+      <WifiOff size={12} aria-hidden="true" />
+      {label}
+    </span>
   );
 }

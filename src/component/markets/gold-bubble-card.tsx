@@ -1,30 +1,11 @@
 import type { Locale } from "@/model/constants";
-import type { MarketQuote, MarketUnit } from "@/model/market";
+import type { MarketQuote } from "@/model/market";
 import { formatPercent, formatToman } from "@/utils/format";
 
-const GRAMS_PER_TROY_OUNCE = 31.1034768;
-const GOLD_18K_PURITY = 18 / 24;
-
-function usablePrice(quote: MarketQuote | undefined, unit: MarketUnit) {
-  if (!quote || quote.stale || quote.unit !== unit ||
-      !Number.isFinite(quote.price) || quote.price <= 0) return null;
-  return quote.price;
-}
+import { calculateDomesticGoldValuation } from "@/utils/gold-valuation";
 
 export function calculateGoldBubble(prices: ReadonlyMap<string, MarketQuote>) {
-  const localGold = usablePrice(prices.get("gold18"), "toman");
-  const globalGold = usablePrice(prices.get("gold"), "usd");
-  const tether = usablePrice(prices.get("usdt"), "toman");
-  if (localGold == null || globalGold == null || tether == null) return null;
-
-  // The global quote is USD per troy ounce of fine gold.
-  const dollarsPerGram18 = globalGold * GOLD_18K_PURITY / GRAMS_PER_TROY_OUNCE;
-  const fairPrice = dollarsPerGram18 * tether;
-  const impliedDollar = localGold / dollarsPerGram18;
-  const bubble = localGold - fairPrice;
-  const bubblePercent = bubble / fairPrice * 100;
-  if (![impliedDollar, bubble, bubblePercent].every(Number.isFinite)) return null;
-  return { impliedDollar, bubble, bubblePercent, fairPrice };
+  return calculateDomesticGoldValuation(prices.get("gold18"), prices.get("gold"), prices.get("usdt"));
 }
 
 export function GoldBubbleCard({

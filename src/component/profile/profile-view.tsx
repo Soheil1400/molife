@@ -3,7 +3,7 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Languages, LogOut, Moon, Sun, Target, UserRound } from "lucide-react";
+import { Languages, LogOut, Moon, RefreshCw, Sun, Target, UserRound } from "lucide-react";
 import { BackButton } from "@/component/back-button";
 import { Field } from "@/component/field";
 import { PageHeader } from "@/component/page-header";
@@ -13,6 +13,7 @@ import { Snackbar } from "@/component/snackbar";
 import { api } from "@/utils/client";
 import { formatInputAmount, parseAmount, toLatinDigits } from "@/utils/format";
 import { profileQuery, queryKeys } from "@/utils/queries";
+import { updateWebApp } from "@/utils/update-web";
 import type { UserProfile } from "@/utils/profile";
 import type { Snack } from "@/model/ui";
 
@@ -26,6 +27,7 @@ export function ProfileView() {
   const [job, setJob] = useState("");
   const [age, setAge] = useState("");
   const [goalAmount, setGoalAmount] = useState("");
+  const [updating, setUpdating] = useState(false);
   const [hydrated, setHydrated] = useState(false);
   const [error, setError] = useState("");
   const [snack, setSnack] = useState<Snack | null>(null);
@@ -77,6 +79,17 @@ export function ProfileView() {
       showSnack(dict.error, "err");
     },
   });
+
+  async function updateWeb() {
+    if (updating) return;
+    setUpdating(true);
+    try {
+      await updateWebApp();
+    } catch {
+      showSnack(dict.updateWebError, "err");
+      setUpdating(false);
+    }
+  }
 
   async function logout() {
     await fetch("/api/auth/logout", { method: "POST" });
@@ -204,6 +217,16 @@ export function ProfileView() {
           </button>
         </div>
       </section>
+      <button
+        type="button"
+        onClick={updateWeb}
+        disabled={updating}
+        aria-busy={updating}
+        className="card mb-4 flex w-full items-center justify-center gap-2 p-4 font-semibold disabled:opacity-60"
+      >
+        <RefreshCw size={18} aria-hidden="true" className={updating ? "animate-spin" : ""} />
+        {updating ? dict.updatingWeb : dict.updateWeb}
+      </button>
       <button
         onClick={logout}
         className="card flex w-full items-center justify-center gap-2 p-4 text-danger"

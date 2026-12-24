@@ -1,4 +1,5 @@
-import type { MarketHistoryPoint } from "@/model/market";
+import type { Locale } from "@/model/constants";
+import type { MarketHistoryPoint, MarketUnit } from "@/model/market";
 
 export const MARKET_RANGES = {
   month: 30,
@@ -65,4 +66,11 @@ export function historyUsesRial(id: string) {
 export function historyPricesToToman(id: string, points: readonly MarketHistoryPoint[]) {
   if (!historyUsesRial(id)) return [...points];
   return points.map((point) => ({ ...point, p: point.p / 10 }));
+}
+
+// The time axis stays LTR; isolate each Persian label so the compact unit
+// ("هزار", "میلیون", etc.) follows the number in RTL reading order.
+export function marketAxisLabel(label: string, unit: MarketUnit, locale: Locale) {
+  const text = unit === "percent" ? `${label}${locale === "fa" ? "٪" : "%"}` : label;
+  return locale === "fa" ? `\u2067${text}\u2069` : text;
 }

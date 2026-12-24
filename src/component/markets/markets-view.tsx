@@ -10,7 +10,7 @@ import Link from "next/link";
 import { RefreshButton } from "@/component/action-icons";
 import { MarketAddDrawer } from "@/component/markets/market-add-drawer";
 import { MarketDetailDrawer } from "@/component/markets/market-detail-drawer";
-import { QuoteRow } from "@/component/markets/quote-row";
+import { QuoteConnectionStatus, QuoteRow } from "@/component/markets/quote-row";
 import { PlusIcon } from "@/component/plus-icon";
 import { PageHeader } from "@/component/page-header";
 import { ProfileButton } from "@/component/profile-button";
@@ -57,7 +57,7 @@ export function MarketsView() {
     ...marketReturnsQuery(detailId ?? ""),
     enabled: Boolean(detailId),
   });
-  const quotes = marketsQueryResult.data?.quotes;
+  const quotes = useMemo(() => marketsQueryResult.data?.quotes?.map((quote) => marketsQueryResult.isError ? { ...quote, stale: true } : quote), [marketsQueryResult.data, marketsQueryResult.isError]);
   const updatedLabel = marketsQueryResult.data?.updatedAt
     ? new Date(marketsQueryResult.data.updatedAt).toLocaleTimeString(
         locale === "fa" ? "fa-IR" : "en-US",
@@ -253,7 +253,7 @@ export function MarketsView() {
                         <Skeleton className="h-11 w-11 rounded-full" />
                         <p className="text-sm font-semibold">{marketLabelById(itemsById, id, locale)}</p>
                       </div>
-                      <Skeleton className="h-5 w-20" />
+                      {marketsQueryResult.isFetching ? <Skeleton className="h-5 w-20" /> : <QuoteConnectionStatus label={dict.stale} />}
                     </div>
                   </div>
                 );

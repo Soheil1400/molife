@@ -130,8 +130,8 @@ export function MarketCategoryView({ market }: { market: MarketPage }) {
   const detailId = detail?.id ?? "";
   const history = useQuery({ ...marketReturnsQuery(detailId), enabled: Boolean(detailId) });
   const prices = new Map([
-    ...(iranEquities.data?.quotes ?? []),
-    ...(quotes.data?.quotes ?? []),
+    ...(iranEquities.data?.quotes ?? []).map((quote) => iranEquities.isError ? { ...quote, stale: true } : quote),
+    ...(quotes.data?.quotes ?? []).map((quote) => quotes.isError ? { ...quote, stale: true } : quote),
   ].map((quote) => [quote.id, quote]));
   const title = MARKET_PAGES[market][locale];
   const updatedAt = isIran && iranEquities.dataUpdatedAt
@@ -326,6 +326,7 @@ export function MarketCategoryView({ market }: { market: MarketPage }) {
           })}
           catalogItems={items}
           categories={catalog.data?.categories ?? []}
+          prices={market === "gold" ? prices : undefined}
           onClose={closeDetail}
         />
       ) : null}

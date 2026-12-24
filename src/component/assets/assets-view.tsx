@@ -10,7 +10,7 @@ import { AnimatedNumber } from "@/component/animated-number";
 import { AssetAddDrawer } from "@/component/assets/asset-add-drawer";
 import { AssetDeleteDrawer } from "@/component/assets/asset-delete-drawer";
 import { AssetEditDrawer } from "@/component/assets/asset-edit-drawer";
-import { SortableAssetGroupCard } from "@/component/assets/asset-group-card";
+import { AssetGroupDetailDrawer, SortableAssetGroupCard } from "@/component/assets/asset-group-card";
 import { GoalProgress } from "@/component/goal-progress";
 import { PlusIcon } from "@/component/plus-icon";
 import { PageHeader } from "@/component/page-header";
@@ -64,6 +64,7 @@ export function AssetsView() {
   const [buyPrice, setBuyPrice] = useState("");
   const [error, setError] = useState("");
   const [expandedType, setExpandedType] = useState<string | null>(null);
+  const [detailVisible, setDetailVisible] = useState(false);
   const [editing, setEditing] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
   const [pendingDeleteLot, setPendingDeleteLot] = useState<AssetRecord | null>(null);
@@ -161,7 +162,10 @@ export function AssetsView() {
         closeDeleteDrawer();
         showSnack(dict.lotDeleted);
       } else {
-        if (expandedType === pendingDelete) setExpandedType(null);
+        if (expandedType === pendingDelete) {
+          setExpandedType(null);
+          setDetailVisible(false);
+        }
         closeDeleteDrawer();
         showSnack(dict.assetDeleted);
       }
@@ -180,9 +184,20 @@ export function AssetsView() {
     setError("");
   }
 
+  function openDetailDrawer(assetType: string) {
+    setExpandedType(assetType);
+    requestAnimationFrame(() => setDetailVisible(true));
+  }
+
+  function closeDetailDrawer() {
+    setDetailVisible(false);
+    window.setTimeout(() => setExpandedType(null), 280);
+  }
+
   function openAddDrawer() {
     setEditing(false);
     setExpandedType(null);
+    setDetailVisible(false);
     resetAddForm();
     setAdding(true);
     requestAnimationFrame(() => setAddVisible(true));
@@ -285,6 +300,7 @@ export function AssetsView() {
     });
   }
 
+  const detailGroup = groups.find((group) => group.type === expandedType);
   const total = sumLiveValue(assets ?? []);
   const addTitle =
     addStep === 0 ? dict.pickAssetCategory : addStep === 1 ? dict.pickAssetType : dict.assetDetails;
@@ -318,6 +334,7 @@ export function AssetsView() {
             onClick={() => {
               setEditing((value) => !value);
               setExpandedType(null);
+              setDetailVisible(false);
             }}
           >
             <Pencil size={18} />
@@ -385,19 +402,30 @@ export function AssetsView() {
                 locale={locale}
                 dict={dict}
                 editing={editing}
-                expanded={expandedType === group.type}
-                onToggle={() =>
-                  setExpandedType((current) => (current === group.type ? null : group.type))
-                }
+                onOpen={() => openDetailDrawer(group.type)}
                 onDeleteGroup={() => openDeleteDrawer(group.type)}
-                editingLotId={editingLot?.id}
-                onEditLot={startEdit}
-                onDeleteLot={openDeleteLotDrawer}
               />
             );
           })}
         </div>
       </DragDropProvider>
+
+      {detailGroup ? (
+        <AssetGroupDetailDrawer
+          group={detailGroup}
+          label={assetLabel(detailGroup.type, catalogById, locale, dict)}
+          logo={assetLogo(detailGroup.type, catalogById)}
+          catalogItem={catalogItemForAsset(detailGroup.type, catalogById)}
+          locale={locale}
+          dict={dict}
+          visible={detailVisible}
+          covered={Boolean(editingLot || pendingDeleteLot)}
+          editingLotId={editingLot?.id}
+          onClose={closeDetailDrawer}
+          onEditLot={startEdit}
+          onDeleteLot={openDeleteLotDrawer}
+        />
+      ) : null}
 
       {adding ? (
         <AssetAddDrawer
