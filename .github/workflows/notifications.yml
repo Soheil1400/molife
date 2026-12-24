@@ -1,0 +1,22 @@
+name: Molife notification checks
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: molife-notifications
+  cancel-in-progress: false
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    env:
+      MOLIFE_URL: ${{ vars.MOLIFE_URL }}
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+    steps:
+      - name: Check due loans and prices
+        if: env.MOLIFE_URL != '' && env.CRON_SECRET != ''
+        run: |
+          case "$MOLIFE_URL" in https://*) ;; *) exit 1 ;; esac
+          curl --fail --silent --show-error --max-time 100 -H "Authorization: Bearer $CRON_SECRET" "${MOLIFE_URL%/}/api/cron/notifications"
