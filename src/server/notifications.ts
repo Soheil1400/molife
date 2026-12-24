@@ -1,4 +1,4 @@
-import webpush from "web-push";
+import { sendNotification } from "web-push";
 import { prisma } from "@/server/prisma";
 import { pushConfig } from "@/server/push-config";
 import { getMarketCatalogMap } from "@/server/market-catalog";
@@ -25,7 +25,7 @@ async function deliver(sub: PushSubscription, tag: string, payload: Payload): Pr
   try {
     const current = await prisma.pushSubscription.findFirst({ where: { id: sub.id, userId: sub.userId } });
     if (!current) return "gone";
-    await webpush.sendNotification(
+    await sendNotification(
       { endpoint: current.endpoint, keys: { p256dh: current.p256dh, auth: current.auth } },
       JSON.stringify(payload),
       { TTL: 3600, timeout: 10_000, vapidDetails: config },
