@@ -13,7 +13,7 @@ function createPrismaClient() {
   return new PrismaClient({ adapter });
 }
 
-function isCurrentClient(client: PrismaClient | undefined): client is PrismaClient {
+function isCurrentClient(client: PrismaClient | undefined) {
   return Boolean(client?.debt && client.transactionCategory);
 }
 
@@ -22,7 +22,7 @@ if (cached && !isCurrentClient(cached)) {
   void cached.$disconnect();
 }
 
-export const prisma = isCurrentClient(cached) ? cached : createPrismaClient();
+export const prisma = cached && isCurrentClient(cached) ? cached : createPrismaClient();
 
 if (process.env.NODE_ENV !== "production") {
   globalForPrisma.prisma = prisma;
