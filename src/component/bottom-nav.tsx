@@ -14,8 +14,13 @@ const items = [
   { href: "/markets", icon: Landmark, key: "markets" as const },
 ];
 
-export function BottomNav({ onAdd }: { onAdd: () => void }) {
-  const pathname = usePathname();
+function BottomNavBar({
+  onAdd,
+  pathname,
+}: {
+  onAdd: () => void;
+  pathname: string | null;
+}) {
   const { dict } = useApp();
 
   return (
@@ -24,7 +29,9 @@ export function BottomNav({ onAdd }: { onAdd: () => void }) {
         <div className="flex w-full max-w-[398px] items-center justify-between rounded-full border border-line bg-card px-3 py-2 shadow-[var(--shadow-nav)]">
           {items.map((item) => {
             const Icon = item.icon;
-            const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+            const active = Boolean(
+              pathname && (pathname === item.href || pathname.startsWith(`${item.href}/`)),
+            );
             if (item.primary) {
               return (
                 <button
@@ -55,4 +62,13 @@ export function BottomNav({ onAdd }: { onAdd: () => void }) {
       </nav>
     </div>
   );
+}
+
+export function BottomNav({ onAdd }: { onAdd: () => void }) {
+  const pathname = usePathname();
+  return <BottomNavBar onAdd={onAdd} pathname={pathname} />;
+}
+
+export function BottomNavFallback({ onAdd }: { onAdd: () => void }) {
+  return <BottomNavBar onAdd={onAdd} pathname={null} />;
 }
