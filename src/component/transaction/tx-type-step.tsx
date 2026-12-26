@@ -15,7 +15,7 @@ export function TxTypeStep({
   onExpense: () => void;
   onIncome: () => void;
   onTransfer: () => void;
-  onSmartPaste: () => void;
+  onSmartPaste?: () => void;
 }) {
   return (
     <div className="space-y-3">
@@ -51,7 +51,7 @@ export function TxTypeStep({
         </span>
         <span className="font-semibold">{dict.transferBetweenAccounts}</span>
       </button>
-      <SmartPasteButton onClick={onSmartPaste} />
+      {onSmartPaste ? <SmartPasteButton onClick={onSmartPaste} /> : null}
     </div>
   );
 }
