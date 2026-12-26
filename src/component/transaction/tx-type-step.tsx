@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight } from "lucide-react";
+import { SmartPasteButton } from "@/component/transaction/smart-paste-button";
 import type { Dictionary } from "@/model/i18n";
 
 export function TxTypeStep({
@@ -8,11 +9,13 @@ export function TxTypeStep({
   onExpense,
   onIncome,
   onTransfer,
+  onSmartPaste,
 }: {
   dict: Dictionary;
   onExpense: () => void;
   onIncome: () => void;
   onTransfer: () => void;
+  onSmartPaste: () => void;
 }) {
   return (
     <div className="space-y-3">
@@ -48,6 +51,7 @@ export function TxTypeStep({
         </span>
         <span className="font-semibold">{dict.transferBetweenAccounts}</span>
       </button>
+      <SmartPasteButton onClick={onSmartPaste} />
     </div>
   );
 }

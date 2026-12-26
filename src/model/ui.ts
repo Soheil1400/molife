@@ -7,6 +7,7 @@ export type Snack = {
 
 export type TxStepKey =
   | "type"
+  | "smartPaste"
   | "payMethod"
   | "provider"
   | "plan"

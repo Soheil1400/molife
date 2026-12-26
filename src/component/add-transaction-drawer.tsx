@@ -7,6 +7,7 @@ import { BankAccountDialog, BankAccountForm } from "@/component/bank-accounts/ba
 import { useApp } from "@/component/providers";
 import { Snackbar } from "@/component/snackbar";
 import { NewTxCategoryStep } from "@/component/transaction/new-tx-category-step";
+import { SmartPasteView } from "@/component/transaction/smart-paste-view";
 import { useTxCategories } from "@/component/transaction/tx-category-provider";
 import { TxCategoryStep } from "@/component/transaction/tx-category-step";
 import { TxDateStep } from "@/component/transaction/tx-date-step";
@@ -44,6 +45,7 @@ export function AddTransactionDrawer({
   const [step, setStep] = useState(0);
   const [height, setHeight] = useState<number>();
   const [type, setType] = useState<"expense" | "income" | "transfer" | null>(null);
+  const [smartPasteOpen, setSmartPasteOpen] = useState(false);
   const [accountId, setAccountId] = useState<string | null>(null);
   const [toAccountId, setToAccountId] = useState<string | null>(null);
   const [addingAccount, setAddingAccount] = useState(false);
@@ -105,6 +107,7 @@ export function AddTransactionDrawer({
   function resetForm() {
     setStep(0);
     setType(null);
+    setSmartPasteOpen(false);
     setAccountId(null);
     setToAccountId(null);
     setAddingAccount(false);
@@ -154,7 +157,7 @@ export function AddTransactionDrawer({
   }, []);
 
   useLayoutEffect(() => {
-    if (!mounted) return;
+    if (!mounted || smartPasteOpen) return;
     const node = stepRefs.current[step];
     if (!node) return;
     const update = () => {
@@ -167,6 +170,7 @@ export function AddTransactionDrawer({
     return () => observer.disconnect();
   }, [
     mounted,
+    smartPasteOpen,
     step,
     type,
     payMethod,
@@ -204,6 +208,10 @@ export function AddTransactionDrawer({
   }
 
   function goBack() {
+    if (smartPasteOpen) {
+      setSmartPasteOpen(false);
+      return;
+    }
     if (currentStep === "date") {
       closeDate();
       return;
@@ -271,7 +279,7 @@ export function AddTransactionDrawer({
             year,
             month,
             day,
-            accountId: type === "transfer" ? accountId : accountId,
+            accountId,
             toAccountId: type === "transfer" ? toAccountId : undefined,
           }),
         });
@@ -325,230 +333,274 @@ export function AddTransactionDrawer({
             }`}
           >
             <div className="mx-auto mb-4 h-1.5 w-12 rounded-full bg-line" />
-            <div className="mb-4 flex items-center gap-3">
-              {step > 0 ? <BackButton onClick={goBack} /> : null}
-              <div>
-                <p className="text-lg font-bold">{dict.addTransaction}</p>
-                <p className="muted text-sm">{subtitle}</p>
+            {smartPasteOpen && today ? (
+              <div className="max-h-[78dvh] overflow-y-auto">
+                <SmartPasteView
+                  today={today}
+                  accounts={accounts}
+                  dict={dict}
+                  locale={locale}
+                  saving={saving}
+                  onBack={() => setSmartPasteOpen(false)}
+                  onSaveBatch={async (items) => {
+                    setSaving(true);
+                    try {
+                      for (const item of items) {
+                        await api("/api/transactions", {
+                          method: "POST",
+                          body: JSON.stringify({
+                            type: item.type,
+                            name: item.title,
+                            amount: item.amount,
+                            quantity: 1,
+                            category: item.category,
+                            year: item.jalaliYear,
+                            month: item.jalaliMonth,
+                            day: item.jalaliDay,
+                            accountId: item.accountId,
+                          }),
+                        });
+                      }
+                      await invalidateTransactionQueries(queryClient);
+                      closeDrawer();
+                      showSnack(dict.txAdded);
+                    } catch {
+                      showSnack(dict.error, "err");
+                    } finally {
+                      setSaving(false);
+                    }
+                  }}
+                />
               </div>
-            </div>
-            <div
-              className="overflow-hidden transition-[height] duration-300 ease-out"
-              style={{ height, maxHeight: "68dvh" }}
-            >
-              <div
-                className="flex h-full transition-transform duration-300 ease-out"
-                style={{
-                  alignItems: "flex-start",
-                  transform: `translateX(${rtl ? step * 100 : -step * 100}%)`,
-                }}
-              >
-                {steps.map((stepKey, index) => (
-                  <div
-                    key={stepKey}
-                    className="h-full w-full shrink-0 overflow-y-auto"
-                    inert={currentStep === stepKey ? undefined : true}
-                  >
-                    {stepKey === "type" ? (
-                      <div
-                        ref={(node) => {
-                          stepRefs.current[index] = node;
-                        }}
-                      >
-                        <TxTypeStep
-                          dict={dict}
-                          onExpense={() => {
-                            setType("expense");
-                            setPayMethod(null);
-                            setProvider(null);
-                            setPlanType(null);
-                            setCategory(EXPENSE_CATEGORIES[0]);
-                            setStep(1);
-                          }}
-                          onIncome={() => {
-                            setType("income");
-                            setPayMethod(null);
-                            setProvider(null);
-                            setPlanType(null);
-                            setCategory(INCOME_CATEGORIES[0]);
-                            applyDefaultAccount();
-                            setStep(1);
-                          }}
-                          onTransfer={() => {
-                            const nextFrom = pickDefaultAccountId(accounts, readLastAccountId());
-                            const nextTo = accounts.find((account) => account.id !== nextFrom)?.id ?? null;
-                            setType("transfer");
-                            setPayMethod(null);
-                            setProvider(null);
-                            setPlanType(null);
-                            setAccountId(nextFrom);
-                            setToAccountId(nextTo);
-                            setName("");
-                            setStep(1);
-                          }}
-                        />
-                      </div>
-                    ) : null}
-
-                    {stepKey === "payMethod" ? (
-                      <div
-                        ref={(node) => {
-                          stepRefs.current[index] = node;
-                        }}
-                      >
-                        <TxPayMethodStep
-                          dict={dict}
-                          onCash={() => {
-                            setPayMethod("cash");
-                            setProvider(null);
-                            setPlanType(null);
-                            applyDefaultAccount();
-                            setStep(2);
-                          }}
-                          onInstallment={() => {
-                            setPayMethod("installment");
-                            setProvider(null);
-                            setPlanType(null);
-                            applyDefaultAccount();
-                            setStep(2);
-                          }}
-                        />
-                      </div>
-                    ) : null}
-
-                    {stepKey === "provider" ? (
-                      <div
-                        ref={(node) => {
-                          stepRefs.current[index] = node;
-                        }}
-                      >
-                        <TxProviderStep
-                          dict={dict}
-                          onPick={(item) => {
-                            setProvider(item);
-                            if (item === "torob") {
-                              setPlanType("four");
-                              setStep(3);
-                              return;
-                            }
-                            setPlanType(null);
-                            setStep(3);
-                          }}
-                        />
-                      </div>
-                    ) : null}
-
-                    {stepKey === "plan" && provider ? (
-                      <div
-                        ref={(node) => {
-                          stepRefs.current[index] = node;
-                        }}
-                      >
-                        <TxPlanStep
-                          provider={provider}
-                          planType={planType}
-                          dict={dict}
-                          onPick={(item) => {
-                            setPlanType(item);
-                            setStep(4);
-                          }}
-                        />
-                      </div>
-                    ) : null}
-
-                    {stepKey === "details" ? (
-                      <div
-                        ref={(node) => {
-                          stepRefs.current[index] = node;
-                        }}
-                      >
-                        <TxDetailsStep
-                          dict={dict}
-                          locale={locale}
-                          name={name}
-                          amount={amount}
-                          category={category}
-                          isInstallment={isInstallment}
-                          today={today}
-                          year={year}
-                          month={month}
-                          day={day}
-                          schedule={schedule}
-                          saving={saving}
-                          step={step}
-                          provider={provider}
-                          planType={planType}
-                          onName={setName}
-                          onAmount={setAmount}
-                          onOpenCategory={() => {
-                            setDateOpen(false);
-                            const index = baseSteps.indexOf("category");
-                            if (index >= 0) setStep(index);
-                          }}
-                          onOpenDate={openDate}
-                          onDate={(next) => {
-                            setYear(next.year);
-                            setMonth(next.month);
-                            setDay(next.day);
-                          }}
-                          onSubmit={onSubmit}
-                          txType={type ?? "expense"}
-                          accounts={accounts}
-                          accountId={accountId}
-                          toAccountId={toAccountId}
-                          hideBalances={hideBalances}
-                          onAccountId={setAccountId}
-                          onToAccountId={setToAccountId}
-                          onAddAccount={() => setAddingAccount(true)}
-                        />
-                      </div>
-                    ) : null}
-
-                    {stepKey === "date" && today && year && month && day ? (
-                      <div
-                        ref={(node) => {
-                          stepRefs.current[index] = node;
-                        }}
-                      >
-                        <TxDateStep
-                          year={year}
-                          month={month}
-                          day={day}
-                          today={today}
-                          onPick={(next) => {
-                            setYear(next.year);
-                            setMonth(next.month);
-                            setDay(next.day);
-                            closeDate();
-                          }}
-                        />
-                      </div>
-                    ) : null}
-
-                    {stepKey === "category" ? (
-                      <div
-                        ref={(node) => {
-                          stepRefs.current[index] = node;
-                        }}
-                      >
-                        <TxCategoryStep
-                          categories={categories}
-                          category={category}
-                          dict={dict}
-                          onPick={pickCategory}
-                          onNew={() => goTo("newCategory")}
-                        />
-                      </div>
-                    ) : null}
-                    {stepKey === "newCategory" && currentStep === "newCategory" && type && type !== "transfer" ? (
-                      <div ref={(node) => { stepRefs.current[index] = node; }}>
-                        <NewTxCategoryStep type={type} onCreated={pickCategory} />
-                      </div>
-                    ) : null}
+            ) : (
+              <>
+                <div className="mb-4 flex items-center gap-3">
+                  {step > 0 ? <BackButton onClick={goBack} /> : null}
+                  <div>
+                    <p className="text-lg font-bold">{dict.addTransaction}</p>
+                    <p className="muted text-sm">{subtitle}</p>
                   </div>
-                ))}
-              </div>
-            </div>
+                </div>
+                <div
+                  className="overflow-hidden transition-[height] duration-300 ease-out"
+                  style={{ height, maxHeight: "68dvh" }}
+                >
+                  <div
+                    className="flex h-full transition-transform duration-300 ease-out"
+                    style={{
+                      alignItems: "flex-start",
+                      transform: `translateX(${rtl ? step * 100 : -step * 100}%)`,
+                    }}
+                  >
+                    {steps.map((stepKey, index) => (
+                      <div
+                        key={stepKey}
+                        className="h-full w-full shrink-0 overflow-y-auto"
+                        inert={currentStep === stepKey ? undefined : true}
+                      >
+                        {stepKey === "type" ? (
+                          <div
+                            ref={(node) => {
+                              stepRefs.current[index] = node;
+                            }}
+                          >
+                            <TxTypeStep
+                              dict={dict}
+                              onExpense={() => {
+                                setType("expense");
+                                setPayMethod(null);
+                                setProvider(null);
+                                setPlanType(null);
+                                setCategory(EXPENSE_CATEGORIES[0]);
+                                setStep(1);
+                              }}
+                              onIncome={() => {
+                                setType("income");
+                                setPayMethod(null);
+                                setProvider(null);
+                                setPlanType(null);
+                                setCategory(INCOME_CATEGORIES[0]);
+                                applyDefaultAccount();
+                                setStep(1);
+                              }}
+                              onTransfer={() => {
+                                const nextFrom = pickDefaultAccountId(accounts, readLastAccountId());
+                                const nextTo = accounts.find((account) => account.id !== nextFrom)?.id ?? null;
+                                setType("transfer");
+                                setPayMethod(null);
+                                setProvider(null);
+                                setPlanType(null);
+                                setAccountId(nextFrom);
+                                setToAccountId(nextTo);
+                                setName("");
+                                setStep(1);
+                              }}
+                              onSmartPaste={() => setSmartPasteOpen(true)}
+                            />
+                          </div>
+                        ) : null}
+
+                        {stepKey === "payMethod" ? (
+                          <div
+                            ref={(node) => {
+                              stepRefs.current[index] = node;
+                            }}
+                          >
+                            <TxPayMethodStep
+                              dict={dict}
+                              onCash={() => {
+                                setPayMethod("cash");
+                                setProvider(null);
+                                setPlanType(null);
+                                applyDefaultAccount();
+                                setStep(2);
+                              }}
+                              onInstallment={() => {
+                                setPayMethod("installment");
+                                setProvider(null);
+                                setPlanType(null);
+                                applyDefaultAccount();
+                                setStep(2);
+                              }}
+                            />
+                          </div>
+                        ) : null}
+
+                        {stepKey === "provider" ? (
+                          <div
+                            ref={(node) => {
+                              stepRefs.current[index] = node;
+                            }}
+                          >
+                            <TxProviderStep
+                              dict={dict}
+                              onPick={(item) => {
+                                setProvider(item);
+                                if (item === "torob") {
+                                  setPlanType("four");
+                                  setStep(3);
+                                  return;
+                                }
+                                setPlanType(null);
+                                setStep(3);
+                              }}
+                            />
+                          </div>
+                        ) : null}
+
+                        {stepKey === "plan" && provider ? (
+                          <div
+                            ref={(node) => {
+                              stepRefs.current[index] = node;
+                            }}
+                          >
+                            <TxPlanStep
+                              provider={provider}
+                              planType={planType}
+                              dict={dict}
+                              onPick={(item) => {
+                                setPlanType(item);
+                                setStep(4);
+                              }}
+                            />
+                          </div>
+                        ) : null}
+
+                        {stepKey === "details" ? (
+                          <div
+                            ref={(node) => {
+                              stepRefs.current[index] = node;
+                            }}
+                          >
+                            <TxDetailsStep
+                              dict={dict}
+                              locale={locale}
+                              name={name}
+                              amount={amount}
+                              category={category}
+                              isInstallment={isInstallment}
+                              today={today}
+                              year={year}
+                              month={month}
+                              day={day}
+                              schedule={schedule}
+                              saving={saving}
+                              step={step}
+                              provider={provider}
+                              planType={planType}
+                              onName={setName}
+                              onAmount={setAmount}
+                              onOpenCategory={() => {
+                                setDateOpen(false);
+                                const index = baseSteps.indexOf("category");
+                                if (index >= 0) setStep(index);
+                              }}
+                              onOpenDate={openDate}
+                              onDate={(next) => {
+                                setYear(next.year);
+                                setMonth(next.month);
+                                setDay(next.day);
+                              }}
+                              onSubmit={onSubmit}
+                              txType={type ?? "expense"}
+                              accounts={accounts}
+                              accountId={accountId}
+                              toAccountId={toAccountId}
+                              hideBalances={hideBalances}
+                              onAccountId={setAccountId}
+                              onToAccountId={setToAccountId}
+                              onAddAccount={() => setAddingAccount(true)}
+                            />
+                          </div>
+                        ) : null}
+
+                        {stepKey === "date" && today && year && month && day ? (
+                          <div
+                            ref={(node) => {
+                              stepRefs.current[index] = node;
+                            }}
+                          >
+                            <TxDateStep
+                              year={year}
+                              month={month}
+                              day={day}
+                              today={today}
+                              onPick={(next) => {
+                                setYear(next.year);
+                                setMonth(next.month);
+                                setDay(next.day);
+                                closeDate();
+                              }}
+                            />
+                          </div>
+                        ) : null}
+
+                        {stepKey === "category" ? (
+                          <div
+                            ref={(node) => {
+                              stepRefs.current[index] = node;
+                            }}
+                          >
+                            <TxCategoryStep
+                              categories={categories}
+                              category={category}
+                              dict={dict}
+                              onPick={pickCategory}
+                              onNew={() => goTo("newCategory")}
+                            />
+                          </div>
+                        ) : null}
+                        {stepKey === "newCategory" && currentStep === "newCategory" && type && type !== "transfer" ? (
+                          <div ref={(node) => { stepRefs.current[index] = node; }}>
+                            <NewTxCategoryStep type={type} onCreated={pickCategory} />
+                          </div>
+                        ) : null}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </>
+            )}
           </div>
         </div>
       ) : null}
