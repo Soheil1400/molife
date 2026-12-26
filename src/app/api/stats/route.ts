@@ -12,13 +12,16 @@ export async function GET(request: Request) {
   const year = Number(searchParams.get("year")) || today.year;
   const monthParam = searchParams.get("month");
   const month = monthParam ? Number(monthParam) : 0;
+  const accountId = searchParams.get("accountId");
 
   const transactions = await prisma.transaction.findMany({
     where: {
       userId: user.userId,
       ...recordedTransactions,
+      type: { in: ["income", "expense"] },
       jalaliYear: year,
       ...(month > 0 ? { jalaliMonth: month } : {}),
+      ...(accountId ? { accountId } : {}),
     },
   });
 
@@ -38,7 +41,7 @@ export async function GET(request: Request) {
       income += tx.amount;
       monthly[tx.jalaliMonth - 1].income += tx.amount;
       incomeCategories[tx.category] = (incomeCategories[tx.category] ?? 0) + tx.amount;
-    } else {
+    } else if (tx.type === "expense") {
       expense += tx.amount;
       monthly[tx.jalaliMonth - 1].expense += tx.amount;
       categories[tx.category] = (categories[tx.category] ?? 0) + tx.amount;
@@ -46,7 +49,7 @@ export async function GET(request: Request) {
   }
 
   const years = await prisma.transaction.findMany({
-    where: { userId: user.userId, ...recordedTransactions },
+    where: { userId: user.userId, ...recordedTransactions, type: { in: ["income", "expense"] } },
     distinct: ["jalaliYear"],
     select: { jalaliYear: true },
     orderBy: { jalaliYear: "desc" },

@@ -1,8 +1,9 @@
 "use client";
 
 import { FormEvent, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { BackButton } from "@/component/back-button";
+import { BankAccountDialog, BankAccountForm } from "@/component/bank-accounts/bank-account-dialog";
 import { useApp } from "@/component/providers";
 import { Snackbar } from "@/component/snackbar";
 import { NewTxCategoryStep } from "@/component/transaction/new-tx-category-step";
@@ -15,9 +16,11 @@ import { TxProviderStep } from "@/component/transaction/tx-provider-step";
 import { TxTypeStep } from "@/component/transaction/tx-type-step";
 import { api } from "@/utils/client";
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from "@/utils/constants";
-import { formatInputDecimal, parseAmount, parseDecimal } from "@/utils/format";
+import { parseAmount } from "@/utils/format";
 import { buildInstallmentSchedule } from "@/utils/installments";
-import { invalidateTransactionQueries } from "@/utils/queries";
+import { persistLastAccountId, pickDefaultAccountId, readLastAccountId } from "@/utils/last-account";
+import { bankAccountsQuery, invalidateTransactionQueries, queryKeys } from "@/utils/queries";
+import type { BankAccountInput } from "@/model/bank-account";
 import { transactionSteps } from "@/utils/transaction-steps";
 import { useJalaliToday } from "@/utils/use-jalali-today";
 import type { InstallmentPlanType, InstallmentProvider } from "@/model/constants";
@@ -30,20 +33,25 @@ export function AddTransactionDrawer({
   open: boolean;
   onClose: () => void;
 }) {
-  const { dict, locale } = useApp();
+  const { dict, locale, hideBalances } = useApp();
+  const accountsQuery = useQuery(bankAccountsQuery());
+  const accounts = accountsQuery.data?.accounts ?? [];
   const today = useJalaliToday();
   const queryClient = useQueryClient();
   const [mounted, setMounted] = useState(false);
   const [visible, setVisible] = useState(false);
   const [step, setStep] = useState(0);
   const [height, setHeight] = useState<number>();
-  const [type, setType] = useState<"expense" | "income" | null>(null);
+  const [type, setType] = useState<"expense" | "income" | "transfer" | null>(null);
+  const [accountId, setAccountId] = useState<string | null>(null);
+  const [toAccountId, setToAccountId] = useState<string | null>(null);
+  const [addingAccount, setAddingAccount] = useState(false);
+  const [accountSaving, setAccountSaving] = useState(false);
   const [payMethod, setPayMethod] = useState<PayMethod | null>(null);
   const [provider, setProvider] = useState<InstallmentProvider | null>(null);
   const [planType, setPlanType] = useState<InstallmentPlanType | null>(null);
   const [name, setName] = useState("");
   const [amount, setAmount] = useState("");
-  const [quantity, setQuantity] = useState(locale === "fa" ? "۱" : "1");
   const [category, setCategory] = useState<string>(EXPENSE_CATEGORIES[0]);
   const [year, setYear] = useState<number | null>(null);
   const [month, setMonth] = useState<number | null>(null);
@@ -60,6 +68,10 @@ export function AddTransactionDrawer({
     ...[...custom.values()].filter((item) => item.type === type).map((item) => item.id),
   ];
   const isInstallment = type === "expense" && payMethod === "installment";
+
+  function applyDefaultAccount() {
+    setAccountId((current) => current ?? pickDefaultAccountId(accounts, readLastAccountId()));
+  }
 
   const steps = useMemo<TxStepKey[]>(
     () => {
@@ -83,12 +95,15 @@ export function AddTransactionDrawer({
   function resetForm() {
     setStep(0);
     setType(null);
+    setAccountId(null);
+    setToAccountId(null);
+    setAddingAccount(false);
+    setAccountSaving(false);
     setPayMethod(null);
     setProvider(null);
     setPlanType(null);
     setName("");
     setAmount("");
-    setQuantity(locale === "fa" ? "۱" : "1");
     setCategory(EXPENSE_CATEGORIES[0]);
     setYear(today?.year ?? null);
     setMonth(today?.month ?? null);
@@ -104,10 +119,6 @@ export function AddTransactionDrawer({
     setMonth((current) => current ?? today.month);
     setDay((current) => current ?? today.day);
   }, [today]);
-
-  useEffect(() => {
-    setQuantity((current) => formatInputDecimal(current, locale) || (locale === "fa" ? "۱" : "1"));
-  }, [locale]);
 
   useEffect(() => {
     if (open) {
@@ -153,7 +164,6 @@ export function AddTransactionDrawer({
     planType,
     name,
     amount,
-    quantity,
     category,
     year,
     month,
@@ -188,8 +198,12 @@ export function AddTransactionDrawer({
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
-    if (!type || !name.trim() || parsedAmount <= 0 || !year || !month || !day) {
+    if (!type || parsedAmount <= 0 || !year || !month || !day || (type !== "transfer" && !name.trim())) {
       showSnack(isInstallment && (!year || !month || !day) ? dict.dateRequired : dict.required, "warn");
+      return;
+    }
+    if (type === "transfer" && (!accountId || !toAccountId || accountId === toAccountId)) {
+      showSnack(accountId && toAccountId ? dict.sameAccountTransfer : dict.required, "warn");
       return;
     }
     if (isInstallment && (!provider || !planType)) {
@@ -210,22 +224,27 @@ export function AddTransactionDrawer({
             year,
             month,
             day,
+            accountId,
           }),
         });
+        persistLastAccountId(accountId);
       } else {
         await api("/api/transactions", {
           method: "POST",
           body: JSON.stringify({
             type,
-            name,
+            name: type === "transfer" ? name.trim() || dict.transferBetweenAccounts : name,
             amount: parsedAmount,
-            quantity: parseDecimal(quantity) || 1,
+            quantity: 1,
             category,
             year,
             month,
             day,
+            accountId: type === "transfer" ? accountId : accountId,
+            toAccountId: type === "transfer" ? toAccountId : undefined,
           }),
         });
+        persistLastAccountId(accountId);
       }
       await invalidateTransactionQueries(queryClient);
       closeDrawer();
@@ -319,6 +338,19 @@ export function AddTransactionDrawer({
                             setProvider(null);
                             setPlanType(null);
                             setCategory(INCOME_CATEGORIES[0]);
+                            applyDefaultAccount();
+                            setStep(1);
+                          }}
+                          onTransfer={() => {
+                            const nextFrom = pickDefaultAccountId(accounts, readLastAccountId());
+                            const nextTo = accounts.find((account) => account.id !== nextFrom)?.id ?? null;
+                            setType("transfer");
+                            setPayMethod(null);
+                            setProvider(null);
+                            setPlanType(null);
+                            setAccountId(nextFrom);
+                            setToAccountId(nextTo);
+                            setName("");
                             setStep(1);
                           }}
                         />
@@ -337,12 +369,14 @@ export function AddTransactionDrawer({
                             setPayMethod("cash");
                             setProvider(null);
                             setPlanType(null);
+                            applyDefaultAccount();
                             setStep(2);
                           }}
                           onInstallment={() => {
                             setPayMethod("installment");
                             setProvider(null);
                             setPlanType(null);
+                            applyDefaultAccount();
                             setStep(2);
                           }}
                         />
@@ -400,7 +434,6 @@ export function AddTransactionDrawer({
                           locale={locale}
                           name={name}
                           amount={amount}
-                          quantity={quantity}
                           category={category}
                           isInstallment={isInstallment}
                           today={today}
@@ -415,7 +448,6 @@ export function AddTransactionDrawer({
                           planType={planType}
                           onName={setName}
                           onAmount={setAmount}
-                          onQuantity={setQuantity}
                           onOpenCategory={() => {
                             setCalendarOpen(false);
                             goTo("category");
@@ -427,6 +459,14 @@ export function AddTransactionDrawer({
                             setDay(next.day);
                           }}
                           onSubmit={onSubmit}
+                          txType={type ?? "expense"}
+                          accounts={accounts}
+                          accountId={accountId}
+                          toAccountId={toAccountId}
+                          hideBalances={hideBalances}
+                          onAccountId={setAccountId}
+                          onToAccountId={setToAccountId}
+                          onAddAccount={() => setAddingAccount(true)}
                         />
                       </div>
                     ) : null}
@@ -446,7 +486,7 @@ export function AddTransactionDrawer({
                         />
                       </div>
                     ) : null}
-                    {stepKey === "newCategory" && currentStep === "newCategory" && type ? (
+                    {stepKey === "newCategory" && currentStep === "newCategory" && type && type !== "transfer" ? (
                       <div ref={(node) => { stepRefs.current[index] = node; }}>
                         <NewTxCategoryStep type={type} onCreated={pickCategory} />
                       </div>
@@ -457,6 +497,38 @@ export function AddTransactionDrawer({
             </div>
           </div>
         </div>
+      ) : null}
+
+      {addingAccount ? (
+        <BankAccountDialog
+          title={dict.addBankAccount}
+          pending={accountSaving}
+          onClose={() => setAddingAccount(false)}
+        >
+          <BankAccountForm
+            pending={accountSaving}
+            error={null}
+            submitLabel={dict.save}
+            onSubmit={async (input: BankAccountInput) => {
+              setAccountSaving(true);
+              try {
+                const result = await api<{ account: { id: string } }>("/api/bank-accounts", {
+                  method: "POST",
+                  body: JSON.stringify(input),
+                });
+                await queryClient.invalidateQueries({ queryKey: queryKeys.bankAccounts });
+                setAccountId(result.account.id);
+                persistLastAccountId(result.account.id);
+                setAddingAccount(false);
+              } catch {
+                showSnack(dict.error, "err");
+              } finally {
+                setAccountSaving(false);
+              }
+            }}
+            onClose={() => setAddingAccount(false)}
+          />
+        </BankAccountDialog>
       ) : null}
 
       {snack ? <Snackbar snack={snack} /> : null}

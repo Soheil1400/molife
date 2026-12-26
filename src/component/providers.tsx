@@ -11,6 +11,7 @@ import {
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { Locale, Theme } from "@/model/constants";
 import { t } from "@/utils/i18n";
+import { persistHideBalances, readHideBalances } from "@/utils/privacy";
 import type { Dictionary } from "@/model/i18n";
 
 let browserQueryClient: QueryClient | undefined;
@@ -38,8 +39,10 @@ type AppContextValue = {
   locale: Locale;
   theme: Theme;
   dict: Dictionary;
+  hideBalances: boolean;
   setLocale: (locale: Locale) => void;
   setTheme: (theme: Theme) => void;
+  setHideBalances: (hidden: boolean) => void;
 };
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -47,6 +50,7 @@ const AppContext = createContext<AppContextValue | null>(null);
 export function Providers({ children }: { children: ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>("fa");
   const [theme, setThemeState] = useState<Theme>("light");
+  const [hideBalances, setHideBalancesState] = useState(false);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
@@ -58,6 +62,7 @@ export function Providers({ children }: { children: ReactNode }) {
     } else if (window.matchMedia("(prefers-color-scheme: dark)").matches) {
       setThemeState("dark");
     }
+    setHideBalancesState(readHideBalances());
     setReady(true);
   }, []);
 
@@ -68,17 +73,20 @@ export function Providers({ children }: { children: ReactNode }) {
     document.documentElement.classList.toggle("dark", theme === "dark");
     localStorage.setItem("mm_locale", locale);
     localStorage.setItem("mm_theme", theme);
-  }, [locale, theme, ready]);
+    persistHideBalances(hideBalances);
+  }, [locale, theme, hideBalances, ready]);
 
   const value = useMemo(
     () => ({
       locale,
       theme,
       dict: t(locale),
+      hideBalances,
       setLocale: setLocaleState,
       setTheme: setThemeState,
+      setHideBalances: setHideBalancesState,
     }),
-    [locale, theme],
+    [locale, theme, hideBalances],
   );
 
   return (

@@ -14,11 +14,12 @@ export const PLAN_LABEL: Record<
 };
 
 export function transactionSteps(
-  type: "expense" | "income" | null,
+  type: "expense" | "income" | "transfer" | null,
   payMethod: PayMethod | null,
   provider: InstallmentProvider | null,
 ): TxStepKey[] {
   if (type === "income") return ["type", "details", "category"];
+  if (type === "transfer") return ["type", "details"];
   if (type === "expense" && payMethod === "cash") {
     return ["type", "payMethod", "details", "category"];
   }

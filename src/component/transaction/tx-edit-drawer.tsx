@@ -1,16 +1,20 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BackButton } from "@/component/back-button";
+import { BankAccountDialog, BankAccountForm } from "@/component/bank-accounts/bank-account-dialog";
+import { useApp } from "@/component/providers";
 import { NewTxCategoryStep } from "@/component/transaction/new-tx-category-step";
 import { useTxCategories } from "@/component/transaction/tx-category-provider";
 import { TxCategoryStep } from "@/component/transaction/tx-category-step";
 import { TxDetailsStep } from "@/component/transaction/tx-details-step";
 import { api } from "@/utils/client";
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from "@/utils/constants";
-import { formatInputAmount, formatInputDecimal, parseAmount, parseDecimal } from "@/utils/format";
-import { invalidateTransactionQueries } from "@/utils/queries";
+import { formatInputAmount, parseAmount } from "@/utils/format";
+import { persistLastAccountId } from "@/utils/last-account";
+import { bankAccountsQuery, invalidateTransactionQueries, queryKeys } from "@/utils/queries";
+import type { BankAccountInput } from "@/model/bank-account";
 import { useJalaliToday } from "@/utils/use-jalali-today";
 import type { Locale } from "@/model/constants";
 import type { Dictionary } from "@/model/i18n";
@@ -35,13 +39,17 @@ export function TxEditDrawer({
 }) {
   const today = useJalaliToday();
   const queryClient = useQueryClient();
+  const { hideBalances } = useApp();
+  const accountsQuery = useQuery(bankAccountsQuery());
+  const accounts = accountsQuery.data?.accounts ?? [];
   const [step, setStep] = useState<"details" | "category" | "newCategory">("details");
-  const [type, setType] = useState<"income" | "expense">(tx.type);
+  const type = tx.type;
+  const [accountId, setAccountId] = useState<string | null>(tx.accountId ?? null);
+  const [toAccountId, setToAccountId] = useState<string | null>(tx.toAccountId ?? null);
+  const [addingAccount, setAddingAccount] = useState(false);
+  const [accountSaving, setAccountSaving] = useState(false);
   const [name, setName] = useState(tx.name);
   const [amount, setAmount] = useState(formatInputAmount(String(tx.amount), locale));
-  const [quantity, setQuantity] = useState(
-    formatInputDecimal(String(tx.quantity ?? 1), locale) || (locale === "fa" ? "۱" : "1"),
-  );
   const [category, setCategory] = useState(tx.category);
   const [year, setYear] = useState(tx.jalaliYear);
   const [month, setMonth] = useState(tx.jalaliMonth);
@@ -55,10 +63,11 @@ export function TxEditDrawer({
 
   useEffect(() => {
     setStep("details");
-    setType(tx.type);
+    setAccountId(tx.accountId ?? null);
+    setToAccountId(tx.toAccountId ?? null);
+    setAddingAccount(false);
     setName(tx.name);
     setAmount(formatInputAmount(String(tx.amount), locale));
-    setQuantity(formatInputDecimal(String(tx.quantity ?? 1), locale) || (locale === "fa" ? "۱" : "1"));
     setCategory(tx.category);
     setYear(tx.jalaliYear);
     setMonth(tx.jalaliMonth);
@@ -72,29 +81,23 @@ export function TxEditDrawer({
         method: "PATCH",
         body: JSON.stringify({
           type,
-          name,
+          name: type === "transfer" ? name.trim() || dict.transferBetweenAccounts : name,
           amount: parseAmount(amount),
-          quantity: parseDecimal(quantity) || 1,
           category,
           year,
           month,
           day,
+          accountId,
+          toAccountId: type === "transfer" ? toAccountId : null,
         }),
       }),
     onSuccess: async () => {
+      persistLastAccountId(accountId);
       await invalidateTransactionQueries(queryClient);
       onSaved();
     },
     onError: () => onError(dict.error),
   });
-
-  function changeType(next: "income" | "expense") {
-    setType(next);
-    const allowed = next === "income" ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
-    if (!allowed.includes(category as never) && custom.get(category)?.type !== next) {
-      setCategory(allowed[0]);
-    }
-  }
 
   function pickCategory(id: string) {
     setCategory(id);
@@ -109,8 +112,12 @@ export function TxEditDrawer({
 
   function onSubmit(event: FormEvent) {
     event.preventDefault();
-    if (!name.trim() || parseAmount(amount) <= 0 || !year || !month || !day) {
+    if (parseAmount(amount) <= 0 || !year || !month || !day || (type !== "transfer" && !name.trim())) {
       onError(dict.required);
+      return;
+    }
+    if (type === "transfer" && (!accountId || !toAccountId || accountId === toAccountId)) {
+      onError(accountId && toAccountId ? dict.sameAccountTransfer : dict.required);
       return;
     }
     saveTx.mutate();
@@ -141,7 +148,7 @@ export function TxEditDrawer({
             </p>
           </div>
         </div>
-        {step === "newCategory" ? (
+        {step === "newCategory" && type !== "transfer" ? (
           <NewTxCategoryStep type={type} onCreated={pickCategory} />
         ) : step === "category" ? (
           <TxCategoryStep
@@ -153,32 +160,11 @@ export function TxEditDrawer({
           />
         ) : (
           <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                className={`rounded-lg py-2.5 text-sm font-semibold ${
-                  type === "expense" ? "bg-danger text-white" : "bg-bg"
-                }`}
-                onClick={() => changeType("expense")}
-              >
-                {dict.expense}
-              </button>
-              <button
-                type="button"
-                className={`rounded-lg py-2.5 text-sm font-semibold ${
-                  type === "income" ? "bg-income text-white" : "bg-bg"
-                }`}
-                onClick={() => changeType("income")}
-              >
-                {dict.income}
-              </button>
-            </div>
             <TxDetailsStep
               dict={dict}
               locale={locale}
               name={name}
               amount={amount}
-              quantity={quantity}
               category={category}
               isInstallment={false}
               today={today}
@@ -193,7 +179,6 @@ export function TxEditDrawer({
               planType={null}
               onName={setName}
               onAmount={setAmount}
-              onQuantity={setQuantity}
               onOpenCategory={() => {
                 setCalendarOpen(false);
                 setStep("category");
@@ -205,10 +190,45 @@ export function TxEditDrawer({
                 setDay(next.day);
               }}
               onSubmit={onSubmit}
+              txType={type}
+              accounts={accounts}
+              accountId={accountId}
+              toAccountId={toAccountId}
+              hideBalances={hideBalances}
+              originalTx={tx}
+              onAccountId={setAccountId}
+              onToAccountId={setToAccountId}
+              onAddAccount={() => setAddingAccount(true)}
             />
           </div>
         )}
       </div>
+      {addingAccount ? (
+        <BankAccountDialog title={dict.addBankAccount} pending={accountSaving} onClose={() => setAddingAccount(false)}>
+          <BankAccountForm
+            pending={accountSaving}
+            error={null}
+            submitLabel={dict.save}
+            onSubmit={async (input: BankAccountInput) => {
+              setAccountSaving(true);
+              try {
+                const result = await api<{ account: { id: string } }>("/api/bank-accounts", {
+                  method: "POST",
+                  body: JSON.stringify(input),
+                });
+                await queryClient.invalidateQueries({ queryKey: queryKeys.bankAccounts });
+                setAccountId(result.account.id);
+                setAddingAccount(false);
+              } catch {
+                onError(dict.error);
+              } finally {
+                setAccountSaving(false);
+              }
+            }}
+            onClose={() => setAddingAccount(false)}
+          />
+        </BankAccountDialog>
+      ) : null}
     </div>
   );
 }

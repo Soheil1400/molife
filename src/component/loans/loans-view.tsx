@@ -12,6 +12,7 @@ import { LoanGuideDrawer } from "@/component/loans/loan-guide-drawer";
 import { LoanMonthCard } from "@/component/loans/loan-month-card";
 import { LoanStatusDrawer } from "@/component/loans/loan-status-drawer";
 import { PageHeader } from "@/component/page-header";
+import { PaymentAccountDrawer } from "@/component/payment-account-drawer";
 import { PlusIcon } from "@/component/plus-icon";
 import { useApp } from "@/component/providers";
 import { CardSkeleton, PageHeaderSkeleton } from "@/component/skeleton";
@@ -21,21 +22,24 @@ import { parseAmount, parseDecimal } from "@/utils/format";
 import { addJalaliMonths } from "@/utils/jalali";
 import { groupLoans } from "@/utils/loan-groups";
 import { splitLoanPayments, summarizeLoans } from "@/utils/loan-status";
-import { invalidateTransactionQueries, loansQuery, queryKeys } from "@/utils/queries";
+import { persistLastAccountId } from "@/utils/last-account";
+import { bankAccountsQuery, invalidateTransactionQueries, loansQuery, queryKeys } from "@/utils/queries";
 import { useJalaliToday } from "@/utils/use-jalali-today";
 import { useLoanCatalog } from "@/utils/use-loan-catalog";
 import type { LoanOfferRecord } from "@/model/loan";
 import type { Snack } from "@/model/ui";
 
 export function LoansView() {
-  const { dict, locale } = useApp();
+  const { dict, locale, hideBalances } = useApp();
   const today = useJalaliToday();
   const queryClient = useQueryClient();
   const loansQueryResult = useQuery(loansQuery());
+  const accountsQuery = useQuery(bankAccountsQuery());
   const catalog = useLoanCatalog();
   const transactions = loansQueryResult.data?.transactions;
   const plans = loansQueryResult.data?.plans ?? [];
-  const loading = !today || loansQueryResult.isPending || catalog.isPending;
+  const accounts = accountsQuery.data?.accounts ?? [];
+  const loading = !today || loansQueryResult.isPending || catalog.isPending || accountsQuery.isPending;
   const [adding, setAdding] = useState(false);
   const [visible, setVisible] = useState(false);
   const [guiding, setGuiding] = useState(false);
@@ -46,6 +50,8 @@ export function LoansView() {
   const [historyVisible, setHistoryVisible] = useState(false);
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
   const [deleteVisible, setDeleteVisible] = useState(false);
+  const [payingId, setPayingId] = useState<string | null>(null);
+  const [payVisible, setPayVisible] = useState(false);
   const [step, setStep] = useState(0);
   const [bank, setBank] = useState<string | null>(null);
   const [amount, setAmount] = useState("");
@@ -219,13 +225,30 @@ export function LoansView() {
   });
 
   const payInstallment = useMutation({
-    mutationFn: (id: string) => api(`/api/loans/installments/${encodeURIComponent(id)}/pay`, { method: "POST" }),
-    onSuccess: async () => {
+    mutationFn: ({ id, accountId }: { id: string; accountId: string | null }) =>
+      api(`/api/loans/installments/${encodeURIComponent(id)}/pay`, {
+        method: "POST",
+        body: JSON.stringify({ accountId }),
+      }),
+    onSuccess: async (_data, variables) => {
+      persistLastAccountId(variables.accountId);
       await invalidateTransactionQueries(queryClient);
+      closePay();
       showSnack(dict.loanPaymentRecorded);
     },
     onError: () => showSnack(dict.error, "err"),
   });
+
+  function askPay(id: string) {
+    if (payInstallment.isPending) return;
+    setPayingId(id);
+    requestAnimationFrame(() => setPayVisible(true));
+  }
+
+  function closePay() {
+    setPayVisible(false);
+    window.setTimeout(() => setPayingId(null), 280);
+  }
 
   function loanFormReady() {
     return Boolean(
@@ -326,8 +349,8 @@ export function LoansView() {
                 locale={locale}
                 dict={dict}
                 today={today}
-                payingId={payInstallment.isPending ? payInstallment.variables : null}
-                onPay={id => { if (!payInstallment.isPending) payInstallment.mutate(id); }}
+                payingId={payInstallment.isPending ? payInstallment.variables?.id ?? payingId : null}
+                onPay={askPay}
               />
             ))
           )}
@@ -423,6 +446,22 @@ export function LoansView() {
           }}
           onShowSchedule={onShowSchedule}
           onSubmit={onSubmit}
+        />
+      ) : null}
+
+      {payingId ? (
+        <PaymentAccountDrawer
+          visible={payVisible}
+          accounts={accounts}
+          locale={locale}
+          dict={dict}
+          hideBalances={hideBalances}
+          pending={payInstallment.isPending}
+          onClose={closePay}
+          onPick={(accountId) => {
+            if (!payingId || payInstallment.isPending) return;
+            payInstallment.mutate({ id: payingId, accountId });
+          }}
         />
       ) : null}
 

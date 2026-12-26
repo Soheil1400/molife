@@ -1,6 +1,7 @@
 import { prisma } from "@/server/prisma";
 import { requireUser } from "@/server/require-user";
 import { canUseTransactionCategory } from "@/server/transaction-categories";
+import { resolvePostedAccountId } from "@/server/tx-ledger";
 import { jalaliToDate } from "@/utils/jalali";
 import {
   buildInstallmentSchedule,
@@ -79,37 +80,42 @@ export async function POST(request: Request) {
     return Response.json({ error: "invalid" }, { status: 400 });
   }
 
-  const plan = await prisma.installmentPlan.create({
-    data: {
-      userId: user.userId,
-      provider,
-      planType,
-      name,
-      totalAmount: amount,
-      category,
-      purchaseYear: year,
-      purchaseMonth: month,
-      purchaseDay: day,
-      transactions: {
-        create: schedule.map((item) => ({
-          userId: user.userId,
-          type: "expense",
-          name,
-          amount: item.amount,
-          quantity: 1,
-          category,
-          date: jalaliToDate(item.year, item.month, item.day),
-          jalaliYear: item.year,
-          jalaliMonth: item.month,
-          jalaliDay: item.day,
-          installmentIndex: item.index,
-          installmentCount: schedule.length,
-          provider,
-          planType,
-        })),
+  const accountId = await resolvePostedAccountId(user.userId, body?.accountId);
+  const plan = await prisma.$transaction(async (tx) => {
+    const created = await tx.installmentPlan.create({
+      data: {
+        userId: user.userId,
+        provider,
+        planType,
+        name,
+        totalAmount: amount,
+        category,
+        purchaseYear: year,
+        purchaseMonth: month,
+        purchaseDay: day,
+        transactions: {
+          create: schedule.map((item) => ({
+            userId: user.userId,
+            type: "expense",
+            name,
+            amount: item.amount,
+            quantity: 1,
+            category,
+            date: jalaliToDate(item.year, item.month, item.day),
+            jalaliYear: item.year,
+            jalaliMonth: item.month,
+            jalaliDay: item.day,
+            installmentIndex: item.index,
+            installmentCount: schedule.length,
+            provider,
+            planType,
+            accountId,
+          })),
+        },
       },
-    },
-    include: { transactions: true },
+      include: { transactions: true },
+    });
+    return created;
   });
 
   return Response.json({ plan });

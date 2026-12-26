@@ -13,6 +13,7 @@ import type { LoanCatalogResponse, LoanPlanRecord } from "@/model/loan";
 import type { MarketCatalogResponse, MarketQuote, MarketReturns } from "@/model/market";
 import { MARKET_RANKING_BATCH_SIZE, type MarketRankingRow } from "@/utils/market-ranking";
 import type { UserProfile } from "@/utils/profile";
+import type { BankAccountRecord } from "@/model/bank-account";
 
 export type {
   AssetRecord,
@@ -24,9 +25,11 @@ export type {
 };
 
 export const queryKeys = {
-  transactions: (year: number, month: number) => ["transactions", year, month] as const,
+  transactions: (year: number, month: number, accountId = "") => ["transactions", year, month, accountId] as const,
   assets: ["assets"] as const,
-  stats: (year: number, month: number) => ["stats", year, month] as const,
+  stats: (year: number, month: number, accountId = "") => ["stats", year, month, accountId] as const,
+  accountTransactions: (accountId: string, range = "all", from = "", to = "") =>
+    ["account-transactions", accountId, range, from, to] as const,
   installments: ["installments"] as const,
   loans: ["loans"] as const,
   loanCatalog: ["loan-catalog"] as const,
@@ -34,13 +37,15 @@ export const queryKeys = {
   marketReturns: (id: string) => ["market-returns", id] as const,
   marketCatalog: ["market-catalog"] as const,
   profile: ["profile"] as const,
+  bankAccounts: ["bank-accounts"] as const,
 };
 
-export function transactionsQuery(year: number, month: number) {
+export function transactionsQuery(year: number, month: number, accountId = "") {
+  const account = accountId ? `&accountId=${encodeURIComponent(accountId)}` : "";
   return queryOptions({
-    queryKey: queryKeys.transactions(year, month),
+    queryKey: queryKeys.transactions(year, month, accountId),
     queryFn: () =>
-      api<{ transactions: HomeTx[] }>(`/api/transactions?year=${year}&month=${month}`),
+      api<{ transactions: HomeTx[] }>(`/api/transactions?year=${year}&month=${month}${account}`),
   });
 }
 
@@ -54,13 +59,35 @@ export function assetsQuery() {
   });
 }
 
-export function statsQuery(year: number, month: number) {
+export function statsQuery(year: number, month: number, accountId = "") {
   const query =
     month > 0 ? `year=${year}&month=${month}` : `year=${year}`;
+  const account = accountId ? `&accountId=${encodeURIComponent(accountId)}` : "";
   return queryOptions({
-    queryKey: queryKeys.stats(year, month),
-    queryFn: () => api<StatsResponse>(`/api/stats?${query}`),
+    queryKey: queryKeys.stats(year, month, accountId),
+    queryFn: () => api<StatsResponse>(`/api/stats?${query}${account}`),
   });
+}
+
+export type AccountTxPage = { transactions: HomeTx[]; hasMore: boolean };
+
+export function accountTransactionsPath(
+  accountId: string,
+  skip: number,
+  range: string,
+  from?: { year: number; month: number; day: number } | null,
+  to?: { year: number; month: number; day: number } | null,
+) {
+  const params = new URLSearchParams({ skip: String(skip), range });
+  if (range === "custom" && from && to) {
+    params.set("fromYear", String(from.year));
+    params.set("fromMonth", String(from.month));
+    params.set("fromDay", String(from.day));
+    params.set("toYear", String(to.year));
+    params.set("toMonth", String(to.month));
+    params.set("toDay", String(to.day));
+  }
+  return `/api/bank-accounts/${encodeURIComponent(accountId)}/transactions?${params}`;
 }
 
 export function installmentsQuery() {
@@ -90,6 +117,13 @@ export function profileQuery() {
   return queryOptions({
     queryKey: queryKeys.profile,
     queryFn: () => api<{ profile: UserProfile }>("/api/profile"),
+  });
+}
+
+export function bankAccountsQuery() {
+  return queryOptions({
+    queryKey: queryKeys.bankAccounts,
+    queryFn: () => api<{ accounts: BankAccountRecord[] }>("/api/bank-accounts"),
   });
 }
 
@@ -145,6 +179,8 @@ export async function invalidateTransactionQueries(queryClient: QueryClient) {
     queryClient.invalidateQueries({ queryKey: ["stats"] }),
     queryClient.invalidateQueries({ queryKey: ["installments"] }),
     queryClient.invalidateQueries({ queryKey: ["loans"] }),
+    queryClient.invalidateQueries({ queryKey: ["bank-accounts"] }),
+    queryClient.invalidateQueries({ queryKey: ["account-transactions"] }),
   ]);
 }
 

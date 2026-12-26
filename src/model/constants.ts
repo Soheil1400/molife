@@ -21,7 +21,7 @@ export type AssetType = string;
 
 export type AssetCategoryId = "cash" | "tether" | "gold" | "crypto" | "stocks";
 
-export type TxType = "income" | "expense";
+export type TxType = "income" | "expense" | "transfer";
 
 export type Locale = "fa" | "en";
 

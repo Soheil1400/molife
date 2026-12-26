@@ -1,7 +1,9 @@
 "use client";
 
 import { ChevronDown } from "lucide-react";
+import { PaymentStatusRow } from "@/component/payment-status-row";
 import { ProviderIcon } from "@/component/provider-icon";
+import { daysPastDue } from "@/utils/due-date";
 import { formatPlainNumber, formatToman } from "@/utils/format";
 import { monthLabel } from "@/utils/jalali";
 import type { Locale } from "@/model/constants";
@@ -13,15 +15,21 @@ export function InstallmentMonthCard({
   locale,
   dict,
   compact = false,
+  today,
+  payingId,
   openKeys,
   onToggle,
+  onPay,
 }: {
   group: InstallmentMonthGroup;
   locale: Locale;
   dict: Dictionary;
   compact?: boolean;
+  today?: { year: number; month: number; day: number } | null;
+  payingId?: string | null;
   openKeys: string[];
   onToggle: (key: string) => void;
+  onPay?: (id: string) => void;
 }) {
   return (
     <section className={`card p-5 ${compact ? "text-sm" : ""}`}>
@@ -62,26 +70,40 @@ export function InstallmentMonthCard({
               </button>
               {open ? (
                 <div className="space-y-3 border-t border-line px-3 py-3">
-                  {providerGroup.items.map((tx) => (
-                    <div key={tx.id} className="flex items-center justify-between gap-3">
-                      <div>
-                        <p className="font-medium">{tx.name}</p>
-                        <p className={`muted ${compact ? "text-[11px]" : "text-xs"}`}>
-                          {formatPlainNumber(tx.jalaliDay, locale)}{" "}
-                          {monthLabel(tx.jalaliMonth, locale)}
-                        </p>
+                  {providerGroup.items.map((tx) => {
+                    const paid = Boolean(tx.installmentPaidAt);
+                    const overdueDays = !paid && today ? daysPastDue(tx, today) : 0;
+                    return (
+                      <div key={tx.id} className="space-y-2">
+                        <div className="flex items-center justify-between gap-3">
+                          <div>
+                            <p className="font-medium">{tx.name}</p>
+                            <p className={`muted ${compact ? "text-[11px]" : "text-xs"}`}>
+                              {formatPlainNumber(tx.jalaliDay, locale)}{" "}
+                              {monthLabel(tx.jalaliMonth, locale)}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <span className={`rounded-full bg-card px-2 py-1 font-semibold ${compact ? "text-[11px]" : "text-xs"}`}>
+                              {dict.installmentOf}{" "}
+                              {formatPlainNumber(tx.installmentIndex ?? 1, locale)}
+                            </span>
+                            <p className={`${compact ? "text-xs" : "text-sm"} font-semibold text-ink`}>
+                              {formatToman(tx.amount, locale)}
+                            </p>
+                          </div>
+                        </div>
+                        <PaymentStatusRow
+                          paid={paid}
+                          overdueDays={overdueDays}
+                          paying={Boolean(payingId)}
+                          locale={locale}
+                          dict={dict}
+                          onPay={onPay ? () => onPay(tx.id) : undefined}
+                        />
                       </div>
-                      <div className="flex items-center gap-2">
-                        <span className={`rounded-full bg-card px-2 py-1 font-semibold ${compact ? "text-[11px]" : "text-xs"}`}>
-                          {dict.installmentOf}{" "}
-                          {formatPlainNumber(tx.installmentIndex ?? 1, locale)}
-                        </span>
-                        <p className={`${compact ? "text-xs" : "text-sm"} font-semibold text-ink`}>
-                          {formatToman(tx.amount, locale)}
-                        </p>
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               ) : null}
             </div>

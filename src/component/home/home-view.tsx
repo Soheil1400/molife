@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { ClipboardList, HandCoins, Wallet } from "lucide-react";
+import { ClipboardList, HandCoins, Landmark, Wallet } from "lucide-react";
 import { BrandLogo } from "@/component/brand-logo";
 import { HomeSummary } from "@/component/home/home-summary";
 import { PageHeader } from "@/component/page-header";
@@ -11,13 +11,14 @@ import { useApp } from "@/component/providers";
 import { Skeleton } from "@/component/skeleton";
 import { sumLiveValue } from "@/utils/assets";
 import { sumByType } from "@/utils/home";
-import { assetsQuery, profileQuery, transactionsQuery } from "@/utils/queries";
+import { BANK_BALANCE_MASK, formatBankBalance, sumBankBalances } from "@/utils/bank-accounts";
+import { assetsQuery, bankAccountsQuery, profileQuery, transactionsQuery } from "@/utils/queries";
 import { formatJalaliMonthYear } from "@/utils/jalali";
 import { welcomeTitle } from "@/utils/profile";
 import { useJalaliToday } from "@/utils/use-jalali-today";
 
 export function HomeView() {
-  const { dict, locale } = useApp();
+  const { dict, locale, hideBalances } = useApp();
   const today = useJalaliToday();
   const transactionsQueryResult = useQuery({
     ...transactionsQuery(today?.year ?? 0, today?.month ?? 0),
@@ -25,6 +26,7 @@ export function HomeView() {
   });
   const assetsQueryResult = useQuery(assetsQuery());
   const profileQueryResult = useQuery(profileQuery());
+  const bankAccountsQueryResult = useQuery(bankAccountsQuery());
 
   const transactions = transactionsQueryResult.data?.transactions ?? [];
   const totalAssets = sumLiveValue(assetsQueryResult.data?.assets ?? []);
@@ -33,7 +35,8 @@ export function HomeView() {
     !today ||
     transactionsQueryResult.isPending ||
     assetsQueryResult.isPending ||
-    profileQueryResult.isPending;
+    profileQueryResult.isPending ||
+    bankAccountsQueryResult.isPending;
 
   const income = sumByType(transactions, "income");
   const expense = sumByType(transactions, "expense");
@@ -55,6 +58,7 @@ export function HomeView() {
             <Skeleton className="h-16" />
           </div>
         </section>
+        <Skeleton className="mb-4 h-[76px]" />
         <div className="mb-4 grid grid-cols-3 gap-2">
           <Skeleton className="h-16" />
           <Skeleton className="h-16" />
@@ -97,6 +101,7 @@ export function HomeView() {
               <Skeleton className="h-16" />
             </div>
           </section>
+          <Skeleton className="mb-4 h-[76px]" />
           <div className="mb-4 grid grid-cols-3 gap-2">
             <Skeleton className="h-16" />
             <Skeleton className="h-16" />
@@ -112,7 +117,23 @@ export function HomeView() {
             locale={locale}
             dict={dict}
             goalAmount={profile?.goalAmount ?? null}
+            hidden={hideBalances}
+            showPrivacyToggle
           />
+
+          <Link href="/bank-accounts" className="card mb-4 flex items-center gap-3 p-4">
+            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-bg">
+              <Landmark size={20} aria-hidden="true" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-bold">{dict.bankAccounts}</span>
+              <span className="muted mt-0.5 block text-xs">
+                {hideBalances
+                  ? BANK_BALANCE_MASK
+                  : `${formatBankBalance(sumBankBalances(bankAccountsQueryResult.data?.accounts ?? []), locale)} ${dict.tomanUnit}`}
+              </span>
+            </span>
+          </Link>
 
           <div className="mb-4 grid grid-cols-3 gap-2">
             {[

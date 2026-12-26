@@ -30,5 +30,6 @@ export function transactionSubtitle(
   if (tx.provider) {
     return `${dict[tx.provider as keyof typeof dict] ?? tx.provider} · ${dict.installmentOf} ${formatPlainNumber(tx.installmentIndex ?? 1, locale)}/${formatPlainNumber(tx.installmentCount ?? 1, locale)} · ${date}`;
   }
+  if (tx.type === "transfer") return `${dict.transferBetweenAccounts} · ${date}`;
   return `${customCategoryName ?? transactionCategoryLabel(tx.category, dict)} · ${date}`;
 }

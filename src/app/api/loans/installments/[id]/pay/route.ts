@@ -1,10 +1,12 @@
 import { prisma } from "@/server/prisma";
 import { requireUser } from "@/server/require-user";
+import { resolvePaymentAccountId } from "@/server/payment-account";
+import { applyBalanceDeltas } from "@/server/tx-ledger";
 import { jalaliToDate } from "@/utils/jalali";
 import { tehranReminderDate } from "@/utils/notification-rules";
 
 export async function POST(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
   const user = await requireUser();
@@ -15,21 +17,30 @@ export async function POST(
   if (!existing) return Response.json({ error: "notFound" }, { status: 404 });
   if (existing.loanPaidAt) return Response.json({ transaction: existing });
 
+  const body = await request.json().catch(() => null);
   const now = new Date();
   const paidDate = tehranReminderDate(now);
 
   // The existing schedule row becomes the expense. A conditional update keeps
   // repeat clicks, retries and simultaneous requests from recording it twice.
-  await prisma.transaction.updateMany({
-    where: { ...where, loanPaidAt: null },
-    data: {
-      loanPaidAt: now,
-      loanDueDate: existing.date,
-      ...paidDate,
-      date: jalaliToDate(paidDate.jalaliYear, paidDate.jalaliMonth, paidDate.jalaliDay),
-    },
+  const result = await prisma.$transaction(async (tx) => {
+    const resolved = await resolvePaymentAccountId(user.userId, existing.accountId, body, tx);
+    if (!resolved.ok) return resolved;
+    const updated = await tx.transaction.updateMany({
+      where: { ...where, loanPaidAt: null },
+      data: {
+        loanPaidAt: now,
+        loanDueDate: existing.date,
+        accountId: resolved.accountId,
+        ...paidDate,
+        date: jalaliToDate(paidDate.jalaliYear, paidDate.jalaliMonth, paidDate.jalaliDay),
+      },
+    });
+    const paid = await tx.transaction.findFirst({ where });
+    if (updated.count > 0 && paid) await applyBalanceDeltas(tx, user.userId, paid, 1);
+    return { transaction: paid };
   });
-  const transaction = await prisma.transaction.findFirst({ where });
-  if (!transaction) return Response.json({ error: "notFound" }, { status: 404 });
-  return Response.json({ transaction });
+  if (!("transaction" in result)) return Response.json({ error: result.error }, { status: 400 });
+  if (!result.transaction) return Response.json({ error: "notFound" }, { status: 404 });
+  return Response.json({ transaction: result.transaction });
 }

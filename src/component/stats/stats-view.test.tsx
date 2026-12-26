@@ -16,6 +16,7 @@ vi.mock("@/utils/use-jalali-today", () => {
 vi.mock("@/utils/queries", () => ({
   statsQuery: () => ({ queryKey: ["stats"], queryFn: async () => ({ year: 1405, month: 10, income: 100000, expense: 40000, categories: { daily: 40000 }, incomeCategories: {}, monthly: [], years: [1405], currentYear: 1405 }) }),
   transactionsQuery: () => ({ queryKey: ["transactions"], queryFn: async () => ({ transactions: [] }) }),
+  bankAccountsQuery: () => ({ queryKey: ["bank-accounts"], queryFn: async () => ({ accounts: [] }) }),
 }));
 vi.mock("@/component/stats/category-tx-drawer", () => ({ CategoryTxDrawer: ({ category }: { category: string }) => <div role="dialog">{category}</div> }));
 afterEach(cleanup);

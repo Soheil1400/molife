@@ -14,9 +14,13 @@ describe("recorded expense queries", () => {
   it("excludes unpaid loan schedules from transaction history", async () => {
     findMany.mockResolvedValue([]);
     await getTransactions(new Request("https://example.test/api/transactions?year=1405&month=10"));
-    expect(recordedTransactions.OR).toEqual([{ loanPlanId: null }, { loanPaidAt: { not: null } }]);
+    expect(recordedTransactions.OR).toEqual([
+      { AND: [{ loanPlanId: null }, { installmentPlanId: null }] },
+      { loanPlanId: { not: null }, loanPaidAt: { not: null } },
+      { installmentPlanId: { not: null }, installmentPaidAt: { not: null } },
+    ]);
     expect(findMany).toHaveBeenCalledWith(expect.objectContaining({
-      where: { userId: "owner", jalaliYear: 1405, jalaliMonth: 10, ...recordedTransactions },
+      where: { userId: "owner", jalaliYear: 1405, jalaliMonth: 10, AND: [recordedTransactions] },
     }));
   });
 
@@ -24,8 +28,8 @@ describe("recorded expense queries", () => {
     findMany.mockResolvedValueOnce([{ type: "expense", amount: 250, jalaliMonth: 10, category: "loan" }])
       .mockResolvedValueOnce([{ jalaliYear: 1405 }]);
     const response = await getStats(new Request("https://example.test/api/stats?year=1405&month=10"));
-    expect(findMany).toHaveBeenNthCalledWith(1, { where: { userId: "owner", jalaliYear: 1405, jalaliMonth: 10, ...recordedTransactions } });
-    expect(findMany).toHaveBeenNthCalledWith(2, expect.objectContaining({ where: { userId: "owner", ...recordedTransactions } }));
+    expect(findMany).toHaveBeenNthCalledWith(1, { where: { userId: "owner", type: { in: ["income", "expense"] }, jalaliYear: 1405, jalaliMonth: 10, ...recordedTransactions } });
+    expect(findMany).toHaveBeenNthCalledWith(2, expect.objectContaining({ where: { userId: "owner", type: { in: ["income", "expense"] }, ...recordedTransactions } }));
     const stats = await response.json();
     expect(stats.expense).toBe(250);
     expect(stats.categories.loan).toBe(250);

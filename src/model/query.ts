@@ -2,7 +2,7 @@ import type { MarketCatalogResponse, MarketQuote } from "@/model/market";
 
 export type HomeTx = {
   id: string;
-  type: "income" | "expense";
+  type: "income" | "expense" | "transfer";
   name: string;
   amount: number;
   category: string;
@@ -15,6 +15,8 @@ export type HomeTx = {
   installmentPlanId?: string | null;
   loanPlanId: string | null;
   quantity?: number;
+  accountId?: string | null;
+  toAccountId?: string | null;
 };
 
 export type AssetRecord = {
@@ -55,6 +57,7 @@ export type InstallmentTx = {
   installmentIndex: number | null;
   installmentCount: number | null;
   installmentPlanId?: string | null;
+  installmentPaidAt?: string | null;
 };
 
 export type LoanTx = {

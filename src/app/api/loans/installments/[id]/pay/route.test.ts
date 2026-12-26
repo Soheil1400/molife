@@ -1,13 +1,26 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "./route";
+import { resolvePaymentAccountId } from "@/server/payment-account";
 import { tehranReminderDate } from "@/utils/notification-rules";
 import { jalaliToDate } from "@/utils/jalali";
 
-const { requireUser, findFirst, updateMany } = vi.hoisted(() => ({
-  requireUser: vi.fn(), findFirst: vi.fn(), updateMany: vi.fn(),
+const { requireUser, findFirst, updateMany, transaction } = vi.hoisted(() => ({
+  requireUser: vi.fn(), findFirst: vi.fn(), updateMany: vi.fn(), transaction: vi.fn(),
 }));
 vi.mock("@/server/require-user", () => ({ requireUser }));
-vi.mock("@/server/prisma", () => ({ prisma: { transaction: { findFirst, updateMany } } }));
+vi.mock("@/server/prisma", () => ({
+  prisma: {
+    transaction: { findFirst, updateMany },
+    bankAccount: { findFirst: vi.fn() },
+    $transaction: transaction,
+  },
+}));
+vi.mock("@/server/payment-account", () => ({
+  resolvePaymentAccountId: vi.fn(async () => ({ accountId: null })),
+}));
+vi.mock("@/server/tx-ledger", () => ({
+  applyBalanceDeltas: vi.fn(async () => undefined),
+}));
 
 const due = jalaliToDate(1405, 11, 12);
 const context = { params: Promise.resolve({ id: "installment-1" }) };
@@ -19,6 +32,11 @@ describe("confirm loan payment", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-12-25T21:15:00Z"));
     requireUser.mockResolvedValue({ userId: "owner" });
+    vi.mocked(resolvePaymentAccountId).mockResolvedValue({ ok: true, accountId: null });
+    transaction.mockImplementation(async (callback: (tx: unknown) => unknown) => callback({
+      transaction: { findFirst, updateMany },
+      bankAccount: { findFirst: vi.fn() },
+    }));
   });
   afterEach(() => vi.useRealTimers());
 
@@ -32,7 +50,7 @@ describe("confirm loan payment", () => {
     expect(response.status).toBe(200);
     expect(updateMany).toHaveBeenCalledExactlyOnceWith({
       where: { id: "installment-1", userId: "owner", loanPlanId: { not: null }, loanPaidAt: null },
-      data: { loanPaidAt: new Date(), loanDueDate: due, date: jalaliToDate(paymentDate.jalaliYear, paymentDate.jalaliMonth, paymentDate.jalaliDay), ...paymentDate },
+      data: { loanPaidAt: new Date(), loanDueDate: due, accountId: null, date: jalaliToDate(paymentDate.jalaliYear, paymentDate.jalaliMonth, paymentDate.jalaliDay), ...paymentDate },
     });
     expect((await response.json()).transaction.amount).toBe(100);
   });

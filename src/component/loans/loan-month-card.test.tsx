@@ -2,6 +2,8 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LoanMonthCard } from "@/component/loans/loan-month-card";
+import { daysPastDue } from "@/utils/due-date";
+import { formatPlainNumber } from "@/utils/format";
 import { t } from "@/utils/i18n";
 import { queryKeys } from "@/utils/queries";
 import type { LoanMonthGroup } from "@/model/loan";
@@ -67,7 +69,8 @@ describe("LoanMonthCard", () => {
     const onPay = vi.fn();
     const props = { locale: "fa" as const, dict, today: { year: 1405, month: 11, day: 1 }, onPay };
     const view = render(<QueryClientProvider client={client}><LoanMonthCard group={group} {...props} /></QueryClientProvider>);
-    expect(screen.getByText(dict.loanOverdue)).toBeInTheDocument();
+    const overdueDays = daysPastDue(group.banks[0].items[0], props.today);
+    expect(screen.getByText(`${formatPlainNumber(overdueDays, "fa")} ${dict.loanOverdueDays}`)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: dict.loanMarkPaid }));
     expect(onPay).toHaveBeenCalledWith("1");
     view.rerender(<QueryClientProvider client={client}><LoanMonthCard group={group} {...props} payingId="1" /></QueryClientProvider>);
@@ -76,6 +79,6 @@ describe("LoanMonthCard", () => {
     view.rerender(<QueryClientProvider client={client}><LoanMonthCard group={paid} {...props} compact /></QueryClientProvider>);
     expect(screen.queryByRole("button", { name: dict.loanMarkPaid })).not.toBeInTheDocument();
     expect(screen.getByText(dict.loanPaid)).toBeInTheDocument();
-    expect(screen.queryByText(dict.loanOverdue)).not.toBeInTheDocument();
+    expect(screen.queryByText(new RegExp(dict.loanOverdueDays))).not.toBeInTheDocument();
   });
 });

@@ -1,7 +1,14 @@
 import { prisma } from "@/server/prisma";
 import { requireUser } from "@/server/require-user";
 import { canUseTransactionCategory } from "@/server/transaction-categories";
+import { applyBalanceDeltas, ownedAccountId, resolvePostedAccountId } from "@/server/tx-ledger";
 import { getJalaliParts, jalaliToDate } from "@/utils/jalali";
+
+function parseType(value: unknown, fallback: string) {
+  if (value === "income" || value === "expense" || value === "transfer") return value;
+  if (fallback === "income" || fallback === "expense" || fallback === "transfer") return fallback;
+  return "expense";
+}
 
 export async function PATCH(
   request: Request,
@@ -20,33 +27,83 @@ export async function PATCH(
   }
 
   const body = await request.json().catch(() => null);
-  const type = body?.type === "income" ? "income" : body?.type === "expense" ? "expense" : existing.type;
-  const name = String(body?.name ?? existing.name).trim();
+  const type = parseType(body?.type, existing.type);
   const amount = Math.round(Number(body?.amount ?? existing.amount));
   const quantity = Number(body?.quantity ?? existing.quantity) || 1;
-  const category = String(body?.category ?? existing.category);
-  if (!name || amount <= 0 || !(await canUseTransactionCategory(user.userId, type, category))) {
-    return Response.json({ error: "invalid" }, { status: 400 });
-  }
+  if (amount <= 0) return Response.json({ error: "invalid" }, { status: 400 });
 
   const today = getJalaliParts();
   const year = Number(body?.year) || existing.jalaliYear || today.year;
   const month = Number(body?.month) || existing.jalaliMonth || today.month;
   const day = Number(body?.day) || existing.jalaliDay || today.day;
 
-  const transaction = await prisma.transaction.update({
-    where: { id },
-    data: {
-      type,
-      name,
-      amount,
-      quantity,
-      category,
-      date: jalaliToDate(year, month, day),
-      jalaliYear: year,
-      jalaliMonth: month,
-      jalaliDay: day,
-    },
+  if (type === "transfer") {
+    const fromAccountId = await ownedAccountId(
+      user.userId,
+      typeof body?.accountId === "string" ? body.accountId : existing.accountId,
+    );
+    const toAccountId = await ownedAccountId(
+      user.userId,
+      typeof body?.toAccountId === "string" ? body.toAccountId : existing.toAccountId,
+    );
+    if (!fromAccountId || !toAccountId || fromAccountId === toAccountId) {
+      return Response.json({ error: "invalid" }, { status: 400 });
+    }
+    const name = String(body?.name ?? existing.name).trim() || "انتقال بین حساب‌ها";
+    const transaction = await prisma.$transaction(async (tx) => {
+      await applyBalanceDeltas(tx, user.userId, existing, -1);
+      const updated = await tx.transaction.update({
+        where: { id },
+        data: {
+          type,
+          name,
+          amount,
+          quantity: 1,
+          category: "transfer",
+          date: jalaliToDate(year, month, day),
+          jalaliYear: year,
+          jalaliMonth: month,
+          jalaliDay: day,
+          accountId: fromAccountId,
+          toAccountId,
+        },
+      });
+      await applyBalanceDeltas(tx, user.userId, updated, 1);
+      return updated;
+    });
+    return Response.json({ transaction });
+  }
+
+  const name = String(body?.name ?? existing.name).trim();
+  const category = String(body?.category ?? existing.category);
+  if (!name || !(await canUseTransactionCategory(user.userId, type, category))) {
+    return Response.json({ error: "invalid" }, { status: 400 });
+  }
+
+  const accountId = body && "accountId" in body
+    ? await resolvePostedAccountId(user.userId, body.accountId)
+    : existing.accountId;
+
+  const transaction = await prisma.$transaction(async (tx) => {
+    await applyBalanceDeltas(tx, user.userId, existing, -1);
+    const updated = await tx.transaction.update({
+      where: { id },
+      data: {
+        type,
+        name,
+        amount,
+        quantity,
+        category,
+        date: jalaliToDate(year, month, day),
+        jalaliYear: year,
+        jalaliMonth: month,
+        jalaliDay: day,
+        accountId,
+        toAccountId: null,
+      },
+    });
+    await applyBalanceDeltas(tx, user.userId, updated, 1);
+    return updated;
   });
 
   return Response.json({ transaction });
@@ -66,6 +123,9 @@ export async function DELETE(
   if (existing.installmentPlanId || existing.loanPlanId) {
     return Response.json({ error: "locked" }, { status: 403 });
   }
-  await prisma.transaction.delete({ where: { id } });
+  await prisma.$transaction(async (tx) => {
+    await applyBalanceDeltas(tx, user.userId, existing, -1);
+    await tx.transaction.delete({ where: { id } });
+  });
   return Response.json({ ok: true });
 }

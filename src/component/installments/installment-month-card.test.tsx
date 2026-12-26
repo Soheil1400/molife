@@ -62,5 +62,24 @@ describe("InstallmentMonthCard", () => {
       />,
     );
     expect(screen.getByText("تست")).toBeInTheDocument();
+    expect(screen.getByText(dict.loanUnpaid)).toBeInTheDocument();
+  });
+
+  it("asks to pay an unpaid installment", async () => {
+    const user = userEvent.setup();
+    const onPay = vi.fn();
+    render(
+      <InstallmentMonthCard
+        group={group}
+        locale="fa"
+        dict={dict}
+        today={{ year: 1405, month: 9, day: 30 }}
+        openKeys={["1405-9-snapp"]}
+        onToggle={vi.fn()}
+        onPay={onPay}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: dict.loanMarkPaid }));
+    expect(onPay).toHaveBeenCalledWith("1");
   });
 });

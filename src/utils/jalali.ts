@@ -57,6 +57,19 @@ export function jalaliWeekday(year: number, month: number, day: number) {
   return jalaliToDate(year, month, day).getDay();
 }
 
+export function addJalaliDays(year: number, month: number, day: number, delta: number) {
+  const date = jalaliToDate(year, month, day);
+  date.setDate(date.getDate() + delta);
+  return getJalaliParts(date);
+}
+
+export function jalaliWeekRange(year: number, month: number, day: number) {
+  const daysFromSaturday = (jalaliWeekday(year, month, day) + 1) % 7;
+  const start = addJalaliDays(year, month, day, -daysFromSaturday);
+  const end = addJalaliDays(start.year, start.month, start.day, 6);
+  return { start, end };
+}
+
 export function shiftJalaliMonth(year: number, month: number, delta: number) {
   const next = month + delta;
   if (next < 1) return { year: year - 1, month: 12 };

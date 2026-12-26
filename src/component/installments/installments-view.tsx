@@ -1,56 +1,94 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChartNoAxesColumn, History } from "lucide-react";
 import { BackButton } from "@/component/back-button";
 import { HistoryDrawer } from "@/component/history-drawer";
 import { InstallmentMonthCard } from "@/component/installments/installment-month-card";
 import { InstallmentStatusDrawer } from "@/component/installments/installment-status-drawer";
 import { PageHeader } from "@/component/page-header";
+import { PaymentAccountDrawer } from "@/component/payment-account-drawer";
 import { useApp } from "@/component/providers";
 import { CardSkeleton, PageHeaderSkeleton } from "@/component/skeleton";
-import { isPastDue } from "@/utils/due-date";
+import { Snackbar } from "@/component/snackbar";
+import { api } from "@/utils/client";
 import { groupInstallments } from "@/utils/installment-groups";
 import { summarizeInstallments } from "@/utils/installment-status";
-import { installmentsQuery } from "@/utils/queries";
+import { persistLastAccountId } from "@/utils/last-account";
+import { bankAccountsQuery, installmentsQuery, invalidateTransactionQueries } from "@/utils/queries";
 import { useJalaliToday } from "@/utils/use-jalali-today";
+import type { Snack } from "@/model/ui";
 
 export function InstallmentsView() {
-  const { dict, locale } = useApp();
+  const { dict, locale, hideBalances } = useApp();
   const today = useJalaliToday();
+  const queryClient = useQueryClient();
   const [openKeys, setOpenKeys] = useState<string[]>([]);
   const [historyOpenKeys, setHistoryOpenKeys] = useState<string[]>([]);
   const [statusOpen, setStatusOpen] = useState(false);
   const [statusVisible, setStatusVisible] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [historyVisible, setHistoryVisible] = useState(false);
+  const [payingId, setPayingId] = useState<string | null>(null);
+  const [payVisible, setPayVisible] = useState(false);
+  const [snack, setSnack] = useState<Snack | null>(null);
+  const snackTimer = useRef<number | null>(null);
   const installmentsQueryResult = useQuery(installmentsQuery());
+  const accountsQuery = useQuery(bankAccountsQuery());
   const transactions = installmentsQueryResult.data?.transactions;
   const plans = installmentsQueryResult.data?.plans ?? [];
-  const loading = !today || installmentsQueryResult.isPending;
+  const accounts = accountsQuery.data?.accounts ?? [];
+  const loading = !today || installmentsQueryResult.isPending || accountsQuery.isPending;
   const hasInstallments = plans.length > 0 || (transactions ?? []).length > 0;
 
   const upcoming = useMemo(() => {
-    if (!today) return [];
-    return (transactions ?? []).filter((tx) => !isPastDue(tx, today));
-  }, [transactions, today]);
+    return (transactions ?? []).filter((tx) => !tx.installmentPaidAt);
+  }, [transactions]);
   const past = useMemo(() => {
-    if (!today) return [];
-    return (transactions ?? []).filter((tx) => isPastDue(tx, today));
-  }, [transactions, today]);
+    return (transactions ?? []).filter((tx) => Boolean(tx.installmentPaidAt));
+  }, [transactions]);
   const groups = useMemo(() => {
     if (!today) return [];
     return groupInstallments(upcoming, today);
   }, [upcoming, today]);
   const historyGroups = useMemo(() => {
     if (!today) return [];
-    return groupInstallments(past, today);
+    return groupInstallments(past, today).reverse();
   }, [past, today]);
   const status = useMemo(() => {
-    if (!today) return { total: 0, paid: 0, remaining: 0, items: [] };
-    return summarizeInstallments(plans, transactions ?? [], today);
-  }, [plans, transactions, today]);
+    return summarizeInstallments(plans, transactions ?? []);
+  }, [plans, transactions]);
+
+  useEffect(() => {
+    return () => {
+      if (snackTimer.current) window.clearTimeout(snackTimer.current);
+    };
+  }, []);
+
+  function showSnack(text: string, tone: Snack["tone"] = "ok") {
+    if (snackTimer.current) window.clearTimeout(snackTimer.current);
+    setSnack({ text, tone });
+    snackTimer.current = window.setTimeout(() => {
+      setSnack(null);
+      snackTimer.current = null;
+    }, 3200);
+  }
+
+  const payInstallment = useMutation({
+    mutationFn: ({ id, accountId }: { id: string; accountId: string | null }) =>
+      api(`/api/installments/${encodeURIComponent(id)}/pay`, {
+        method: "POST",
+        body: JSON.stringify({ accountId }),
+      }),
+    onSuccess: async (_data, variables) => {
+      persistLastAccountId(variables.accountId);
+      await invalidateTransactionQueries(queryClient);
+      closePay();
+      showSnack(dict.loanPaymentRecorded);
+    },
+    onError: () => showSnack(dict.error, "err"),
+  });
 
   function toggle(key: string) {
     setOpenKeys((current) =>
@@ -82,6 +120,17 @@ export function InstallmentsView() {
   function closeHistory() {
     setHistoryVisible(false);
     window.setTimeout(() => setHistoryOpen(false), 280);
+  }
+
+  function askPay(id: string) {
+    if (payInstallment.isPending) return;
+    setPayingId(id);
+    requestAnimationFrame(() => setPayVisible(true));
+  }
+
+  function closePay() {
+    setPayVisible(false);
+    window.setTimeout(() => setPayingId(null), 280);
   }
 
   if (loading) {
@@ -131,8 +180,11 @@ export function InstallmentsView() {
                 group={group}
                 locale={locale}
                 dict={dict}
+                today={today}
+                payingId={payInstallment.isPending ? payInstallment.variables?.id ?? payingId : null}
                 openKeys={openKeys}
                 onToggle={toggle}
+                onPay={askPay}
               />
             ))
           )}
@@ -170,6 +222,24 @@ export function InstallmentsView() {
           ))}
         </HistoryDrawer>
       ) : null}
+
+      {payingId ? (
+        <PaymentAccountDrawer
+          visible={payVisible}
+          accounts={accounts}
+          locale={locale}
+          dict={dict}
+          hideBalances={hideBalances}
+          pending={payInstallment.isPending}
+          onClose={closePay}
+          onPick={(accountId) => {
+            if (!payingId || payInstallment.isPending) return;
+            payInstallment.mutate({ id: payingId, accountId });
+          }}
+        />
+      ) : null}
+
+      {snack ? <Snackbar snack={snack} /> : null}
     </main>
   );
 }

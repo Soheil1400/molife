@@ -26,5 +26,5 @@ export function categoryTransactions<T extends { category: string; type: string 
   category: string,
   type: "income" | "expense",
 ) {
-  return transactions.filter((tx) => tx.category === category && tx.type === type);
+  return transactions.filter((tx) => tx.type !== "transfer" && tx.category === category && tx.type === type);
 }

@@ -61,10 +61,10 @@ export function TxRow({
       <div className="flex shrink-0 items-center gap-2">
         <p
           className={`${amountClassName} ${
-            tx.type === "income" ? "text-income" : "text-danger"
+            tx.type === "income" ? "text-income" : tx.type === "transfer" ? "text-ink" : "text-danger"
           }`}
         >
-          {tx.type === "income" ? "+" : "-"}
+          {tx.type === "income" ? "+" : ""}
           {formatToman(tx.amount, locale)}
         </p>
         {showActions ? (

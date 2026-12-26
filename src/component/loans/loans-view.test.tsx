@@ -10,7 +10,7 @@ import type { LoanTx } from "@/model/query";
 const dict = t("fa");
 const { apiMock } = vi.hoisted(() => ({ apiMock: vi.fn() }));
 vi.mock("@/utils/client", () => ({ api: apiMock }));
-vi.mock("@/component/providers", () => ({ useApp: () => ({ dict: t("fa"), locale: "fa" }) }));
+vi.mock("@/component/providers", () => ({ useApp: () => ({ dict: t("fa"), locale: "fa", hideBalances: false }) }));
 vi.mock("@/utils/use-jalali-today", () => {
   const today = { year: 1405, month: 10, day: 5 };
   return { useJalaliToday: () => today };
@@ -32,6 +32,9 @@ describe("loan payment flow", () => {
     apiMock.mockImplementation(async (url: string, init?: RequestInit) => {
       if (url === "/api/loans/catalog") return { banks: [{ id: "melli", fa: "بانک ملی", en: "Bank Melli", logo: "" }], offers: [] };
       if (url === "/api/loans") return { plans: [plan], transactions: [installment] };
+      if (url === "/api/bank-accounts") {
+        return { accounts: [{ id: "acc-1", bankSlug: "melli", name: "حقوق", balance: "1000000", lastFourDigits: null, isDefault: true, sortOrder: 0 }] };
+      }
       if (url === "/api/loans/installments/payment-1/pay" && init?.method === "POST") {
         installment = { ...installment, loanPaidAt: "2026-12-25T10:00:00Z", jalaliMonth: 10, jalaliDay: 5 };
         return { transaction: installment };
@@ -43,11 +46,16 @@ describe("loan payment flow", () => {
     const user = userEvent.setup();
     render(<QueryClientProvider client={client}><LoansView /></QueryClientProvider>);
     const pay = await screen.findByRole("button", { name: dict.loanMarkPaid });
-    expect(screen.getByText(dict.loanOverdue)).toBeInTheDocument();
+    expect(screen.getByText(new RegExp(dict.loanOverdueDays))).toBeInTheDocument();
     await user.click(pay);
+    expect(await screen.findByText(dict.payFromAccount)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /حقوق/ }));
     await screen.findByText(dict.emptyUpcomingLoans);
     expect(screen.queryByRole("button", { name: dict.loanMarkPaid })).not.toBeInTheDocument();
-    expect(apiMock).toHaveBeenCalledWith("/api/loans/installments/payment-1/pay", { method: "POST" });
+    expect(apiMock).toHaveBeenCalledWith("/api/loans/installments/payment-1/pay", {
+      method: "POST",
+      body: JSON.stringify({ accountId: "acc-1" }),
+    });
     await waitFor(() => {
       expect(client.getQueryState(queryKeys.transactions(1405, 10))?.isInvalidated).toBe(true);
       expect(client.getQueryState(queryKeys.stats(1405, 10))?.isInvalidated).toBe(true);

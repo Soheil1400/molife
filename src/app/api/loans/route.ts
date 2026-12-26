@@ -1,6 +1,7 @@
 import { prisma } from "@/server/prisma";
 import { requireUser } from "@/server/require-user";
 import { getBankMap, isKnownBankId } from "@/server/loan-catalog";
+import { defaultAccountId } from "@/server/tx-ledger";
 import { jalaliToDate } from "@/utils/jalali";
 import {
   MAX_LOAN_MONTHS,
@@ -89,6 +90,7 @@ export async function POST(request: Request) {
   const banks = await getBankMap();
   const name = banks[bank]?.fa ?? bank;
   const monthlyPayment = schedule[0]?.amount ?? Math.round(monthlyLoanPayment(principal, annualRate, months));
+  const accountId = await defaultAccountId(user.userId);
 
   const plan = await prisma.loanPlan.create({
     data: {
@@ -116,6 +118,7 @@ export async function POST(request: Request) {
           installmentIndex: item.index,
           installmentCount: schedule.length,
           provider: bank,
+          accountId,
         })),
       },
     },

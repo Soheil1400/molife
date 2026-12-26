@@ -1,10 +1,10 @@
 "use client";
 
-import { Check } from "lucide-react";
 import { BankIcon } from "@/component/bank-icon";
+import { PaymentStatusRow } from "@/component/payment-status-row";
 import { useLoanCatalog } from "@/utils/use-loan-catalog";
 import { formatPlainNumber, formatToman } from "@/utils/format";
-import { isPastDue } from "@/utils/due-date";
+import { daysPastDue } from "@/utils/due-date";
 import { monthLabel } from "@/utils/jalali";
 import type { Locale } from "@/model/constants";
 import type { Dictionary } from "@/model/i18n";
@@ -39,7 +39,8 @@ export function LoanMonthCard({
       <div className="space-y-2">
         {group.banks.flatMap((bankGroup) =>
           bankGroup.items.map((tx) => {
-            const overdue = !tx.loanPaidAt && today && isPastDue(tx, today);
+            const paid = Boolean(tx.loanPaidAt);
+            const overdueDays = !paid && today ? daysPastDue(tx, today) : 0;
             return (
               <div key={tx.id} className="space-y-2 rounded-2xl bg-bg px-3 py-3">
                 <div className="flex items-center justify-between gap-2">
@@ -57,25 +58,14 @@ export function LoanMonthCard({
                     {formatToman(tx.amount, locale)}
                   </p>
                 </div>
-                {tx.loanPaidAt || onPay || overdue ? (
-                  <div dir={locale === "fa" ? "rtl" : "ltr"} className="flex items-center justify-start gap-2">
-                    {overdue ? (
-                      <span className="rounded-full bg-danger/10 px-2 py-0.5 text-[10px] font-semibold text-danger">{dict.loanOverdue}</span>
-                    ) : null}
-                    {tx.loanPaidAt ? (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-income" style={{ marginInlineStart: "auto" }}>
-                        {dict.loanPaid}<Check size={11} />
-                      </span>
-                    ) : onPay ? (
-                      <button type="button" disabled={Boolean(payingId)} aria-busy={payingId === tx.id}
-                        className="accent-btn inline-flex items-center gap-1 whitespace-nowrap disabled:opacity-50"
-                        style={{ marginInlineStart: "auto", borderRadius: 6, minHeight: 24, padding: "3px 7px", fontSize: 11, lineHeight: "14px", fontWeight: 600 }}
-                        onClick={() => onPay(tx.id)}>
-                        {dict.loanMarkPaid}<Check size={11} />
-                      </button>
-                    ) : null}
-                  </div>
-                ) : null}
+                <PaymentStatusRow
+                  paid={paid}
+                  overdueDays={overdueDays}
+                  paying={Boolean(payingId)}
+                  locale={locale}
+                  dict={dict}
+                  onPay={onPay ? () => onPay(tx.id) : undefined}
+                />
               </div>
             );
           }),

@@ -4,6 +4,7 @@ import {
   daysInJalaliMonth,
   getJalaliParts,
   jalaliToDate,
+  jalaliWeekRange,
   formatJalaliMonthYear,
   monthLabel,
   shiftJalaliMonth,
@@ -45,5 +46,16 @@ describe("jalali", () => {
   it("returns month labels", () => {
     expect(monthLabel(10, "fa")).toBe("دی");
     expect(monthLabel(1, "en")).toBe("Farvardin");
+  });
+
+  it("builds a Saturday-to-Friday Jalali week", () => {
+    expect(jalaliWeekRange(1405, 10, 5)).toEqual({
+      start: { year: 1405, month: 10, day: 5 },
+      end: { year: 1405, month: 10, day: 11 },
+    });
+    expect(jalaliWeekRange(1405, 10, 8)).toEqual({
+      start: { year: 1405, month: 10, day: 5 },
+      end: { year: 1405, month: 10, day: 11 },
+    });
   });
 });

@@ -1,7 +1,10 @@
 import type { Prisma } from "@/generated/prisma/client";
 
-// Scheduled loan rows are liabilities, not expenses until explicitly paid.
-// Ordinary transactions and installment purchases retain their existing behavior.
+// Scheduled loan and installment rows are liabilities until explicitly paid.
 export const recordedTransactions = {
-  OR: [{ loanPlanId: null }, { loanPaidAt: { not: null } }],
+  OR: [
+    { AND: [{ loanPlanId: null }, { installmentPlanId: null }] },
+    { loanPlanId: { not: null }, loanPaidAt: { not: null } },
+    { installmentPlanId: { not: null }, installmentPaidAt: { not: null } },
+  ],
 } satisfies Prisma.TransactionWhereInput;

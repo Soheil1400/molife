@@ -76,7 +76,7 @@ describe("installments", () => {
     expect(providerOrder("snapp")).toBeLessThan(providerOrder("tara"));
   });
 
-  it("treats dates before today as history and finished plans as 100 percent", () => {
+  it("treats dates before today as overdue and counts only paid installments toward progress", () => {
     expect(isPastDue({ jalaliYear: 1405, jalaliMonth: 9, jalaliDay: 30 }, { year: 1405, month: 10, day: 1 })).toBe(true);
     expect(isPastDue({ jalaliYear: 1405, jalaliMonth: 10, jalaliDay: 1 }, { year: 1405, month: 10, day: 1 })).toBe(false);
 
@@ -95,6 +95,7 @@ describe("installments", () => {
           installmentIndex: 1,
           installmentCount: 2,
           installmentPlanId: "plan-1",
+          installmentPaidAt: "2026-12-01T10:00:00.000Z",
         },
         {
           id: "b",
@@ -108,12 +109,12 @@ describe("installments", () => {
           installmentIndex: 2,
           installmentCount: 2,
           installmentPlanId: "plan-1",
+          installmentPaidAt: null,
         },
       ],
-      { year: 1405, month: 10, day: 1 },
     );
-    expect(summary.paid).toBe(200);
-    expect(summary.remaining).toBe(0);
-    expect(summary.items[0]?.progress).toBe(100);
+    expect(summary.paid).toBe(100);
+    expect(summary.remaining).toBe(100);
+    expect(summary.items[0]?.progress).toBe(50);
   });
 });

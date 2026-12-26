@@ -24,8 +24,28 @@ model User {
   loanPlans        LoanPlan[]
   transactionCategories TransactionCategory[]
   debts            Debt[]
+  bankAccounts     BankAccount[]
   pushSubscriptions PushSubscription[]
   priceAlerts       PriceAlert[]
+}
+
+model BankAccount {
+  id             String   @id @default(cuid())
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bankSlug       String
+  name           String
+  balance        BigInt
+  lastFourDigits String?
+  isDefault      Boolean  @default(false)
+  sortOrder      Int
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  transactions         Transaction[] @relation("TxAccount")
+  incomingTransfers    Transaction[] @relation("TxToAccount")
+
+  @@index([userId, sortOrder])
 }
 
 model TransactionCategory {
@@ -74,6 +94,7 @@ model Transaction {
   jalaliDay          Int
   installmentPlanId  String?
   installmentPlan    InstallmentPlan? @relation(fields: [installmentPlanId], references: [id], onDelete: SetNull)
+  installmentPaidAt  DateTime?
   loanPlanId         String?
   loanPaidAt         DateTime?
   loanDueDate        DateTime?
@@ -82,12 +103,18 @@ model Transaction {
   installmentCount   Int?
   provider           String?
   planType           String?
+  accountId          String?
+  account            BankAccount?     @relation("TxAccount", fields: [accountId], references: [id], onDelete: SetNull)
+  toAccountId        String?
+  toAccount          BankAccount?     @relation("TxToAccount", fields: [toAccountId], references: [id], onDelete: SetNull)
   createdAt          DateTime         @default(now())
   updatedAt          DateTime         @updatedAt
 
   @@index([userId, jalaliYear, jalaliMonth])
   @@index([userId, installmentPlanId])
   @@index([userId, loanPlanId])
+  @@index([userId, accountId])
+  @@index([userId, toAccountId])
 }
 
 model InstallmentPlan {

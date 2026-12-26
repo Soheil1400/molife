@@ -13,11 +13,14 @@ describe("transaction steps", () => {
     const user = userEvent.setup();
     const onExpense = vi.fn();
     const onIncome = vi.fn();
-    render(<TxTypeStep dict={dict} onExpense={onExpense} onIncome={onIncome} />);
+    const onTransfer = vi.fn();
+    render(<TxTypeStep dict={dict} onExpense={onExpense} onIncome={onIncome} onTransfer={onTransfer} />);
     await user.click(screen.getByRole("button", { name: dict.expense }));
     await user.click(screen.getByRole("button", { name: dict.income }));
+    await user.click(screen.getByRole("button", { name: dict.transferBetweenAccounts }));
     expect(onExpense).toHaveBeenCalledOnce();
     expect(onIncome).toHaveBeenCalledOnce();
+    expect(onTransfer).toHaveBeenCalledOnce();
   });
 
   it("lets the user pick cash or installment", async () => {
