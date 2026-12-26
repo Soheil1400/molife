@@ -1,5 +1,5 @@
 import type { MarketCatalogSeedItem, MarketCategory } from "@/model/market";
-import { IRAN_LEVERAGED_CATALOG, IRAN_STOCK_CATALOG } from "@/utils/iran-markets";
+import { IRAN_FIXED_INCOME_CATALOG, IRAN_LEVERAGED_CATALOG, IRAN_SILVER_CATALOG, IRAN_STOCK_CATALOG } from "@/utils/iran-markets";
 
 import { CURRENCY_CATALOG } from "@/utils/currencies";
 
@@ -15,6 +15,8 @@ export const MARKET_CATEGORIES: MarketCategory[] = [
   { id: "currency", fa: "صرافی", en: "Exchange rates" },
   { id: "iranStocks", fa: "سهام بورس ایران", en: "Iran stocks" },
   { id: "iranLeveraged", fa: "صندوق‌های اهرمی بورس ایران", en: "Iran leveraged funds" },
+  { id: "iranSilver", fa: "صندوق‌های نقره", en: "Silver funds" },
+  { id: "iranFixedIncome", fa: "صندوق‌های درآمد ثابت", en: "Fixed-income funds" },
 ];
 
 export const MARKET_CATALOG: MarketSeedItem[] = [
@@ -188,6 +190,8 @@ export const MARKET_CATALOG: MarketSeedItem[] = [
   ...CURRENCY_CATALOG,
   ...IRAN_STOCK_CATALOG,
   ...IRAN_LEVERAGED_CATALOG,
+  ...IRAN_SILVER_CATALOG,
+  ...IRAN_FIXED_INCOME_CATALOG,
 ];
 
 export const MARKET_CATALOG_MAP = Object.fromEntries(

@@ -717,6 +717,22 @@ function goldFundDescription(item: MarketSeedItem, locale: Locale) {
   return `${name} is a gold investment fund listed on Iran’s stock exchange.\nIts main assets are usually gold deposit certificates, coins, or gold-backed securities.\nUnit prices follow the local gold rate and inflation expectations.\nUnits are bought and sold through a broker during market hours.`;
 }
 
+function silverFundDescription(item: MarketSeedItem, locale: Locale) {
+  const name = marketLabel(item, locale);
+  if (locale === "fa") {
+    return `${name} یک صندوق کالایی نقره قابل معامله در بورس کالاست، نه انس نقره جهانی.\nدارایی اصلی آن معمولاً گواهی سپرده شمش نقره است و قیمت واحد به تومان نمایش داده می‌شود.\nارزش واحدها با نرخ نقره داخلی، دلار و انتظارات تورمی تغییر می‌کند.\nخرید و فروش از طریق کارگزاری و در ساعات معاملات صندوق‌های کالایی انجام می‌شود.`;
+  }
+  return `${name} is a listed silver commodity fund on Iran’s mercantile exchange, not the global silver ounce.\nIts main asset is usually a silver bullion deposit certificate, and the unit price is shown in toman.\nUnit values follow the local silver rate, the dollar, and inflation expectations.\nUnits are bought and sold through a broker during commodity-fund hours.`;
+}
+
+function fixedIncomeFundDescription(item: MarketSeedItem, locale: Locale) {
+  const name = marketLabel(item, locale);
+  if (locale === "fa") {
+    return `${name} یک صندوق درآمد ثابت قابل معامله در بورس ایران است.\nدارایی آن بیشتر اوراق با درآمد ثابت و سپرده بانکی است و نوسان روزانه معمولاً کم است.\nقیمت واحد به تومان و با دقت اعشار کافی نمایش داده می‌شود و بازدهی دوره‌ای در همین صفحه آمده است.\nاگر بازده یک‌ماهه موجود باشد، سود مؤثر تقریبی سالانه هم از همان بازده محاسبه می‌شود.`;
+  }
+  return `${name} is a listed fixed-income fund on Iran’s stock exchange.\nIts assets are mostly fixed-income securities and bank deposits, so daily moves are usually small.\nThe unit price is shown in toman with extra decimal precision, and period returns are on this page.\nWhen a one-month return is available, an approximate annualized effective yield is also shown.`;
+}
+
 function iranStockDescription(item: MarketSeedItem, locale: Locale) {
   const ticker = locale === "fa" ? item.fa : item.en;
   const company = cleanCompanyName(item.keywords || item.fa);
@@ -758,6 +774,8 @@ export function marketDescription(id: string, locale: Locale) {
     ? `${item.fa} از ارزهای قابل پیگیری در صرافی است.\nقیمت بازار آزاد از شبکه اطلاع رسانی طلا و ارز دریافت می‌شود.\nنرخ نمایش داده‌شده به تومان برای یک واحد ارز است.\nاین قیمت ممکن است با نرخ خرید و فروش صرافی متفاوت باشد.`
     : `${item.en} is a currency tracked in the Exchange rates section.\nThe free-market rate comes from TGJU.\nPrices are quoted in toman per currency unit.\nExchange providers may offer different actual buy and sell rates.`;
   if (item.category === "goldFunds") return goldFundDescription(item, locale);
+  if (item.category === "iranSilver") return silverFundDescription(item, locale);
+  if (item.category === "iranFixedIncome") return fixedIncomeFundDescription(item, locale);
   if (item.category === "iranStocks") return iranStockDescription(item, locale);
   return fallbackDescription(item, locale);
 }

@@ -22,5 +22,7 @@ describe("market descriptions", () => {
     expect(marketDescription("gold", "en")).toContain("gold");
     expect(marketDescription("ir_iro1fold0001", "fa")).toContain("فولاد مبارکه");
     expect(marketDescription("gf_ayar", "fa")).toContain("صندوق عیار");
+    expect(marketDescription("sf_noghrabi", "fa")).toContain("نقره");
+    expect(marketDescription("fi_pasargad", "fa")).toContain("درآمد ثابت");
   });
 });

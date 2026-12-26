@@ -2,7 +2,9 @@
 
 The closed badge and the detail drawer use the same Tehran-displayed schedule.
 Gold and silver spot prices, copper and WTI are approximated with CME Globex hours;
-Brent uses the ICE Europe timetable. These are calendar-based indications, not
+Brent uses the ICE Europe timetable. US Treasury yields (`bond2`, `bond10`, `bond30`)
+use the cash bond session: weekdays 08:00–17:00 New York, with NYSE holidays and
+the same early-close dates as US stocks. These are calendar-based indications, not
 real-time exchange status or a confirmation from each quote provider.
 
 Holiday exceptions are keyed by trade date: on a full closure, the previous

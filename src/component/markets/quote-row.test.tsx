@@ -30,4 +30,10 @@ describe("market quote status", () => {
     render(<MarketQuoteCard {...props} />);
     expect(screen.getByRole("status")).toHaveTextContent("در حال اتصال");
   });
+  it("keeps the symbol name and skeletons the price fields while loading", () => {
+    render(<MarketQuoteCard {...props} loading logo="/brands/gold.svg" />);
+    expect(screen.getByText("عیار")).toBeInTheDocument();
+    expect(screen.queryByText("در حال اتصال")).not.toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveAttribute("aria-busy", "true");
+  });
 });

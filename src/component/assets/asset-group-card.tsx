@@ -10,6 +10,8 @@ import { AssetIcon } from "@/component/asset-icon";
 import { TomanAmount } from "@/component/toman-amount";
 import { currencyCode } from "@/utils/currencies";
 import { cashAccountName, formatAssetQuantity, pnlClass } from "@/utils/assets";
+import { marketKindBadge } from "@/utils/market-catalog";
+import { MarketKindBadge } from "@/component/markets/market-kind-badge";
 import { formatMarketPrice, formatToman } from "@/utils/format";
 import { useLockAppScroll } from "@/utils/use-lock-app-scroll";
 import type { AssetGroup } from "@/model/asset";
@@ -76,7 +78,10 @@ export function AssetGroupCard({
       <div className="flex min-w-0 items-center gap-2">
         <AssetIcon type={group.type} logo={logo} />
         <div className="min-w-0">
-          <p className="text-xs font-semibold">{label}</p>
+          <p className="flex min-w-0 flex-wrap items-center gap-1 text-xs font-semibold">
+            <span className="min-w-0 truncate">{label}</span>
+            <MarketKindBadge label={marketKindBadge(catalogItem ?? undefined, locale)} />
+          </p>
           <p className="muted text-xs leading-4">
             {formatAssetQuantity(group.type, group.quantity, locale, dict, catalogItem)}
           </p>

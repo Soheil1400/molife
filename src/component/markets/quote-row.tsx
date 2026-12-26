@@ -5,9 +5,11 @@ import { useSortable } from "@dnd-kit/react/sortable";
 import { GripVertical, Trophy, WifiOff } from "lucide-react";
 import type { ReactNode } from "react";
 import { MarketClosedBadge } from "@/component/markets/market-session-info";
+import { MarketKindBadge } from "@/component/markets/market-kind-badge";
 import { TrashButton } from "@/component/action-icons";
 import { AnimatedNumber } from "@/component/animated-number";
 import { AppImage } from "@/component/app-image";
+import { Skeleton } from "@/component/skeleton";
 import { formatMarketPrice, formatPercent } from "@/utils/format";
 import { quoteDigits } from "@/utils/market-watchlist";
 import type { Locale } from "@/model/constants";
@@ -15,11 +17,15 @@ import type { MarketCategoryId, MarketQuote } from "@/model/market";
 
 export function QuoteRow({
   quote,
+  marketId,
+  logo,
+  loading = false,
   index,
   locale,
   label,
   staleLabel,
   marketCategory,
+  kindBadge,
   lowLabel,
   highLabel,
   reorderLabel,
@@ -29,12 +35,16 @@ export function QuoteRow({
   onRemove,
   onOpen,
 }: {
-  quote: MarketQuote;
+  quote?: MarketQuote;
+  marketId: string;
+  logo?: string;
+  loading?: boolean;
   index: number;
   locale: Locale;
   label: string;
   staleLabel: string;
   marketCategory?: MarketCategoryId;
+  kindBadge?: string | null;
   lowLabel: string;
   highLabel: string;
   reorderLabel: string;
@@ -45,20 +55,37 @@ export function QuoteRow({
   onOpen: () => void;
 }) {
   const { ref, handleRef, isDragging } = useSortable({
-    id: quote.id,
+    id: marketId,
     index,
     disabled: editing,
     modifiers: [RestrictToVerticalAxis],
   });
+  const action = editing ? (
+    <TrashButton
+      className="flex h-11 w-8 items-center justify-center text-danger"
+      aria-label={removeLabel}
+      onClick={onRemove}
+      size={18}
+    />
+  ) : (
+    <button
+      ref={handleRef}
+      type="button"
+      className="drag-handle muted flex h-11 w-8 items-center justify-center"
+      aria-label={reorderLabel}
+    >
+      <GripVertical size={18} />
+    </button>
+  );
   return (
     <div
       ref={ref}
-      data-quote-id={quote.id}
+      data-quote-id={marketId}
       className={`card quote-card p-4 ${isDragging ? "is-dragging ring-2 ring-accent" : ""} ${
-        editing ? "" : "cursor-pointer"
+        editing || !quote ? "" : "cursor-pointer"
       }`}
       onClick={(event) => {
-        if (editing) return;
+        if (editing || !quote) return;
         if (suppressOpenRef.current) {
           suppressOpenRef.current = false;
           return;
@@ -67,38 +94,51 @@ export function QuoteRow({
         onOpen();
       }}
     >
-      <QuoteContent
-        quote={quote}
-        locale={locale}
-        label={label}
-        staleLabel={staleLabel}
-        marketCategory={marketCategory}
-        lowLabel={lowLabel}
-        highLabel={highLabel}
-        action={editing ? (
-          <TrashButton
-            className="flex h-11 w-8 items-center justify-center text-danger"
-            aria-label={removeLabel}
-            onClick={onRemove}
-            size={18}
-          />
-        ) : (
-          <button
-            ref={handleRef}
-            type="button"
-            className="drag-handle muted flex h-11 w-8 items-center justify-center"
-            aria-label={reorderLabel}
-          >
-            <GripVertical size={18} />
-          </button>
-        )}
-      />
+      {quote ? (
+        <QuoteContent
+          quote={quote}
+          locale={locale}
+          label={label}
+          staleLabel={staleLabel}
+          marketCategory={marketCategory}
+          kindBadge={kindBadge}
+          lowLabel={lowLabel}
+          highLabel={highLabel}
+          action={action}
+        />
+      ) : loading ? (
+        <div className="flex items-start gap-3">
+          {action}
+          <div className="min-w-0 flex-1">
+            <QuotePending
+              label={label}
+              kindBadge={kindBadge}
+              logo={logo}
+              lowLabel={lowLabel}
+              highLabel={highLabel}
+              closed={<MarketClosedBadge id={marketId} category={marketCategory} locale={locale} />}
+            />
+          </div>
+        </div>
+      ) : (
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-3">
+            {action}
+            <div className="min-w-0">
+              <QuoteName label={label} kindBadge={kindBadge} closed={<MarketClosedBadge id={marketId} category={marketCategory} locale={locale} />} />
+              <QuoteConnectionStatus label={staleLabel} />
+            </div>
+          </div>
+          <span className="muted text-xs">—</span>
+        </div>
+      )}
     </div>
   );
 }
 
 type QuoteContentProps = {
   marketCategory?: MarketCategoryId;
+  kindBadge?: string | null;
   quote: MarketQuote;
   locale: Locale;
   label: string;
@@ -113,26 +153,40 @@ export function MarketQuoteCard({
   quote,
   recommended = false,
   marketId,
+  logo,
+  loading = false,
   ...props
 }: Omit<QuoteContentProps, "quote"> & {
   quote?: MarketQuote;
   recommended?: boolean;
   marketId?: string;
+  logo?: string;
+  loading?: boolean;
   onOpen: () => void;
   periodReturn?: { label: string; value: number | null };
 }) {
   const badge = recommended ? (props.locale === "fa" ? "پیشنهادی" : "Suggested") : undefined;
   return (
-    <div className="card quote-card relative p-4">
+    <div className="card quote-card relative p-4" data-quote-id={marketId}>
       {badge ? (
         <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[inherit] border-2 border-accent" />
       ) : null}
       {quote ? (
         <QuoteContent {...props} quote={quote} badge={badge} />
+      ) : loading ? (
+        <QuotePending
+          label={props.label}
+          badge={badge}
+          kindBadge={props.kindBadge}
+          logo={logo}
+          lowLabel={props.lowLabel}
+          highLabel={props.highLabel}
+          closed={marketId ? <MarketClosedBadge id={marketId} category={props.marketCategory} locale={props.locale} /> : null}
+        />
       ) : (
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">
-            <QuoteName label={props.label} badge={badge} closed={marketId ? <MarketClosedBadge id={marketId} category={props.marketCategory} locale={props.locale} /> : null} />
+            <QuoteName label={props.label} badge={badge} kindBadge={props.kindBadge} closed={marketId ? <MarketClosedBadge id={marketId} category={props.marketCategory} locale={props.locale} /> : null} />
             <QuoteConnectionStatus label={props.staleLabel} />
           </div>
           <span className="muted text-xs">—</span>
@@ -158,11 +212,62 @@ export function MarketQuoteCard({
   );
 }
 
-function QuoteName({ label, badge, closed }: { label: string; badge?: string; closed?: ReactNode }) {
+function QuotePending({
+  label,
+  badge,
+  kindBadge,
+  logo,
+  lowLabel,
+  highLabel,
+  closed,
+}: {
+  label: string;
+  badge?: string;
+  kindBadge?: string | null;
+  logo?: string;
+  lowLabel: string;
+  highLabel: string;
+  closed?: ReactNode;
+}) {
+  return (
+    <div role="status" aria-busy="true" aria-label={label}>
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          {logo ? (
+            <AppImage src={logo} size={44} className="h-11 w-11 shrink-0 rounded-full bg-white object-cover" />
+          ) : (
+            <Skeleton className="h-11 w-11 shrink-0 rounded-full" />
+          )}
+          <div className="min-w-0">
+            <QuoteName label={label} badge={badge} kindBadge={kindBadge} closed={closed} />
+          </div>
+        </div>
+        <div className="shrink-0 space-y-2 text-end">
+          <Skeleton className="ms-auto h-4 w-24" />
+          <Skeleton className="ms-auto h-3 w-12" />
+        </div>
+      </div>
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <div className="rounded-lg bg-bg px-3 py-2">
+          <span className="muted text-xs">{lowLabel}: </span>
+          <Skeleton className="mt-1 h-3 w-16" />
+        </div>
+        <div className="rounded-lg bg-bg px-3 py-2">
+          <span className="muted text-xs">{highLabel}: </span>
+          <Skeleton className="mt-1 h-3 w-16" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function QuoteName({ label, badge, kindBadge, closed }: { label: string; badge?: string; kindBadge?: string | null; closed?: ReactNode }) {
   return (
     <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm font-semibold">
       <span className="inline-flex max-w-full min-w-0 items-center gap-1.5">
-        <span className="min-w-0 truncate" title={label}>{label}</span>{closed}
+        <span className="min-w-0 truncate" title={label}>{label}</span>
+        <MarketKindBadge label={kindBadge} />
+        {closed}
       </span>
       {badge ? (
         <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-accent px-1.5 py-0.5 text-[10px] leading-4 text-accent-ink">
@@ -183,6 +288,7 @@ function QuoteContent({
   highLabel,
   action,
   badge,
+  kindBadge,
   marketCategory,
 }: QuoteContentProps & { action?: ReactNode; badge?: string }) {
   const tomanDigits = quoteDigits(quote);
@@ -197,7 +303,7 @@ function QuoteContent({
             className="h-11 w-11 shrink-0 rounded-full bg-white object-cover"
           />
           <div className="min-w-0">
-            <QuoteName label={label} badge={badge} closed={<MarketClosedBadge id={quote.id} category={marketCategory} locale={locale} />} />
+            <QuoteName label={label} badge={badge} kindBadge={kindBadge} closed={<MarketClosedBadge id={quote.id} category={marketCategory} locale={locale} />} />
             {quote.stale ? <QuoteConnectionStatus label={staleLabel} /> : null}
           </div>
         </div>

@@ -47,6 +47,7 @@ export function readOrder(knownIds?: Iterable<string>) {
 
 export function quoteDigits(quote: MarketQuote) {
   if (currencyCode(quote.id) && [quote.price, quote.low, quote.high].some((value) => value != null && !Number.isInteger(value))) return 3;
+  if (quote.id.startsWith("fi_")) return 2;
   return quote.unit === "toman" &&
     [quote.price, quote.low, quote.high].some(
       (value) => value != null && !Number.isInteger(value),

@@ -61,7 +61,7 @@ const TGJU_RIAL_IDS = new Set([
 ]);
 
 export function historyUsesRial(id: string) {
-  return Boolean(currencyCode(id)) || TGJU_RIAL_IDS.has(id) || id.startsWith("gf_") || id.startsWith("ir_") || id.startsWith("lv_");
+  return Boolean(currencyCode(id)) || TGJU_RIAL_IDS.has(id) || id.startsWith("gf_") || id.startsWith("ir_") || id.startsWith("lv_") || id.startsWith("sf_") || id.startsWith("fi_");
 }
 
 export function historyPricesToToman(id: string, points: readonly MarketHistoryPoint[]) {

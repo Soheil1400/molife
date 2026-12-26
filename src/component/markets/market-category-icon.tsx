@@ -8,6 +8,7 @@ import {
   Fuel,
   Globe,
   Landmark,
+  Percent,
   TrendingUp,
   Zap,
   type LucideIcon,
@@ -24,6 +25,8 @@ const CATEGORY_ICONS: Record<MarketCategoryId, { icon: LucideIcon; color: string
   domestic: { icon: Coins, color: "#a16207" },
   iranStocks: { icon: TrendingUp, color: "#16a34a" },
   iranLeveraged: { icon: Zap, color: "#7c3aed" },
+  iranSilver: { icon: Coins, color: "#64748b" },
+  iranFixedIncome: { icon: Percent, color: "#0f766e" },
 };
 
 export function MarketCategoryIcon({

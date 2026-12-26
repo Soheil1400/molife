@@ -9,7 +9,9 @@ export type MarketCategoryId =
   | "onlineGold"
   | "domestic"
   | "iranStocks"
-  | "iranLeveraged";
+  | "iranLeveraged"
+  | "iranSilver"
+  | "iranFixedIncome";
 
 export type MarketCategory = {
   id: MarketCategoryId;

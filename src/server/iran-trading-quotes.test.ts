@@ -18,9 +18,14 @@ describe("exchange quote snapshots", () => {
       price: 103.1,
       iranTrading: { lastPrice: 103.1, closingPrice: 100.2, volume: 10000, value: 1031000, pe: null },
     }));
-    // Cache expiry makes the next request hit the upstream feed again.
     const realDate = Date.now;
-    const spy = vi.spyOn(Date, "now").mockImplementation(() => realDate() + 3000);
+    const early = vi.spyOn(Date, "now").mockImplementation(() => realDate() + 3_000);
+    try {
+      const [cached] = await getMarketQuotes(["gf_ayar"], { fresh: true });
+      expect(cached.stale).toBe(false);
+      expect(cached.price).toBe(fresh.price);
+    } finally { early.mockRestore(); }
+    const spy = vi.spyOn(Date, "now").mockImplementation(() => realDate() + 16_000);
     fetchMock.mockRejectedValue(new Error("offline"));
     try {
       const [stale] = await getMarketQuotes(["gf_ayar"], { fresh: true });

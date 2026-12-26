@@ -6,6 +6,7 @@ import {
   catalogMap,
   isMarketId,
   marketItemMatches,
+  marketKindBadge,
   marketLabel,
 } from "@/utils/market-catalog";
 import {
@@ -39,6 +40,9 @@ describe("markets", () => {
     expect(marketLabel(items.btc, "fa")).toBe("بیت‌کوین");
     expect(marketLabel(items.btc, "en")).toBe("Bitcoin");
     expect(marketLabel(items.lv_ahrm, "fa")).toBe("صندوق اهرم");
+    expect(marketLabel(items.sf_noghrabi, "fa")).toBe("صندوق نقرابی");
+    expect(marketKindBadge(items.sf_noghrabi, "fa")).toBeNull();
+    expect(marketLabel(items.fi_pasargad, "fa")).toBe("صندوق پاسارگاد");
   });
 
   it("keeps crypto and stocks at 50 items and adds Iran categories last", () => {
@@ -47,10 +51,16 @@ describe("markets", () => {
     expect(stocks).toHaveLength(50);
     expect(stocks[0]?.id).toBe("sp500");
     expect(stocks[1]?.id).toBe("nasdaq");
-    expect(MARKET_CATEGORIES.at(-2)?.id).toBe("iranStocks");
-    expect(MARKET_CATEGORIES.at(-1)?.id).toBe("iranLeveraged");
+    expect(MARKET_CATEGORIES.at(-4)?.id).toBe("iranStocks");
+    expect(MARKET_CATEGORIES.at(-3)?.id).toBe("iranLeveraged");
+    expect(MARKET_CATEGORIES.at(-2)?.id).toBe("iranSilver");
+    expect(MARKET_CATEGORIES.at(-1)?.id).toBe("iranFixedIncome");
     expect(MARKET_CATALOG.some((item) => item.id === "ir_iro1fold0001")).toBe(true);
     expect(MARKET_CATALOG.filter((item) => item.category === "iranLeveraged")).toHaveLength(9);
+    expect(MARKET_CATALOG.filter((item) => item.category === "iranSilver")).toHaveLength(17);
+    expect(MARKET_CATALOG.filter((item) => item.category === "iranFixedIncome")).toHaveLength(31);
+    expect(MARKET_CATALOG.find((item) => item.id === "sf_noghrabi")?.logo).toBe("/brands/silver.svg");
+    expect(MARKET_CATALOG.find((item) => item.id === "fi_pasargad")?.logo).toBe("/brands/iran-fixed-income.svg");
   });
 
   it("filters catalog items while typing", () => {
@@ -90,5 +100,6 @@ describe("markets", () => {
     ];
     expect(orderQuotes(["btc", "usdt"], quotes)).toEqual([null, quotes[0]]);
     expect(quoteDigits(quotes[0])).toBe(1);
+    expect(quoteDigits({ ...quotes[0], id: "fi_pasargad", price: 10000 })).toBe(2);
   });
 });

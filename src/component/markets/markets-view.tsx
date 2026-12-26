@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { move } from "@dnd-kit/helpers";
 import { DragDropProvider } from "@dnd-kit/react";
@@ -11,7 +11,7 @@ import { RefreshButton } from "@/component/action-icons";
 import { MarketAddDrawer } from "@/component/markets/market-add-drawer";
 import { MarketClosedBadge } from "@/component/markets/market-session-info";
 import { MarketDetailDrawer } from "@/component/markets/market-detail-drawer";
-import { QuoteConnectionStatus, QuoteRow } from "@/component/markets/quote-row";
+import { QuoteRow } from "@/component/markets/quote-row";
 import { PageHeader } from "@/component/page-header";
 import { ProfileButton } from "@/component/profile-button";
 import { useApp } from "@/component/providers";
@@ -19,10 +19,12 @@ import { PageHeaderSkeleton, QuoteSkeleton, Skeleton } from "@/component/skeleto
 import {
   DEFAULT_MARKET_IDS,
   catalogMap,
+  marketKindBadge,
   marketLabelById,
 } from "@/utils/market-catalog";
 import { MARKET_ORDER_EVENT, orderQuotes, persistOrder, readOrder } from "@/utils/market-watchlist";
 import {
+  cachedClientQuotes,
   fetchMarkets,
   marketCatalogQuery,
   marketReturnsQuery,
@@ -30,6 +32,9 @@ import {
   queryKeys,
 } from "@/utils/queries";
 import { MARKET_PAGES } from "@/utils/market-pages";
+import { usePageVisible } from "@/utils/use-page-visible";
+import { usePullToRefresh } from "@/utils/use-pull-to-refresh";
+import { useVisibleMarketIds } from "@/utils/use-visible-market-ids";
 import type { MarketCategoryId, MarketReturns } from "@/model/market";
 
 export function MarketsView() {
@@ -49,25 +54,34 @@ export function MarketsView() {
   const catalogItems = catalogQueryResult.data?.items ?? [];
   const categories = catalogQueryResult.data?.categories ?? [];
   const itemsById = useMemo(() => catalogMap(catalogItems), [catalogItems]);
+  const pageVisible = usePageVisible();
+  const visibleIds = useVisibleMarketIds(order ?? []);
   const marketsQueryResult = useQuery({
-    ...marketsQuery(order ?? []),
-    enabled: order != null && order.length > 0,
+    ...marketsQuery(visibleIds),
+    enabled: pageVisible && order != null && visibleIds.length > 0,
   });
-  const detailQuoteQuery = useQuery({ ...marketsQuery(detailId ? [detailId] : []), enabled: Boolean(detailId) });
+  const detailQuoteQuery = useQuery({
+    ...marketsQuery(detailId ? [detailId] : []),
+    enabled: pageVisible && Boolean(detailId),
+  });
   const returnsQueryResult = useQuery({
     ...marketReturnsQuery(detailId ?? ""),
     enabled: Boolean(detailId),
   });
-  const quotes = useMemo(() => marketsQueryResult.data?.quotes?.map((quote) => marketsQueryResult.isError ? { ...quote, stale: true } : quote), [marketsQueryResult.data, marketsQueryResult.isError]);
+  const quotes = useMemo(() => {
+    const merged = new Map(cachedClientQuotes(order ?? []).map((quote) => [quote.id, quote]));
+    for (const quote of marketsQueryResult.data?.quotes ?? []) merged.set(quote.id, quote);
+    return (order ?? [])
+      .map((id) => merged.get(id))
+      .filter((quote): quote is NonNullable<typeof quote> => Boolean(quote))
+      .map((quote) => (marketsQueryResult.isError ? { ...quote, stale: true } : quote));
+  }, [marketsQueryResult.data, marketsQueryResult.isError, order]);
   const updatedLabel = marketsQueryResult.data?.updatedAt
     ? new Date(marketsQueryResult.data.updatedAt).toLocaleTimeString(
         locale === "fa" ? "fa-IR" : "en-US",
       )
     : "";
-  const loading =
-    catalogQueryResult.isPending ||
-    order == null ||
-    (order.length > 0 && marketsQueryResult.isPending && !marketsQueryResult.data);
+  const loading = catalogQueryResult.isPending || order == null;
   const returnsState: MarketReturns | "loading" | undefined = !detailId
     ? undefined
     : returnsQueryResult.isPending
@@ -86,12 +100,13 @@ export function MarketsView() {
     persistOrder(next);
   }
 
-  async function refreshFresh() {
-    const ids = orderRef.current;
+  const refreshFresh = useCallback(async () => {
+    const ids = visibleIds.length > 0 ? visibleIds : orderRef.current;
     if (ids.length === 0) return;
     const data = await fetchMarkets(ids, true);
     queryClient.setQueryData(queryKeys.markets(ids), data);
-  }
+  }, [queryClient, visibleIds]);
+  usePullToRefresh(refreshFresh, pageVisible);
 
   function openAddDrawer() {
     setOpenCategory(null);
@@ -260,28 +275,24 @@ export function MarketsView() {
         >
           <div className="space-y-3">
             {watchlist.map((id, index) => {
-              const quote = ordered[index];
-              if (!quote) {
-                return (
-                  <div key={id} className="card quote-card p-4">
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="flex min-w-0 flex-1 items-center gap-3">
-                        <Skeleton className="h-11 w-11 shrink-0 rounded-full" />
-                        <p className="flex min-w-0 items-center gap-1.5 text-sm font-semibold"><span className="min-w-0 truncate" title={marketLabelById(itemsById, id, locale)}>{marketLabelById(itemsById, id, locale)}</span><MarketClosedBadge id={id} category={itemsById[id]?.category} locale={locale} /></p>
-                      </div>
-                      {marketsQueryResult.isFetching ? <Skeleton className="h-5 w-20" /> : <QuoteConnectionStatus label={dict.stale} />}
-                    </div>
-                  </div>
-                );
-              }
+              const quote = ordered[index] ?? undefined;
+              const loadingQuote = !quote && !marketsQueryResult.isError && (
+                !visibleIds.includes(id) ||
+                marketsQueryResult.isPending ||
+                marketsQueryResult.isFetching
+              );
               return (
                 <QuoteRow
-                  key={quote.id}
+                  key={id}
                   quote={quote}
+                  marketId={id}
+                  logo={itemsById[id]?.logo}
+                  loading={loadingQuote}
                   index={index}
                   locale={locale}
-                  label={marketLabelById(itemsById, quote.id, locale)}
-                  marketCategory={itemsById[quote.id]?.category}
+                  label={marketLabelById(itemsById, id, locale)}
+                  marketCategory={itemsById[id]?.category}
+                  kindBadge={marketKindBadge(itemsById[id], locale)}
                   staleLabel={dict.stale}
                   lowLabel={dict.lowPrice}
                   highLabel={dict.highPrice}
@@ -289,8 +300,8 @@ export function MarketsView() {
                   removeLabel={dict.removeMarket}
                   editing={editing}
                   suppressOpenRef={suppressOpenRef}
-                  onOpen={() => openDetail(quote.id)}
-                  onRemove={() => removeItem(quote.id)}
+                  onOpen={() => openDetail(id)}
+                  onRemove={() => removeItem(id)}
                 />
               );
             })}

@@ -10,7 +10,7 @@ import type {
 } from "@/model/query";
 import type { InstallmentPlanRecord } from "@/model/installment";
 import type { LoanCatalogResponse, LoanPlanRecord } from "@/model/loan";
-import type { MarketCatalogResponse, MarketReturns } from "@/model/market";
+import type { MarketCatalogResponse, MarketQuote, MarketReturns } from "@/model/market";
 import { MARKET_RANKING_BATCH_SIZE, type MarketRankingRow } from "@/utils/market-ranking";
 import type { UserProfile } from "@/utils/profile";
 
@@ -48,8 +48,9 @@ export function assetsQuery() {
   return queryOptions({
     queryKey: queryKeys.assets,
     queryFn: () => api<{ assets: AssetRecord[] }>(`/api/assets?t=${Date.now()}`),
-    refetchInterval: 5000,
-    staleTime: 0,
+    refetchInterval: () => (typeof document !== "undefined" && document.visibilityState === "hidden" ? false : 45_000),
+    refetchIntervalInBackground: false,
+    staleTime: 15_000,
   });
 }
 
@@ -97,8 +98,9 @@ export function marketsQuery(ids: string[]) {
     queryKey: queryKeys.markets(ids),
     queryFn: () => fetchMarkets(ids),
     enabled: ids.length > 0,
-    refetchInterval: 5000,
-    staleTime: 0,
+    refetchInterval: () => (typeof document !== "undefined" && document.visibilityState === "hidden" ? false : 30_000),
+    refetchIntervalInBackground: false,
+    staleTime: 15_000,
     placeholderData: (previous) => previous,
   });
 }
@@ -119,13 +121,22 @@ export function marketCatalogQuery() {
   });
 }
 
+const clientQuoteCache = new Map<string, MarketQuote>();
+
+export function cachedClientQuotes(ids: string[]) {
+  return ids.map((id) => clientQuoteCache.get(id)).filter((quote): quote is MarketQuote => Boolean(quote));
+}
+
 export async function fetchMarkets(ids: string[], fresh = false) {
   if (ids.length === 0) {
     return { quotes: [], updatedAt: new Date().toISOString() } satisfies MarketsResponse;
   }
-  return api<MarketsResponse>(
-    `/api/markets?ids=${encodeURIComponent(ids.join(","))}&t=${Date.now()}${fresh ? "&fresh=1" : ""}`,
-  );
+  const data = await api<MarketsResponse>("/api/market/quotes", {
+    method: "POST",
+    body: JSON.stringify({ ids, fresh }),
+  });
+  for (const quote of data.quotes) clientQuoteCache.set(quote.id, quote);
+  return data;
 }
 
 export async function invalidateTransactionQueries(queryClient: QueryClient) {

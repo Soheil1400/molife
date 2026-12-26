@@ -53,12 +53,14 @@ export type MarketSession = { open: boolean; nextOpen: number | null; todayOpen:
 export function marketSession(id: string, category: MarketCategoryId | undefined, now = Date.now()): MarketSession | null {
   const isStock = category === "stocks";
   const isIranStock = category === "iranStocks" || category === "iranLeveraged";
-  const isIranGold = category === "goldFunds";
-  const isIran = isIranStock || isIranGold;
+  const isIranGold = category === "goldFunds" || category === "iranSilver";
+  const isIranFixed = category === "iranFixedIncome";
+  const isIran = isIranStock || isIranGold || isIranFixed;
   const isBrent = id === "brent";
   const isCme = ["gold", "silver", "copper", "wti"].includes(id);
-  // Crypto is continuously traded. The Treasury entries are published yields, not exchange-traded symbols.
-  if (!isStock && !isBrent && !isCme && !isIran) return null;
+  const isBond = id === "bond2" || id === "bond10" || id === "bond30";
+  // Crypto is continuously traded. Treasury yields follow the US cash bond session.
+  if (!isStock && !isBrent && !isCme && !isIran && !isBond) return null;
   const zone = isIran ? TEHRAN : isBrent ? LONDON : NY;
   const day = localDay(now, zone);
   const sessions: { start: number; end: number }[] = [];
@@ -70,13 +72,18 @@ export function marketSession(id: string, category: MarketCategoryId | undefined
       if (IRAN_HOLIDAYS.has(key) || weekday === 5 || (weekday === 4 && (!isIranGold || key < "2026-10-01"))) continue;
       // Regular continuous sessions, not pre-opening or special closing auction.
       // From 8 Dey 1405 (29 Dec 2026), stocks and equity ETFs close at 13:00.
-      // Commodity gold funds: 12–18, Thursday 12–15 since 9 Mehr 1405.
-      const start = isIranGold ? 12 * 60 : 9 * 60;
-      const end = isIranGold ? (weekday === 4 ? 15 : 18) * 60 : (key >= "2026-12-29" ? 13 * 60 : 12 * 60 + 30);
+      // Commodity gold and silver funds: 12–18, Thursday 12–15 since 9 Mehr 1405.
+      // Fixed-income ETFs: 08:30–18:00 Saturday–Wednesday.
+      const start = isIranGold ? 12 * 60 : isIranFixed ? 8 * 60 + 30 : 9 * 60;
+      const end = isIranGold || isIranFixed ? (isIranGold && weekday === 4 ? 15 : 18) * 60 : (key >= "2026-12-29" ? 13 * 60 : 12 * 60 + 30);
       sessions.push({ start: at(d, start, zone), end: at(d, end, zone) });
     } else if (isStock) {
       if (weekday === 0 || weekday === 6 || HOLIDAYS.has(key)) continue;
       sessions.push({ start: at(d, 9 * 60 + 30, zone), end: at(d, (EARLY.has(key) ? 13 : 16) * 60, zone) });
+    } else if (isBond) {
+      // US cash Treasury market: weekdays 08:00–17:00 New York, using the NYSE holiday calendar.
+      if (weekday === 0 || weekday === 6 || HOLIDAYS.has(key)) continue;
+      sessions.push({ start: at(d, 8 * 60, zone), end: at(d, (EARLY.has(key) ? 14 : 17) * 60, zone) });
     } else if (isBrent) {
       // Monday's ICE session starts Sunday night; holidays belong to the Monday trade date.
       if (weekday === 0 || weekday === 6 || COMMODITY_CLOSURES.has(key)) continue;
@@ -100,7 +107,7 @@ export function marketSession(id: string, category: MarketCategoryId | undefined
   const nextOpen = next?.start ?? null;
   const todayOpen = sessions.find((session) => localDay(session.start, TEHRAN) === localDay(now, TEHRAN))?.start ?? null;
   const year = new Date(day).getUTCFullYear();
-  return { open, nextOpen, todayOpen, estimated: !isStock || year < 2026 || year > 2028, sessionStart: (active ?? next)?.start ?? null, sessionEnd: (active ?? next)?.end ?? null };
+  return { open, nextOpen, todayOpen, estimated: (!isStock && !isBond) || year < 2026 || year > 2028, sessionStart: (active ?? next)?.start ?? null, sessionEnd: (active ?? next)?.end ?? null };
 }
 
 export function formatMarketOpening(timestamp: number, locale: "fa" | "en", now = Date.now(), alwaysShowDay = false) {

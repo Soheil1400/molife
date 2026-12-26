@@ -9,6 +9,8 @@ describe("market history units", () => {
     expect(historyUsesRial("ir_iro1msmi0001")).toBe(true);
     expect(historyUsesRial("lv_ahrm")).toBe(true);
     expect(historyUsesRial("gf_ayar")).toBe(true);
+    expect(historyUsesRial("sf_noghrabi")).toBe(true);
+    expect(historyUsesRial("fi_pasargad")).toBe(true);
     expect(historyUsesRial("gold")).toBe(false);
     expect(historyUsesRial("btc")).toBe(false);
   });

@@ -1,6 +1,6 @@
 "use client";
 
-import { Search } from "lucide-react";
+import { Layers, Search } from "lucide-react";
 import { Skeleton } from "@/component/skeleton";
 import type { Locale } from "@/model/constants";
 import type { IranIndex } from "@/model/iran-equities";
@@ -13,6 +13,7 @@ export function IranMarketOverview({
   unavailable,
   query,
   onSearch,
+  industryFilter,
 }: {
   locale: Locale;
   index?: IranIndex;
@@ -20,10 +21,15 @@ export function IranMarketOverview({
   unavailable: boolean;
   query: string;
   onSearch: (query: string) => void;
+  industryFilter?: {
+    active: boolean;
+    open: boolean;
+    onOpen: () => void;
+  };
 }) {
   const fa = locale === "fa";
   const title = fa ? "شاخص کل بورس تهران" : "Tehran Stock Exchange Index";
-  const search = fa ? "جست‌وجوی نماد، شرکت یا گروه" : "Search by symbol, company or industry";
+  const search = fa ? "جست‌وجوی نماد در سهام و صندوق‌ها" : "Search stocks and funds";
   const change = index?.changePercent;
   const changeTone = change == null || change === 0 ? "muted" : change > 0 ? "text-income" : "text-danger";
 
@@ -54,17 +60,37 @@ export function IranMarketOverview({
           </p>
         ) : null}
       </section>
-      <label className="relative mb-4 block">
-        <Search size={18} aria-hidden="true" className="muted pointer-events-none absolute start-3 top-1/2 -translate-y-1/2" />
-        <input
-          type="search"
-          aria-label={search}
-          placeholder={search}
-          value={query}
-          onChange={(event) => onSearch(event.target.value)}
-          className="w-full rounded-2xl border border-line bg-card py-3 pe-3 ps-10 text-sm outline-none focus-visible:border-accent"
-        />
-      </label>
+      <div className="mb-4 flex items-center gap-2">
+        <label className="relative min-w-0 flex-1">
+          <Search size={18} aria-hidden="true" className="muted pointer-events-none absolute start-3 top-1/2 -translate-y-1/2" />
+          <input
+            type="search"
+            aria-label={search}
+            placeholder={search}
+            value={query}
+            onChange={(event) => onSearch(event.target.value)}
+            className="w-full rounded-2xl border border-line bg-card py-3 pe-3 ps-10 text-sm outline-none focus-visible:border-accent"
+          />
+        </label>
+        {industryFilter ? (
+          <button
+            type="button"
+            aria-label={fa ? "دسته‌بندی سهام" : "Stock categories"}
+            title={fa ? "دسته‌بندی سهام" : "Stock categories"}
+            aria-haspopup="dialog"
+            aria-expanded={industryFilter.open}
+            aria-pressed={industryFilter.active}
+            onClick={industryFilter.onOpen}
+            className={`flex h-[46px] w-11 shrink-0 items-center justify-center rounded-2xl border transition-colors ${
+              industryFilter.active
+                ? "border-accent bg-accent text-accent-ink"
+                : "border-line bg-card"
+            }`}
+          >
+            <Layers size={18} aria-hidden="true" />
+          </button>
+        ) : null}
+      </div>
     </>
   );
 }

@@ -4,6 +4,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Bookmark, ChevronLeft, ChevronRight, CircleAlert, Search } from "lucide-react";
 import { MarketClosedBadge } from "@/component/markets/market-session-info";
+import { MarketKindBadge } from "@/component/markets/market-kind-badge";
 import { AppImage } from "@/component/app-image";
 import { BackButton } from "@/component/back-button";
 import { MarketCategoryIcon } from "@/component/markets/market-category-icon";
@@ -12,6 +13,7 @@ import { Skeleton } from "@/component/skeleton";
 import {
   catalogMap,
   marketItemMatches,
+  marketKindBadge,
   marketLabel,
   normalizeMarketSearch,
 } from "@/utils/market-catalog";
@@ -367,7 +369,9 @@ function MarketPickRow({
           size={36}
           className="h-9 w-9 shrink-0 rounded-full bg-white object-cover"
         />
-        <span className="truncate text-sm font-medium" title={marketLabel(item, locale)}>{marketLabel(item, locale)}</span><MarketClosedBadge id={item.id} category={item.category} locale={locale} />
+        <span className="truncate text-sm font-medium" title={marketLabel(item, locale)}>{marketLabel(item, locale)}</span>
+        <MarketKindBadge label={marketKindBadge(item, locale)} />
+        <MarketClosedBadge id={item.id} category={item.category} locale={locale} />
       </span>
       <span className="flex shrink-0 items-center">
         <SaveMarketButton added={added} locale={locale} onClick={() => onAdd(item.id)} />

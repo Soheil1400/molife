@@ -25,6 +25,11 @@ describe("Iran detail drawer trading statistics", () => {
     rerender(<IranTradingDetails quote={quote} locale="fa" category="iranLeveraged" />);
     expect(screen.getByText("۲٬۰۰۰ واحد")).toBeInTheDocument();
     expect(screen.queryByText("P/E")).not.toBeInTheDocument();
+    rerender(<IranTradingDetails quote={quote} locale="fa" category="iranSilver" />);
+    expect(screen.getByText("۲٬۰۰۰ واحد")).toBeInTheDocument();
+    rerender(<IranTradingDetails quote={{ ...quote, iranTrading: { ...quote.iranTrading!, lastPrice: 105.25, closingPrice: 100.5 } }} locale="fa" category="iranFixedIncome" />);
+    expect(screen.getByText("۱۰۵٫۲۵ تومان")).toBeInTheDocument();
+    expect(screen.getByText("۱۰۰٫۵۰ تومان")).toBeInTheDocument();
   });
   it("uses dashes instead of invented numbers and hides unavailable PE", () => {
     render(<IranTradingDetails quote={{ ...quote, iranTrading: undefined }} locale="fa" category="iranStocks" />);

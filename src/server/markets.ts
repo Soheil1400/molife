@@ -1,5 +1,6 @@
 import { getTreasuryHistory, isTreasuryYield } from "@/server/treasury-yields";
 import { extractPremarket } from "@/utils/market-session";
+import { QUOTE_MIN_REFRESH_MS, quoteTtlMs } from "@/utils/quote-ttl";
 import { CURRENCIES, currencyQuoteDivisor } from "@/utils/currencies";
 import { ASSET_QUOTE_IDS } from "@/utils/market-catalog";
 import { getMarketCatalogMap } from "@/server/market-catalog";
@@ -401,7 +402,7 @@ async function yahooQuote(symbol: string, live = false, includeSourceTime = fals
   };
 }
 
-const QUOTE_TTL_MS = 20_000;
+const QUOTE_TTL_MS = 45_000;
 
 const FINNHUB_SYMBOLS: Record<string, string> = {
   aapl: "AAPL",
@@ -986,7 +987,9 @@ async function iranTickersById() {
     if (
       item.category === "goldFunds" ||
       item.category === "iranStocks" ||
-      item.category === "iranLeveraged"
+      item.category === "iranLeveraged" ||
+      item.category === "iranSilver" ||
+      item.category === "iranFixedIncome"
     ) {
       tickers[item.id] = normalizeFa(item.fa);
     }
@@ -1352,12 +1355,14 @@ export async function getMarketQuotes(
   const unique = [...new Set(requested)];
   if (unique.length === 0) return [];
   const now = Date.now();
-  const needed = options?.fresh
-    ? unique
-    : unique.filter((id) => {
-        const cached = freshQuotes.get(id);
-        return !cached || now - cached.at >= QUOTE_TTL_MS;
-      });
+  const needed = unique.filter((id) => {
+    const cached = freshQuotes.get(id);
+    if (!cached) return true;
+    const ttl = options?.fresh
+      ? QUOTE_MIN_REFRESH_MS
+      : quoteTtlMs(id, catalog[id]?.category, now);
+    return now - cached.at >= ttl;
+  });
   if (needed.length > 0) {
     const key = `${options?.fresh ? "fresh:" : ""}${needed.slice().sort().join(",")}`;
     const pending = inflightQuotes.get(key);

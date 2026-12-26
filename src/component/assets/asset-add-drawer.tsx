@@ -17,9 +17,11 @@ import {
 import {
   catalogMap,
   marketItemMatches,
+  marketKindBadge,
   marketLabel,
   normalizeMarketSearch,
 } from "@/utils/market-catalog";
+import { MarketKindBadge } from "@/component/markets/market-kind-badge";
 import type { Locale } from "@/model/constants";
 import type { Dictionary } from "@/model/i18n";
 import type {
@@ -396,7 +398,10 @@ function ItemRow({
       onClick={onClick}
     >
       <AssetIcon type={item.id} logo={item.logo} size={36} />
-      <span className="font-semibold">{marketLabel(item, locale)}</span>
+      <span className="flex min-w-0 flex-wrap items-center gap-1 font-semibold">
+        <span>{marketLabel(item, locale)}</span>
+        <MarketKindBadge label={marketKindBadge(item, locale)} />
+      </span>
     </button>
   );
 }

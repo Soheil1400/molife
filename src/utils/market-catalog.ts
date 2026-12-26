@@ -60,11 +60,33 @@ export function marketLabel(
 ) {
   if (!item) return fallback;
   const name = locale === "fa" ? item.fa : item.en;
-  if (item.category !== "goldFunds" && item.category !== "iranLeveraged") return name;
+  if (
+    item.category !== "goldFunds" &&
+    item.category !== "iranLeveraged" &&
+    item.category !== "iranSilver" &&
+    item.category !== "iranFixedIncome"
+  ) return name;
   if (locale === "fa") {
     return name.startsWith("صندوق ") ? name : `صندوق ${name}`;
   }
   return /\bfund\b/i.test(name) ? name : `${name} fund`;
+}
+
+export function isIranListedCategory(category: MarketCategoryId | undefined) {
+  return category === "iranStocks" ||
+    category === "iranLeveraged" ||
+    category === "goldFunds" ||
+    category === "iranSilver" ||
+    category === "iranFixedIncome";
+}
+
+export function marketKindBadge(
+  item?: Pick<MarketCatalogItem, "category">,
+  locale?: "fa" | "en",
+) {
+  void item;
+  void locale;
+  return null;
 }
 
 export function marketLabelById(

@@ -28,7 +28,17 @@ export function MarketCategorySkeleton({
         </div>
       ) : null}
       <Skeleton className="mb-4 h-3 w-36" />
-      {market !== "gold" ? (
+      {market === "iran" ? (
+        <div className="space-y-3">
+          {Array.from({ length: 5 }, (_, index) => (
+            <div key={index} className="card flex items-center gap-3 p-4">
+              <Skeleton className="h-10 w-10 rounded-xl" />
+              <Skeleton className="h-4 w-28" />
+              <Skeleton className="ms-auto h-6 w-16 rounded-full" />
+            </div>
+          ))}
+        </div>
+      ) : market !== "gold" ? (
         <QuoteSkeleton count={6} />
       ) : (
         <div className="space-y-6">

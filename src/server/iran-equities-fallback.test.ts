@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { MarketCatalogItem } from "@/model/market";
+import { iranEquitiesCacheTtlMs } from "@/utils/quote-ttl";
 import { buildTsetmcEquities, createIranEquitiesLoader } from "./iran-equities";
 vi.mock("@/server/market-catalog", () => ({ getMarketCatalogMap: vi.fn() }));
 
@@ -48,7 +49,7 @@ describe("Iran equity fallback", () => {
     const secondary = vi.fn(async () => exchange);
     const load = createIranEquitiesLoader(primary, secondary, () => now);
     const first = await load(catalog);
-    now += 90_000;
+    now += iranEquitiesCacheTtlMs(now) + 1;
     secondary.mockRejectedValue(new Error("offline"));
     const data = await load(catalog);
     expect(data.source).toBe("cache");

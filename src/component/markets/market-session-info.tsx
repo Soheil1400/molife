@@ -44,7 +44,7 @@ export function MarketSessionInfo({ quote, category, locale }: { quote: MarketQu
   if (!session) return null;
   const fa = locale === "fa";
   const time = session.open ? session.sessionStart : session.nextOpen;
-  const iran = category === "iranStocks" || category === "iranLeveraged" || category === "goldFunds";
+  const iran = category === "iranStocks" || category === "iranLeveraged" || category === "goldFunds" || category === "iranSilver" || category === "iranFixedIncome";
   const hours = (value: number) => new Intl.DateTimeFormat(fa ? "fa-IR" : "en-GB", { timeZone: "Asia/Tehran", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(value);
   const status = session.open ? (fa ? "بازار باز است" : "Market open") : (fa ? "بازار بسته است" : "Market closed");
   const opening = session.open ? (fa ? "گشایش بازار" : "Opening time") : (fa ? "گشایش بعدی" : "Next opening");

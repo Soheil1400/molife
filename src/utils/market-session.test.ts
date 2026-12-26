@@ -19,6 +19,13 @@ describe("market sessions and pre-market quotes", () => {
     expect(marketSession("gold","commodities", at("2026-12-22T22:30:00Z"))?.open).toBe(false);
     expect(marketSession("gold","commodities", at("2026-12-22T23:01:00Z"))?.open).toBe(true);
   });
+  it("tracks the US cash Treasury session for bond yields", () => {
+    expect(marketSession("bond10", "commodities", at("2026-12-22T12:59:00Z"))?.open).toBe(false);
+    expect(marketSession("bond10", "commodities", at("2026-12-22T13:00:00Z"))?.open).toBe(true);
+    expect(marketSession("bond10", "commodities", at("2026-12-22T22:00:00Z"))?.open).toBe(false);
+    expect(marketSession("bond2", "commodities", at("2026-12-25T15:00:00Z"))?.open).toBe(false);
+    expect(marketSession("bond30", "commodities", at("2026-12-26T15:00:00Z"))?.open).toBe(false);
+  });
   it.each(["gold", "silver", "copper", "wti", "brent"])("closes %s through Christmas and reopens Monday in Tehran", (id) => {
     const next = at("2026-12-27T23:00:00Z");
     for (const date of ["2026-12-24T20:00:00Z", "2026-12-24T23:30:00Z", "2026-12-25T10:00:00Z", "2026-12-27T22:59:59Z"]) {
@@ -52,6 +59,13 @@ describe("market sessions and pre-market quotes", () => {
     expect(thu?.sessionEnd).toBe(at("2026-12-24T11:30:00Z"));
     expect(marketSession("gf_ayar", "goldFunds", at("2026-12-24T11:30:00Z"))?.nextOpen).toBe(at("2026-12-26T08:30:00Z"));
     expect(marketSession("gf_ayar", "goldFunds", at("2027-03-21T10:00:00Z"))?.nextOpen).toBe(at("2027-03-25T08:30:00Z"));
+  });
+  it("uses gold-fund hours for silver funds and longer hours for fixed-income funds", () => {
+    expect(marketSession("sf_noghrabi", "iranSilver", at("2026-12-24T10:00:00Z"))?.open).toBe(true);
+    expect(marketSession("sf_noghrabi", "iranSilver", at("2026-12-22T08:00:00Z"))?.open).toBe(false);
+    expect(marketSession("fi_pasargad", "iranFixedIncome", at("2026-12-22T05:00:00Z"))?.open).toBe(true);
+    expect(marketSession("fi_pasargad", "iranFixedIncome", at("2026-12-22T14:30:00Z"))?.open).toBe(false);
+    expect(marketSession("fi_pasargad", "iranFixedIncome", at("2026-12-24T10:00:00Z"))?.open).toBe(false);
   });
   it("uses only today's pre-market trades and calculates change against previous close", () => {
     const start = at("2026-12-22T09:00:00Z") / 1000;

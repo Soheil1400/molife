@@ -4,6 +4,7 @@ import { iranIndustry, iranIndustryFromCode } from "@/server/iran-industry";
 import { loadShakhesbanBoard, loadTsetmcMarketWatchRows, quoteFromShakhesban, quoteFromTsetmc } from "@/server/markets";
 import { TSETMC_INS_CODE, TSETMC_INS_ID } from "@/server/tsetmc-iran";
 import { normalizeMarketSearch } from "@/utils/market-catalog";
+import { iranEquitiesCacheTtlMs } from "@/utils/quote-ttl";
 
 function tickerKey(ticker: string) {
   return normalizeMarketSearch(ticker).replace(/[\s\u200c]/g, "");
@@ -165,7 +166,7 @@ export function createIranEquitiesLoader(
   let exchangeRetryAt = 0;
   return async (catalog: readonly MarketCatalogItem[]): Promise<IranEquities> => {
     const time = now();
-    if (recent && time - recent.at < 20_000) return recent.value;
+    if (recent && time - recent.at < iranEquitiesCacheTtlMs(time)) return recent.value;
     if (pending) return pending;
     pending = (async () => {
       const date = () => new Date(now()).toISOString();
@@ -216,4 +217,4 @@ export const getIranIndex = cacheLatest(async () => {
   const index = parseIranIndex(await response.text());
   if (!index) throw new Error("Tehran exchange index is unavailable");
   return index;
-}, 20_000);
+}, 45_000);

@@ -16,8 +16,10 @@ import { formatMarketPrice, formatPercent } from "@/utils/format";
 import {
   catalogMap,
   marketDescriptionLines,
+  marketKindBadge,
   marketLabelById,
 } from "@/utils/market-catalog";
+import { MarketKindBadge } from "@/component/markets/market-kind-badge";
 import { onlineGoldPlatform } from "@/utils/online-gold-platforms";
 import { quoteDigits } from "@/utils/market-watchlist";
 import { useLockAppScroll } from "@/utils/use-lock-app-scroll";
@@ -125,7 +127,7 @@ export function MarketDetailBody({
           className="h-12 w-12 rounded-full bg-white object-cover"
         />
         <div className="min-w-0 flex-1">
-          <p className="flex min-w-0 items-center gap-1.5 text-lg font-bold"><span className="min-w-0 truncate" title={label}>{label}</span><MarketClosedBadge id={quote.id} category={item?.category} locale={locale} /></p>
+          <p className="flex min-w-0 flex-wrap items-center gap-1.5 text-lg font-bold"><span className="min-w-0 truncate" title={label}>{label}</span><MarketKindBadge label={marketKindBadge(item, locale)} /><MarketClosedBadge id={quote.id} category={item?.category} locale={locale} /></p>
           {category ? (
             <p className="muted text-sm">
               {locale === "fa" ? category.fa : category.en}
@@ -183,6 +185,8 @@ export function MarketDetailBody({
       <IranTradingDetails quote={quote} category={item?.category} locale={locale} />
       {isDomesticGold(quote.id) ? <DomesticGoldDetails quote={quote} locale={locale} prices={prices} /> : null}
       {item?.category === "goldFunds" ? <GoldFundDetails id={quote.id} locale={locale} /> : null}
+      {item?.category === "iranFixedIncome" ? <FixedIncomeYield locale={locale} returnsState={returnsState} /> : null}
+
       <p className="mb-2 text-sm font-semibold">{dict.marketReturns}</p>
       <ReturnsGrid
         locale={locale}
@@ -213,5 +217,34 @@ export function MarketDetailBody({
         sources={item?.category === "onlineGold" ? onlineGoldPlatform(quote.id)?.sources : undefined}
       />
     </>
+  );
+}
+
+function FixedIncomeYield({
+  locale,
+  returnsState,
+}: {
+  locale: Locale;
+  returnsState: MarketReturns | "loading" | undefined;
+}) {
+  const fa = locale === "fa";
+  const month = returnsState && returnsState !== "loading" ? returnsState.month : null;
+  const annual = month == null || !Number.isFinite(month)
+    ? null
+    : (Math.pow(1 + month / 100, 365 / 30) - 1) * 100;
+  return (
+    <section className="mb-4 rounded-xl bg-bg p-3" aria-label={fa ? "نرخ سود تقریبی" : "Approximate yield"}>
+      <h3 className="mb-2 text-xs font-bold">{fa ? "نرخ سود تقریبی سالانه" : "Approximate annual yield"}</h3>
+      {returnsState === "loading" ? (
+        <p className="muted text-xs">{fa ? "در حال محاسبه…" : "Calculating…"}</p>
+      ) : (
+        <>
+          <p className="text-sm font-bold tabular-nums">{annual == null ? "—" : formatPercent(annual, locale)}</p>
+          <p className="muted mt-1 text-[10px]">
+            {fa ? "برآورد از بازده یک‌ماهه اخیر؛ نرخ رسمی صندوق نیست." : "Estimated from the latest one-month return; this is not the fund’s official rate."}
+          </p>
+        </>
+      )}
+    </section>
   );
 }

@@ -30,18 +30,24 @@ function asCategoryId(value: string): MarketCategoryId {
 async function seedMarketCatalogIfEmpty() {
   const existing = await prisma.marketItem.count();
   if (existing > 0) {
-    // Existing installations already have a seeded catalog; add the new category in place.
-    const currency = MARKET_CATEGORIES.find((category) => category.id === "currency")!;
+    // Existing installations already have a seeded catalog; add missing categories and symbols in place.
     await prisma.$transaction(async (tx) => {
       await tx.marketCategory.createMany({
-        data: [{ ...currency, sortOrder: MARKET_CATEGORIES.indexOf(currency) }], skipDuplicates: true,
+        data: MARKET_CATEGORIES.map((category, index) => ({
+          id: category.id, fa: category.fa, en: category.en, sortOrder: index,
+        })),
+        skipDuplicates: true,
       });
+      const known = new Set((await tx.marketItem.findMany({ select: { id: true } })).map((item) => item.id));
+      const missing = MARKET_CATALOG.filter((item) => !known.has(item.id));
+      if (missing.length === 0) return;
       await tx.marketItem.createMany({
-        data: MARKET_CATALOG.filter((item) => item.category === "currency").map((item, index) => ({
+        data: missing.map((item) => ({
           id: item.id, categoryId: item.category, fa: item.fa, en: item.en, unit: item.unit,
           logo: item.logo, keywords: item.keywords ?? null, descriptionFa: marketDescription(item.id, "fa"),
-          descriptionEn: marketDescription(item.id, "en"), sortOrder: index,
-        })), skipDuplicates: true,
+          descriptionEn: marketDescription(item.id, "en"), sortOrder: MARKET_CATALOG.indexOf(item),
+        })),
+        skipDuplicates: true,
       });
     });
     return;
