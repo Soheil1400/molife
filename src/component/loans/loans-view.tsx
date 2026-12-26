@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BookOpen, ChartNoAxesColumn, History } from "lucide-react";
 import { BackButton } from "@/component/back-button";
@@ -8,7 +9,6 @@ import { HistoryDrawer } from "@/component/history-drawer";
 import { LoanAddDrawer } from "@/component/loans/loan-add-drawer";
 import { LoanDeleteDrawer } from "@/component/loans/loan-delete-drawer";
 import { LoanGuide } from "@/component/loans/loan-guide";
-import { LoanGuideDrawer } from "@/component/loans/loan-guide-drawer";
 import { LoanMonthCard } from "@/component/loans/loan-month-card";
 import { LoanStatusDrawer } from "@/component/loans/loan-status-drawer";
 import { PageHeader } from "@/component/page-header";
@@ -42,8 +42,6 @@ export function LoansView() {
   const loading = !today || loansQueryResult.isPending || catalog.isPending || accountsQuery.isPending;
   const [adding, setAdding] = useState(false);
   const [visible, setVisible] = useState(false);
-  const [guiding, setGuiding] = useState(false);
-  const [guideVisible, setGuideVisible] = useState(false);
   const [statusOpen, setStatusOpen] = useState(false);
   const [statusVisible, setStatusVisible] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -63,6 +61,7 @@ export function LoansView() {
   const [error, setError] = useState("");
   const [snack, setSnack] = useState<Snack | null>(null);
   const snackTimer = useRef<number | null>(null);
+  const prefillHandled = useRef(false);
   const rtl = locale === "fa";
 
   const bankIds = catalog.banks.map((item) => item.id);
@@ -92,6 +91,29 @@ export function LoansView() {
       if (snackTimer.current) window.clearTimeout(snackTimer.current);
     };
   }, []);
+
+  useEffect(() => {
+    if (loading || !today || prefillHandled.current) return;
+    const params = new URLSearchParams(window.location.search);
+    const paramBank = params.get("bank");
+    const paramRate = params.get("rate");
+    if (!paramBank || !catalog.isBankId(paramBank)) return;
+
+    prefillHandled.current = true;
+    const next = addJalaliMonths(today.year, today.month, today.day, 1);
+    setBank(paramBank);
+    setAmount("");
+    setRate(paramRate ?? "");
+    setMonths("");
+    setError("");
+    setYear(next.year);
+    setMonth(next.month);
+    setDay(next.day);
+    setStep(1);
+    setAdding(true);
+    requestAnimationFrame(() => setVisible(true));
+    window.history.replaceState(null, "", window.location.pathname);
+  }, [loading, today, catalog]);
 
   function showSnack(text: string, tone: Snack["tone"] = "ok") {
     if (snackTimer.current) window.clearTimeout(snackTimer.current);
@@ -139,16 +161,6 @@ export function LoansView() {
     }, 280);
   }
 
-  function openGuide() {
-    setGuiding(true);
-    requestAnimationFrame(() => setGuideVisible(true));
-  }
-
-  function closeGuide() {
-    setGuideVisible(false);
-    window.setTimeout(() => setGuiding(false), 280);
-  }
-
   function openStatus() {
     setStatusOpen(true);
     requestAnimationFrame(() => setStatusVisible(true));
@@ -177,11 +189,6 @@ export function LoansView() {
   function closeDelete() {
     setDeleteVisible(false);
     window.setTimeout(() => setPendingDeleteId(null), 280);
-  }
-
-  function pickGuideOffer(offer: LoanOfferRecord) {
-    closeGuide();
-    window.setTimeout(() => openDrawer(offer), 280);
   }
 
   const saveLoan = useMutation({
@@ -290,14 +297,13 @@ export function LoansView() {
         <h1 className="text-2xl font-bold">{dict.loans}</h1>
         <div className="flex items-center gap-2">
           {hasLoans ? (
-            <button
-              type="button"
+            <Link
+              href="/loans/guide"
               className="card flex h-11 items-center gap-2 rounded-[14px] px-3 text-sm font-semibold"
-              onClick={openGuide}
             >
               <BookOpen size={16} />
               {dict.loanGuide}
-            </button>
+            </Link>
           ) : null}
           <button
             type="button"
@@ -356,18 +362,6 @@ export function LoansView() {
           )}
         </div>
       )}
-
-      {guiding ? (
-        <LoanGuideDrawer
-          visible={guideVisible}
-          locale={locale}
-          dict={dict}
-          offers={catalog.offers}
-          bankLabel={(id) => catalog.bankLabel(id, locale)}
-          onClose={closeGuide}
-          onPick={pickGuideOffer}
-        />
-      ) : null}
 
       {historyOpen ? (
         <HistoryDrawer

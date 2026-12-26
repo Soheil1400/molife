@@ -15,24 +15,21 @@ function asKind(value: string): LoanOfferKind {
 }
 
 async function seedLoanCatalogIfEmpty() {
-  const existing = await prisma.bank.count();
-  if (existing > 0) return;
-
   await prisma.$transaction(
     async (tx) => {
-      const again = await tx.bank.count();
-      if (again > 0) return;
-
-      await tx.bank.createMany({
-        data: BANK_SEED.map((bank, index) => ({
-          id: bank.id,
-          fa: bank.fa,
-          en: bank.en,
-          logo: bank.logo,
-          sortOrder: index,
-        })),
-        skipDuplicates: true,
-      });
+      const bankCount = await tx.bank.count();
+      if (bankCount === 0) {
+        await tx.bank.createMany({
+          data: BANK_SEED.map((bank, index) => ({
+            id: bank.id,
+            fa: bank.fa,
+            en: bank.en,
+            logo: bank.logo,
+            sortOrder: index,
+          })),
+          skipDuplicates: true,
+        });
+      }
 
       await tx.loanOffer.createMany({
         data: LOAN_OFFER_SEED.map((offer, index) => ({
@@ -46,6 +43,7 @@ async function seedLoanCatalogIfEmpty() {
           noteEn: offer.noteEn,
           sortOrder: index,
         })),
+        skipDuplicates: true,
       });
     },
     { timeout: 30_000 },

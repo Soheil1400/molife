@@ -6,11 +6,12 @@ import { buildLoanSchedule, monthlyLoanPayment } from "@/utils/loans";
 import type { LoanTx } from "@/model/query";
 
 describe("loans", () => {
-  it("lists every bank and the eight Credino offers", () => {
+  it("lists every bank and the eleven Credino offers", () => {
     expect(BANK_SEED.length).toBeGreaterThan(LOAN_OFFER_SEED.length);
-    expect(LOAN_OFFER_SEED).toHaveLength(8);
+    expect(LOAN_OFFER_SEED).toHaveLength(11);
     expect(BANK_SEED[0]?.id).toBe("blubank");
     expect(BANK_SEED.some((bank) => bank.id === "melli")).toBe(true);
+    expect(BANK_SEED.some((bank) => bank.id === "mehriran")).toBe(true);
     expect(BANK_SEED.some((bank) => (bank.id as string) === "snapp")).toBe(false);
   });
 
@@ -64,46 +65,46 @@ describe("loans", () => {
 
   it("marks a finished loan as 100 percent repaid", () => {
     const plans = [
-        {
-          id: "loan-1",
-          bank: "melli",
-          principal: 200,
-          annualRate: 0,
-          months: 2,
-          monthlyPayment: 100,
-          startYear: 1405,
-          startMonth: 9,
-          startDay: 1,
-        },
-      ];
+      {
+        id: "loan-1",
+        bank: "melli",
+        principal: 200,
+        annualRate: 0,
+        months: 2,
+        monthlyPayment: 100,
+        startYear: 1405,
+        startMonth: 9,
+        startDay: 1,
+      },
+    ];
     const payments: LoanTx[] = [
-        {
-          id: "a",
-          name: "بانک ملی",
-          amount: 100,
-          jalaliYear: 1405,
-          jalaliMonth: 9,
-          jalaliDay: 1,
-          provider: "melli",
-          installmentIndex: 1,
-          installmentCount: 2,
-          loanPlanId: "loan-1",
-          loanPaidAt: "2026-12-25T10:00:00.000Z",
-        },
-        {
-          id: "b",
-          name: "بانک ملی",
-          amount: 100,
-          jalaliYear: 1405,
-          jalaliMonth: 10,
-          jalaliDay: 1,
-          provider: "melli",
-          installmentIndex: 2,
-          installmentCount: 2,
-          loanPlanId: "loan-1",
-          loanPaidAt: "2026-12-25T10:00:00.000Z",
-        },
-      ];
+      {
+        id: "a",
+        name: "بانک ملی",
+        amount: 100,
+        jalaliYear: 1405,
+        jalaliMonth: 9,
+        jalaliDay: 1,
+        provider: "melli",
+        installmentIndex: 1,
+        installmentCount: 2,
+        loanPlanId: "loan-1",
+        loanPaidAt: "2026-12-25T10:00:00.000Z",
+      },
+      {
+        id: "b",
+        name: "بانک ملی",
+        amount: 100,
+        jalaliYear: 1405,
+        jalaliMonth: 10,
+        jalaliDay: 1,
+        provider: "melli",
+        installmentIndex: 2,
+        installmentCount: 2,
+        loanPlanId: "loan-1",
+        loanPaidAt: "2026-12-25T10:00:00.000Z",
+      },
+    ];
     const summary = summarizeLoans(plans, payments);
     expect(summary.borrowed).toBe(200);
     expect(summary.paid).toBe(200);
