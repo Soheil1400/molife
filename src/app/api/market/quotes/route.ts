@@ -9,11 +9,11 @@ export async function POST(request: Request) {
   if (!user) return Response.json({ error: "Unauthorized" }, { status: 401 });
   const catalog = await getMarketCatalogMap();
   const body = await request.json().catch(() => null);
-  const rawIds = Array.isArray(body?.ids) ? body.ids : [];
+  const rawIds: unknown[] = Array.isArray(body?.ids) ? body.ids : [];
   const ids = [...new Set(
     rawIds
-      .map((item: unknown) => String(item ?? "").trim())
-      .filter((id: string) => Boolean(catalog[id])),
+      .map((item) => String(item ?? "").trim())
+      .filter((id) => Boolean(catalog[id])),
   )].slice(0, MAX_QUOTE_IDS);
   const quotes = ids.length > 0
     ? await getMarketQuotes(ids, { fresh: body?.fresh === true })
