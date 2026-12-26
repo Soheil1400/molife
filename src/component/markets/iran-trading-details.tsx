@@ -24,9 +24,6 @@ export function IranTradingDetails({ quote, locale, category }: {
     { label: fa ? "حجم معاملات" : "Trading volume", value: volume, compact: true },
     { label: fa ? "ارزش معاملات" : "Trading value", value: data?.value == null ? "—" : formatToman(data.value, locale), compact: true },
   ];
-  if (category === "iranStocks" && data?.pe != null && Number.isFinite(data.pe)) {
-    values.push({ label: "P/E", value: formatGrouped(data.pe, locale, 2), compact: false });
-  }
 
   return (
     <section aria-label={title} className="mb-4 rounded-xl bg-bg p-3">

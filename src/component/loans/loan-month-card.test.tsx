@@ -81,4 +81,15 @@ describe("LoanMonthCard", () => {
     expect(screen.getByText(dict.loanPaid)).toBeInTheDocument();
     expect(screen.queryByText(new RegExp(dict.loanOverdueDays))).not.toBeInTheDocument();
   });
+
+  it("shows remaining days in a badge before the due date", () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    client.setQueryData(queryKeys.loanCatalog, { banks: [{ id: "melli", fa: "بانک ملی", en: "Bank Melli", logo: "" }], offers: [] });
+    render(
+      <QueryClientProvider client={client}>
+        <LoanMonthCard group={group} locale="fa" dict={dict} today={{ year: 1405, month: 10, day: 1 }} />
+      </QueryClientProvider>,
+    );
+    expect(screen.getByText(`${formatPlainNumber(4, "fa")} ${dict.loanDaysLeft}`)).toBeInTheDocument();
+  });
 });

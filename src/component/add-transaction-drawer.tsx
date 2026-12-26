@@ -9,6 +9,7 @@ import { Snackbar } from "@/component/snackbar";
 import { NewTxCategoryStep } from "@/component/transaction/new-tx-category-step";
 import { useTxCategories } from "@/component/transaction/tx-category-provider";
 import { TxCategoryStep } from "@/component/transaction/tx-category-step";
+import { TxDateStep } from "@/component/transaction/tx-date-step";
 import { TxDetailsStep } from "@/component/transaction/tx-details-step";
 import { TxPayMethodStep } from "@/component/transaction/tx-pay-method-step";
 import { TxPlanStep } from "@/component/transaction/tx-plan-step";
@@ -59,7 +60,7 @@ export function AddTransactionDrawer({
   const [saving, setSaving] = useState(false);
   const [snack, setSnack] = useState<Snack | null>(null);
   const stepRefs = useRef<Array<HTMLDivElement | HTMLFormElement | null>>([]);
-  const [calendarOpen, setCalendarOpen] = useState(false);
+  const [dateOpen, setDateOpen] = useState(false);
   const snackTimer = useRef<number | null>(null);
   const rtl = locale === "fa";
   const custom = useTxCategories();
@@ -73,13 +74,22 @@ export function AddTransactionDrawer({
     setAccountId((current) => current ?? pickDefaultAccountId(accounts, readLastAccountId()));
   }
 
-  const steps = useMemo<TxStepKey[]>(
+  const baseSteps = useMemo<TxStepKey[]>(
     () => {
       const flow = transactionSteps(type, payMethod, provider);
       return flow.includes("category") ? [...flow, "newCategory"] : flow;
     },
     [type, payMethod, provider],
   );
+
+  const steps = useMemo<TxStepKey[]>(() => {
+    if (!dateOpen) return baseSteps;
+    const detailsIndex = baseSteps.indexOf("details");
+    if (detailsIndex < 0) return baseSteps;
+    const next = [...baseSteps];
+    next.splice(detailsIndex + 1, 0, "date");
+    return next;
+  }, [baseSteps, dateOpen]);
 
   const currentStep = steps[step] ?? "type";
 
@@ -110,7 +120,7 @@ export function AddTransactionDrawer({
     setDay(today?.day ?? null);
     setHeight(undefined);
     setSaving(false);
-    setCalendarOpen(false);
+    setDateOpen(false);
   }
 
   useEffect(() => {
@@ -169,19 +179,40 @@ export function AddTransactionDrawer({
     month,
     day,
     locale,
-    calendarOpen,
+    dateOpen,
   ]);
 
   function closeDrawer() {
     onClose();
   }
 
+  function detailsIndex() {
+    return baseSteps.indexOf("details");
+  }
+
+  function openDate() {
+    const index = detailsIndex();
+    if (index < 0) return;
+    setDateOpen(true);
+    setStep(index + 1);
+  }
+
+  function closeDate() {
+    const index = detailsIndex();
+    setDateOpen(false);
+    if (index >= 0) setStep(index);
+  }
+
   function goBack() {
+    if (currentStep === "date") {
+      closeDate();
+      return;
+    }
     if (step === 0) {
       closeDrawer();
       return;
     }
-    setCalendarOpen(false);
+    setDateOpen(false);
     setStep((current) => current - 1);
   }
 
@@ -272,7 +303,9 @@ export function AddTransactionDrawer({
             ? dict.pickPlanType
             : currentStep === "category"
               ? dict.pickTxCategory
-              : currentStep === "newCategory" ? dict.newCategory : dict.txDetails;
+              : currentStep === "date"
+                ? dict.pickTxDate
+                : currentStep === "newCategory" ? dict.newCategory : dict.txDetails;
 
   return (
     <>
@@ -440,7 +473,6 @@ export function AddTransactionDrawer({
                           year={year}
                           month={month}
                           day={day}
-                          calendarOpen={calendarOpen}
                           schedule={schedule}
                           saving={saving}
                           step={step}
@@ -449,10 +481,11 @@ export function AddTransactionDrawer({
                           onName={setName}
                           onAmount={setAmount}
                           onOpenCategory={() => {
-                            setCalendarOpen(false);
-                            goTo("category");
+                            setDateOpen(false);
+                            const index = baseSteps.indexOf("category");
+                            if (index >= 0) setStep(index);
                           }}
-                          onCalendarOpen={setCalendarOpen}
+                          onOpenDate={openDate}
                           onDate={(next) => {
                             setYear(next.year);
                             setMonth(next.month);
@@ -467,6 +500,27 @@ export function AddTransactionDrawer({
                           onAccountId={setAccountId}
                           onToAccountId={setToAccountId}
                           onAddAccount={() => setAddingAccount(true)}
+                        />
+                      </div>
+                    ) : null}
+
+                    {stepKey === "date" && today && year && month && day ? (
+                      <div
+                        ref={(node) => {
+                          stepRefs.current[index] = node;
+                        }}
+                      >
+                        <TxDateStep
+                          year={year}
+                          month={month}
+                          day={day}
+                          today={today}
+                          onPick={(next) => {
+                            setYear(next.year);
+                            setMonth(next.month);
+                            setDay(next.day);
+                            closeDate();
+                          }}
                         />
                       </div>
                     ) : null}

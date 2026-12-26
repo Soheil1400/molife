@@ -13,6 +13,15 @@ export function daysPastDue(
   return Math.max(0, Math.round((now - due) / 86_400_000));
 }
 
+export function daysUntilDue(
+  tx: { jalaliYear: number; jalaliMonth: number; jalaliDay: number },
+  today: { year: number; month: number; day: number },
+) {
+  const due = jalaliToDate(tx.jalaliYear, tx.jalaliMonth, tx.jalaliDay).getTime();
+  const now = jalaliToDate(today.year, today.month, today.day).getTime();
+  return Math.max(0, Math.round((due - now) / 86_400_000));
+}
+
 export function isPastDue(
   tx: { jalaliYear: number; jalaliMonth: number; jalaliDay: number },
   today: { year: number; month: number; day: number },

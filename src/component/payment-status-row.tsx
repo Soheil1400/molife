@@ -8,6 +8,7 @@ import type { Dictionary } from "@/model/i18n";
 export function PaymentStatusRow({
   paid,
   overdueDays,
+  remainingDays = 0,
   paying,
   locale,
   dict,
@@ -15,6 +16,7 @@ export function PaymentStatusRow({
 }: {
   paid: boolean;
   overdueDays: number;
+  remainingDays?: number;
   paying?: boolean;
   locale: Locale;
   dict: Dictionary;
@@ -26,6 +28,10 @@ export function PaymentStatusRow({
         <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-income">
           {dict.loanPaid}
           <Check size={11} />
+        </span>
+      ) : remainingDays > 0 ? (
+        <span className="rounded-full bg-info/15 px-2 py-0.5 text-[10px] font-semibold text-info">
+          {formatPlainNumber(remainingDays, locale)} {dict.loanDaysLeft}
         </span>
       ) : overdueDays > 0 ? (
         <span className="rounded-full bg-danger/10 px-2 py-0.5 text-[10px] font-semibold text-danger">

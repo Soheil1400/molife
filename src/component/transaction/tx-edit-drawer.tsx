@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BackButton } from "@/component/back-button";
 import { BankAccountDialog, BankAccountForm } from "@/component/bank-accounts/bank-account-dialog";
@@ -8,6 +8,7 @@ import { useApp } from "@/component/providers";
 import { NewTxCategoryStep } from "@/component/transaction/new-tx-category-step";
 import { useTxCategories } from "@/component/transaction/tx-category-provider";
 import { TxCategoryStep } from "@/component/transaction/tx-category-step";
+import { TxDateStep } from "@/component/transaction/tx-date-step";
 import { TxDetailsStep } from "@/component/transaction/tx-details-step";
 import { api } from "@/utils/client";
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from "@/utils/constants";
@@ -19,6 +20,8 @@ import { useJalaliToday } from "@/utils/use-jalali-today";
 import type { Locale } from "@/model/constants";
 import type { Dictionary } from "@/model/i18n";
 import type { HomeTx } from "@/model/query";
+
+type EditStep = "details" | "date" | "category" | "newCategory";
 
 export function TxEditDrawer({
   visible,
@@ -42,7 +45,7 @@ export function TxEditDrawer({
   const { hideBalances } = useApp();
   const accountsQuery = useQuery(bankAccountsQuery());
   const accounts = accountsQuery.data?.accounts ?? [];
-  const [step, setStep] = useState<"details" | "category" | "newCategory">("details");
+  const [step, setStep] = useState<EditStep>("details");
   const type = tx.type;
   const [accountId, setAccountId] = useState<string | null>(tx.accountId ?? null);
   const [toAccountId, setToAccountId] = useState<string | null>(tx.toAccountId ?? null);
@@ -54,12 +57,22 @@ export function TxEditDrawer({
   const [year, setYear] = useState(tx.jalaliYear);
   const [month, setMonth] = useState(tx.jalaliMonth);
   const [day, setDay] = useState(tx.jalaliDay);
-  const [calendarOpen, setCalendarOpen] = useState(false);
+  const [height, setHeight] = useState<number>();
+  const stepRefs = useRef<Partial<Record<EditStep, HTMLDivElement | null>>>({});
   const custom = useTxCategories();
+  const rtl = locale === "fa";
   const categories = [
     ...(type === "income" ? INCOME_CATEGORIES : EXPENSE_CATEGORIES),
     ...[...custom.values()].filter((item) => item.type === type).map((item) => item.id),
   ];
+
+  const steps = useMemo<EditStep[]>(() => {
+    if (step === "date") return ["details", "date"];
+    if (type === "transfer") return ["details"];
+    if (step === "newCategory") return ["details", "category", "newCategory"];
+    return ["details", "category"];
+  }, [step, type]);
+  const stepIndex = Math.max(0, steps.indexOf(step));
 
   useEffect(() => {
     setStep("details");
@@ -72,8 +85,20 @@ export function TxEditDrawer({
     setYear(tx.jalaliYear);
     setMonth(tx.jalaliMonth);
     setDay(tx.jalaliDay);
-    setCalendarOpen(false);
   }, [tx, locale]);
+
+  useLayoutEffect(() => {
+    const node = stepRefs.current[step];
+    if (!node) return;
+    const update = () => {
+      const max = Math.round(window.innerHeight * 0.68);
+      setHeight(Math.min(node.scrollHeight, max));
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [step, name, amount, category, year, month, day, locale, visible, type]);
 
   const saveTx = useMutation({
     mutationFn: () =>
@@ -106,7 +131,7 @@ export function TxEditDrawer({
 
   function goBack() {
     if (step === "newCategory") setStep("category");
-    else if (step === "category") setStep("details");
+    else if (step === "category" || step === "date") setStep("details");
     else onClose();
   }
 
@@ -123,6 +148,15 @@ export function TxEditDrawer({
     saveTx.mutate();
   }
 
+  const subtitle =
+    step === "newCategory"
+      ? dict.newCategory
+      : step === "category"
+        ? dict.pickTxCategory
+        : step === "date"
+          ? dict.pickTxDate
+          : dict.txDetails;
+
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center">
       <button
@@ -134,7 +168,7 @@ export function TxEditDrawer({
         onClick={onClose}
       />
       <div
-        className={`relative max-h-[88dvh] w-full max-w-[430px] overflow-y-auto rounded-t-[22px] border border-line bg-card px-4 pb-8 pt-3 shadow-[var(--shadow-nav)] transition-transform duration-300 ease-out ${
+        className={`relative w-full max-w-[430px] overflow-hidden rounded-t-[22px] border border-line bg-card px-4 pb-8 pt-3 shadow-[var(--shadow-nav)] transition-transform duration-300 ease-out ${
           visible ? "translate-y-0" : "translate-y-full"
         }`}
       >
@@ -143,65 +177,100 @@ export function TxEditDrawer({
           <BackButton onClick={goBack} />
           <div>
             <p className="text-lg font-bold">{dict.editTransaction}</p>
-            <p className="muted text-sm">
-              {step === "newCategory" ? dict.newCategory : step === "category" ? dict.pickTxCategory : dict.txDetails}
-            </p>
+            <p className="muted text-sm">{subtitle}</p>
           </div>
         </div>
-        {step === "newCategory" && type !== "transfer" ? (
-          <NewTxCategoryStep type={type} onCreated={pickCategory} />
-        ) : step === "category" ? (
-          <TxCategoryStep
-            categories={categories}
-            category={category}
-            dict={dict}
-            onPick={pickCategory}
-            onNew={() => setStep("newCategory")}
-          />
-        ) : (
-          <div className="space-y-4">
-            <TxDetailsStep
-              dict={dict}
-              locale={locale}
-              name={name}
-              amount={amount}
-              category={category}
-              isInstallment={false}
-              today={today}
-              year={year}
-              month={month}
-              day={day}
-              calendarOpen={calendarOpen}
-              schedule={[]}
-              saving={saveTx.isPending}
-              step={0}
-              provider={null}
-              planType={null}
-              onName={setName}
-              onAmount={setAmount}
-              onOpenCategory={() => {
-                setCalendarOpen(false);
-                setStep("category");
-              }}
-              onCalendarOpen={setCalendarOpen}
-              onDate={(next) => {
-                setYear(next.year);
-                setMonth(next.month);
-                setDay(next.day);
-              }}
-              onSubmit={onSubmit}
-              txType={type}
-              accounts={accounts}
-              accountId={accountId}
-              toAccountId={toAccountId}
-              hideBalances={hideBalances}
-              originalTx={tx}
-              onAccountId={setAccountId}
-              onToAccountId={setToAccountId}
-              onAddAccount={() => setAddingAccount(true)}
-            />
+        <div
+          className="overflow-hidden transition-[height] duration-300 ease-out"
+          style={{ height, maxHeight: "68dvh" }}
+        >
+          <div
+            className="flex h-full transition-transform duration-300 ease-out"
+            style={{
+              alignItems: "flex-start",
+              transform: `translateX(${rtl ? stepIndex * 100 : -stepIndex * 100}%)`,
+            }}
+          >
+            {steps.map((stepKey) => (
+              <div
+                key={stepKey}
+                className="h-full w-full shrink-0 overflow-y-auto"
+                inert={step === stepKey ? undefined : true}
+              >
+                <div
+                  ref={(node) => {
+                    stepRefs.current[stepKey] = node;
+                  }}
+                >
+                  {stepKey === "details" ? (
+                    <TxDetailsStep
+                      dict={dict}
+                      locale={locale}
+                      name={name}
+                      amount={amount}
+                      category={category}
+                      isInstallment={false}
+                      today={today}
+                      year={year}
+                      month={month}
+                      day={day}
+                      schedule={[]}
+                      saving={saveTx.isPending}
+                      step={0}
+                      provider={null}
+                      planType={null}
+                      onName={setName}
+                      onAmount={setAmount}
+                      onOpenCategory={() => setStep("category")}
+                      onOpenDate={() => setStep("date")}
+                      onDate={(next) => {
+                        setYear(next.year);
+                        setMonth(next.month);
+                        setDay(next.day);
+                      }}
+                      onSubmit={onSubmit}
+                      txType={type}
+                      accounts={accounts}
+                      accountId={accountId}
+                      toAccountId={toAccountId}
+                      hideBalances={hideBalances}
+                      originalTx={tx}
+                      onAccountId={setAccountId}
+                      onToAccountId={setToAccountId}
+                      onAddAccount={() => setAddingAccount(true)}
+                    />
+                  ) : null}
+                  {stepKey === "date" && today ? (
+                    <TxDateStep
+                      year={year}
+                      month={month}
+                      day={day}
+                      today={today}
+                      onPick={(next) => {
+                        setYear(next.year);
+                        setMonth(next.month);
+                        setDay(next.day);
+                        setStep("details");
+                      }}
+                    />
+                  ) : null}
+                  {stepKey === "category" ? (
+                    <TxCategoryStep
+                      categories={categories}
+                      category={category}
+                      dict={dict}
+                      onPick={pickCategory}
+                      onNew={() => setStep("newCategory")}
+                    />
+                  ) : null}
+                  {stepKey === "newCategory" && type !== "transfer" ? (
+                    <NewTxCategoryStep type={type} onCreated={pickCategory} />
+                  ) : null}
+                </div>
+              </div>
+            ))}
           </div>
-        )}
+        </div>
       </div>
       {addingAccount ? (
         <BankAccountDialog title={dict.addBankAccount} pending={accountSaving} onClose={() => setAddingAccount(false)}>

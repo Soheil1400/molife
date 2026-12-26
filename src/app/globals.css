@@ -20,6 +20,7 @@
   --danger: var(--color-danger-400);
   --income: #3cbf7a;
   --warning: #f0a202;
+  --info: #2f80ed;
   --shadow: 0 10px 28px rgba(20, 28, 16, 0.1);
   --shadow-nav: 0 14px 32px rgba(20, 28, 16, 0.14);
   --shadow-fab: 0 10px 22px rgba(90, 130, 20, 0.28);
@@ -41,6 +42,7 @@
   --danger: var(--color-danger-300);
   --income: #5ee09a;
   --warning: #ffb020;
+  --info: #5aa7ff;
   --shadow: 0 12px 28px rgba(0, 0, 0, 0.32);
   --shadow-nav: 0 16px 34px rgba(0, 0, 0, 0.4);
   --shadow-fab: 0 12px 24px rgba(0, 0, 0, 0.42);
@@ -68,6 +70,7 @@
   --color-danger-900: #511213;
   --color-income: var(--income);
   --color-warning: var(--warning);
+  --color-info: var(--info);
   --font-sans: var(--font-vazirmatn);
   --radius-lg: 8px;
   --radius-xl: 10px;

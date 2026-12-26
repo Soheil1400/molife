@@ -4,7 +4,7 @@ import { BankIcon } from "@/component/bank-icon";
 import { PaymentStatusRow } from "@/component/payment-status-row";
 import { useLoanCatalog } from "@/utils/use-loan-catalog";
 import { formatPlainNumber, formatToman } from "@/utils/format";
-import { daysPastDue } from "@/utils/due-date";
+import { daysPastDue, daysUntilDue } from "@/utils/due-date";
 import { monthLabel } from "@/utils/jalali";
 import type { Locale } from "@/model/constants";
 import type { Dictionary } from "@/model/i18n";
@@ -41,6 +41,7 @@ export function LoanMonthCard({
           bankGroup.items.map((tx) => {
             const paid = Boolean(tx.loanPaidAt);
             const overdueDays = !paid && today ? daysPastDue(tx, today) : 0;
+            const remainingDays = !paid && today ? daysUntilDue(tx, today) : 0;
             return (
               <div key={tx.id} className="space-y-2 rounded-2xl bg-bg px-3 py-3">
                 <div className="flex items-center justify-between gap-2">
@@ -61,6 +62,7 @@ export function LoanMonthCard({
                 <PaymentStatusRow
                   paid={paid}
                   overdueDays={overdueDays}
+                  remainingDays={remainingDays}
                   paying={Boolean(payingId)}
                   locale={locale}
                   dict={dict}

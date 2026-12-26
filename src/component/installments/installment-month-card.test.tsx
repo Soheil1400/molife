@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { InstallmentMonthCard } from "@/component/installments/installment-month-card";
+import { formatPlainNumber } from "@/utils/format";
 import { t } from "@/utils/i18n";
 import type { InstallmentMonthGroup } from "@/model/installment";
 
@@ -81,5 +82,19 @@ describe("InstallmentMonthCard", () => {
     );
     await user.click(screen.getByRole("button", { name: dict.loanMarkPaid }));
     expect(onPay).toHaveBeenCalledWith("1");
+  });
+
+  it("shows remaining days before the due date", () => {
+    render(
+      <InstallmentMonthCard
+        group={group}
+        locale="fa"
+        dict={dict}
+        today={{ year: 1405, month: 9, day: 20 }}
+        openKeys={["1405-9-snapp"]}
+        onToggle={vi.fn()}
+      />,
+    );
+    expect(screen.getByText(`${formatPlainNumber(10, "fa")} ${dict.loanDaysLeft}`)).toBeInTheDocument();
   });
 });

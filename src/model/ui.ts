@@ -11,6 +11,7 @@ export type TxStepKey =
   | "provider"
   | "plan"
   | "details"
+  | "date"
   | "category"
   | "newCategory";
 

@@ -3,7 +3,7 @@
 import { ChevronDown } from "lucide-react";
 import { PaymentStatusRow } from "@/component/payment-status-row";
 import { ProviderIcon } from "@/component/provider-icon";
-import { daysPastDue } from "@/utils/due-date";
+import { daysPastDue, daysUntilDue } from "@/utils/due-date";
 import { formatPlainNumber, formatToman } from "@/utils/format";
 import { monthLabel } from "@/utils/jalali";
 import type { Locale } from "@/model/constants";
@@ -73,6 +73,7 @@ export function InstallmentMonthCard({
                   {providerGroup.items.map((tx) => {
                     const paid = Boolean(tx.installmentPaidAt);
                     const overdueDays = !paid && today ? daysPastDue(tx, today) : 0;
+                    const remainingDays = !paid && today ? daysUntilDue(tx, today) : 0;
                     return (
                       <div key={tx.id} className="space-y-2">
                         <div className="flex items-center justify-between gap-3">
@@ -96,6 +97,7 @@ export function InstallmentMonthCard({
                         <PaymentStatusRow
                           paid={paid}
                           overdueDays={overdueDays}
+                          remainingDays={remainingDays}
                           paying={Boolean(payingId)}
                           locale={locale}
                           dict={dict}

@@ -9,16 +9,16 @@ const quote: MarketQuote = {
   iranTrading: { lastPrice: 105, closingPrice: 100, volume: 2000, value: 210000, pe: 5.5 },
 };
 describe("Iran detail drawer trading statistics", () => {
-  it("shows all four trading fields and PE for equities", () => {
+  it("shows all four trading fields for equities", () => {
     render(<IranTradingDetails quote={quote} locale="fa" category="iranStocks" />);
     const section = within(screen.getByRole("region", { name: "اطلاعات معاملات" }));
     expect(section.getByText("آخرین قیمت").nextElementSibling).toHaveTextContent("۱۰۵ تومان");
     expect(section.getByText("قیمت پایانی").nextElementSibling).toHaveTextContent("۱۰۰ تومان");
     expect(section.getByText("حجم معاملات").nextElementSibling).toHaveTextContent("۲٬۰۰۰ سهم");
     expect(section.getByText("ارزش معاملات").nextElementSibling).toHaveTextContent("۲۱۰٬۰۰۰ تومان");
-    expect(section.getByText("P/E").nextElementSibling).toHaveTextContent("۵٫۵۰");
+    expect(section.queryByText("P/E")).not.toBeInTheDocument();
   });
-  it("shows units instead of shares for funds and hides PE", () => {
+  it("shows units instead of shares for funds", () => {
     const { rerender } = render(<IranTradingDetails quote={quote} locale="fa" category="goldFunds" />);
     expect(screen.getByText("۲٬۰۰۰ واحد")).toBeInTheDocument();
     expect(screen.queryByText("P/E")).not.toBeInTheDocument();
@@ -31,7 +31,7 @@ describe("Iran detail drawer trading statistics", () => {
     expect(screen.getByText("۱۰۵٫۲۵ تومان")).toBeInTheDocument();
     expect(screen.getByText("۱۰۰٫۵۰ تومان")).toBeInTheDocument();
   });
-  it("uses dashes instead of invented numbers and hides unavailable PE", () => {
+  it("uses dashes instead of invented numbers", () => {
     render(<IranTradingDetails quote={{ ...quote, iranTrading: undefined }} locale="fa" category="iranStocks" />);
     expect(screen.getAllByText("—")).toHaveLength(4);
     expect(screen.queryByText("P/E")).not.toBeInTheDocument();

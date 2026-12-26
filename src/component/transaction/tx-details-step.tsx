@@ -36,7 +36,7 @@ export function TxDetailsStep({
   onName,
   onAmount,
   onOpenCategory,
-  onCalendarOpen,
+  onOpenDate,
   onDate,
   onSubmit,
   txType = "expense",
@@ -59,7 +59,6 @@ export function TxDetailsStep({
   year: number | null;
   month: number | null;
   day: number | null;
-  calendarOpen?: boolean;
   schedule: InstallmentDue[];
   saving: boolean;
   step: number;
@@ -68,7 +67,7 @@ export function TxDetailsStep({
   onName: (value: string) => void;
   onAmount: (value: string) => void;
   onOpenCategory: () => void;
-  onCalendarOpen: (open: boolean) => void;
+  onOpenDate: () => void;
   onDate: (next: JalaliDate) => void;
   onSubmit: (event: FormEvent) => void;
   txType?: "expense" | "income" | "transfer";
@@ -124,7 +123,7 @@ export function TxDetailsStep({
               month={month}
               day={day}
               today={today}
-              onOpenChange={onCalendarOpen}
+              onOpen={onOpenDate}
               onChange={onDate}
             />
           ) : null}
@@ -186,7 +185,7 @@ export function TxDetailsStep({
                 day={day}
                 today={today}
                 compact
-                onOpenChange={onCalendarOpen}
+                onOpen={onOpenDate}
                 onChange={onDate}
               />
             ) : null}
