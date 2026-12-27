@@ -21,7 +21,9 @@ export function proxy(request: NextRequest) {
     pathname.startsWith("/apple-icon") ||
     pathname === "/favicon.ico" ||
     pathname === "/sw.js" ||
-    pathname === "/manifest.webmanifest";
+    pathname === "/manifest.webmanifest" ||
+    pathname === "/robots.txt" ||
+    pathname === "/sitemap.xml";
 
   if (isStatic || isAuthApi || isMediaApi || isCron) {
     return NextResponse.next();

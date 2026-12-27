@@ -16,9 +16,20 @@ const vazirmatn = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "مدیر مالی",
-  description: "مدیریت خرج، درآمد، دارایی و قیمت‌های زنده",
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_SITE_URL || "https://money-manager-ten-sage.vercel.app",
+  ),
+  title: {
+    default: "مدیر مالی",
+    template: "%s | مدیر مالی",
+  },
+  description:
+    "مدیریت مالی شخصی، ثبت خرج و درآمد، حساب‌های بانکی، وام، اقساط، دارایی و قیمت‌های زنده",
   applicationName: "مدیر مالی",
+  robots: {
+    index: true,
+    follow: true,
+  },
   appleWebApp: {
     capable: true,
     title: "مدیر مالی",

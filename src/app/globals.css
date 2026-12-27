@@ -375,3 +375,32 @@ button:active .plus-icon {
     transform: translate(-50%, 0);
   }
 }
+
+html {
+  scroll-behavior: smooth;
+}
+
+.landing-hero-aura {
+  background: radial-gradient(
+    ellipse at 50% 45%,
+    color-mix(in srgb, var(--accent) 42%, transparent) 0%,
+    color-mix(in srgb, var(--income) 22%, transparent) 45%,
+    transparent 74%
+  );
+  filter: blur(24px);
+}
+
+.landing-underline-accent {
+  background-image: linear-gradient(
+    transparent 64%,
+    color-mix(in srgb, var(--accent) 75%, transparent) 64%,
+    color-mix(in srgb, var(--accent) 75%, transparent) 92%,
+    transparent 92%
+  );
+  padding-inline: 0.15em;
+  border-radius: 4px;
+}
+
+.faq-item summary::-webkit-details-marker {
+  display: none;
+}
