@@ -28,7 +28,7 @@ export const metadata: Metadata = {
         url: "/icons/icon-512.png",
         width: 512,
         height: 512,
-        alt: "مدیر مالی - اپلیکیشن مدیریت مالی شخصی",
+        alt: "پِی‌بین (Paybin) - اپلیکیشن مدیریت مالی شخصی",
       },
     ],
   },

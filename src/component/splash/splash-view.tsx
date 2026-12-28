@@ -39,7 +39,7 @@ export function SplashView() {
     <main className="splash-screen">
       <Image
         src={playedOnce ? "/splash/splash-last.png" : "/splash/splash.gif"}
-        alt="مدیر مالی"
+        alt="پِی‌بین"
         width={430}
         height={932}
         preload

@@ -2,7 +2,7 @@ import type { Locale } from "@/model/constants";
 
 export const dictionaries = {
   fa: {
-    appName: "مدیر مالی",
+    appName: "پِی‌بین",
     login: "ورود",
     demoAccount: "ورود با اکانت دمو",
     register: "ثبت‌نام",
@@ -355,7 +355,7 @@ export const dictionaries = {
     rialUnit: "ریال",
   },
   en: {
-    appName: "Money Manager",
+    appName: "Paybin",
     login: "Log in",
     demoAccount: "Log in with demo account",
     register: "Sign up",

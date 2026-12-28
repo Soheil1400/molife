@@ -204,7 +204,7 @@ export function LandingView() {
               </span>
 
               <h1 className="mb-5 text-3xl font-bold leading-[1.35] tracking-tight text-ink sm:text-4xl lg:text-[2.65rem]">
-                با <span className="landing-underline-accent">مدیر مالی</span>؛ پول،
+                با <span className="landing-underline-accent">پِی‌بین</span>؛ پول،
                 اقساط و سرمایه‌ات یک‌جا روی حسابه!
               </h1>
 
@@ -356,7 +356,7 @@ export function LandingView() {
                 <p className="muted text-base leading-8">
                   همه دارایی‌هایتان (نقد، طلای ۱۸ عیار، طلای جهانی، تتر،
                   ارزهای صرافی، کریپتو و سهام آمریکا) را همراه با مقدار و قیمت
-                  خرید ثبت کنید. مدیر مالی ارزش روز مجموع سبد را بر پایه تومان
+                  خرید ثبت کنید. پِی‌بین ارزش روز مجموع سبد را بر پایه تومان
                   محاسبه می‌کند و برای هر سرمایه‌گذاری، میانگین خرید، درصد سود و
                   زیان و مبلغ دقیق سود یا ضرر را جداگانه نمایش می‌دهد.
                 </p>
@@ -374,7 +374,7 @@ export function LandingView() {
               </h2>
               <p className="muted text-base">
                 هر ابزاری که برای مدیریت مالی شخصی و رصد بازار نیاز دارید، در
-                مدیر مالی آماده است.
+                پِی‌بین آماده است.
               </p>
             </div>
 
@@ -416,7 +416,7 @@ export function LandingView() {
                 </h2>
                 <p className="mb-6 text-sm leading-7 text-[#c8cfc3] md:text-base">
                   در کمتر از یک دقیقه حساب بسازید یا بدون ثبت‌نام، نسخه دمو را
-                  امتحان کنید و تجربه کامل مدیر مالی را روی موبایل یا دسکتاپ
+                  امتحان کنید و تجربه کامل پِی‌بین را روی موبایل یا دسکتاپ
                   ببینید.
                 </p>
                 <div className="flex flex-wrap items-center gap-3">
@@ -489,7 +489,7 @@ export function LandingView() {
             <div className="mb-3 flex items-center gap-2.5">
               <BrandLogo size={38} />
               <div>
-                <p className="text-base font-bold text-ink">مدیر مالی</p>
+                <p className="text-base font-bold text-ink">پِی‌بین</p>
                 <p className="muted text-xs">
                   دستیار هوشمند حسابداری شخصی و سرمایه‌گذاری
                 </p>
@@ -551,7 +551,7 @@ export function LandingView() {
         </div>
 
         <div className="muted mx-auto mt-10 max-w-6xl border-t border-line pt-6 text-center text-xs">
-          © ۱۴۰۵ مدیر مالی — تمامی حقوق محفوظ است.
+          © ۱۴۰۵ پِی‌بین (Paybin) — تمامی حقوق محفوظ است.
         </div>
       </footer>
     </div>

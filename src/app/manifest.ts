@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "مدیر مالی",
-    short_name: "مدیر مالی",
+    name: "پِی‌بین (Paybin)",
+    short_name: "پِی‌بین",
     description: "مدیریت خرج، درآمد، دارایی و قیمت‌های زنده",
     start_url: "/",
     scope: "/",

@@ -128,7 +128,7 @@ export function PwaInstallButton({
               <div className="flex items-center gap-2.5">
                 <Smartphone size={20} />
                 <h3 id="pwa-guide-title" className="text-lg font-bold">
-                  نصب وب‌اپ مدیر مالی
+                  نصب وب‌اپ پِی‌بین
                 </h3>
               </div>
               <button
@@ -141,7 +141,7 @@ export function PwaInstallButton({
               </button>
             </div>
             <p className="muted mb-5 text-sm leading-7">
-              مدیر مالی بدون نیاز به دانلود فایل یا اپ‌استور، مثل یک اپلیکیشن
+              پِی‌بین بدون نیاز به دانلود فایل یا اپ‌استور، مثل یک اپلیکیشن
               بومی روی صفحه اصلی گوشی شما نصب می‌شود:
             </p>
             <div className="space-y-3 text-sm leading-7">
@@ -204,7 +204,7 @@ export function LandingHeader() {
         <Link href="/" className="flex shrink-0 items-center gap-2.5">
           <BrandLogo size={38} />
           <div className="leading-tight">
-            <span className="block text-base font-bold text-ink">مدیر مالی</span>
+            <span className="block text-base font-bold text-ink">پِی‌بین</span>
             <span className="muted block text-[11px]">
               حسابداری و سرمایه‌گذاری شخصی
             </span>

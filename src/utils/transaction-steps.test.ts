@@ -32,8 +32,8 @@ describe("transaction steps and i18n", () => {
 
   it("maps plan labels, dictionaries, and category colors", () => {
     expect(PLAN_LABEL.four_store).toBe("planFourStore");
-    expect(t("fa").appName).toBe("مدیر مالی");
-    expect(t("en").appName).toBe("Money Manager");
+    expect(t("fa").appName).toBe("پِی‌بین");
+    expect(t("en").appName).toBe("Paybin");
     expect(categoryColor("daily")).toBe("#3b82f6");
     expect(categoryColor("unknown")).toBe("#94a3b8");
   });

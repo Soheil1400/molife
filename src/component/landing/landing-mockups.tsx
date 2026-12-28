@@ -29,7 +29,7 @@ export function HeroPhoneMockup() {
           <div className="flex items-center gap-2">
             <Image
               src="/icons/icon-192.png"
-              alt="لوگو مدیر مالی"
+              alt="لوگو پِی‌بین"
               width={28}
               height={28}
               className="rounded-lg"
@@ -661,7 +661,7 @@ export function MarketsGoldIranSection() {
         <div className="mx-auto mb-12 max-w-3xl text-center">
           <span className="mb-3 inline-flex items-center gap-2 rounded-full border border-line bg-card px-3.5 py-1.5 text-xs font-bold text-ink">
             <span className="h-2 w-2 rounded-full bg-accent" />
-            مزیت متمایز مدیر مالی
+            مزیت متمایز پِی‌بین
           </span>
           <h2
             id="markets-heading"
@@ -671,7 +671,7 @@ export function MarketsGoldIranSection() {
           </h2>
           <p className="muted text-base leading-8">
             برخلاف اپ‌های حسابداری معمولی که فقط خرج‌و‌مخارج را ثبت می‌کنند،
-            مدیر مالی بازار کامل{" "}
+            پِی‌بین بازار کامل{" "}
             <strong className="text-ink">طلای آنلاین، صندوق طلا، سکه</strong> و
             تمام لایه‌های <strong className="text-ink">بورس ایران</strong> را
             مستقیم در کنار سبد دارایی شما قرار می‌دهد.

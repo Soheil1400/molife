@@ -20,19 +20,19 @@ export const metadata: Metadata = {
     process.env.NEXT_PUBLIC_SITE_URL || "https://money-manager-ten-sage.vercel.app",
   ),
   title: {
-    default: "مدیر مالی",
-    template: "%s | مدیر مالی",
+    default: "پِی‌بین (Paybin)",
+    template: "%s | پِی‌بین",
   },
   description:
     "مدیریت مالی شخصی، ثبت خرج و درآمد، حساب‌های بانکی، وام، اقساط، دارایی و قیمت‌های زنده",
-  applicationName: "مدیر مالی",
+  applicationName: "پِی‌بین",
   robots: {
     index: true,
     follow: true,
   },
   appleWebApp: {
     capable: true,
-    title: "مدیر مالی",
+    title: "پِی‌بین",
     statusBarStyle: "default",
   },
   formatDetection: {

@@ -52,7 +52,7 @@ self.addEventListener("push", (event) => {
   if (!event.data) return;
   let payload;
   try { payload = event.data.json(); } catch { return; }
-  const title = typeof payload.title === "string" ? payload.title : "Molife";
+  const title = typeof payload.title === "string" ? payload.title : "Paybin";
   event.waitUntil(self.registration.showNotification(title, {
     body: typeof payload.body === "string" ? payload.body : "",
     icon: "/icons/icon-192.png",
