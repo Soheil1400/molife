@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { useApp } from "@/component/providers";
@@ -9,13 +9,23 @@ import { warmOfflinePages } from "@/utils/offline/warm";
 import { invalidateTransactionQueries } from "@/utils/queries";
 import { useOfflineStatus } from "@/component/offline-status";
 
+function OfflineRouteWarmer({ allowed, enabled, online }: { allowed: boolean; enabled: boolean; online: boolean }) {
+  const pathname = usePathname();
+  const warmedPaths = useRef(new Set<string>());
+  useEffect(() => {
+    if (!allowed || !enabled || !online || !pathname) return;
+    if (warmedPaths.current.has(pathname)) return;
+    warmedPaths.current.add(pathname);
+    void warmOfflinePages([pathname]).catch(() => { warmedPaths.current.delete(pathname); });
+  }, [allowed, enabled, online, pathname]);
+  return null;
+}
+
 export function OfflineGate({ children }: { children: ReactNode }) {
   const { locale } = useApp();
   const client = useQueryClient();
-  const pathname = usePathname();
   const status = useOfflineStatus();
   const [allowed, setAllowed] = useState<boolean | null>(null);
-  const warmedPaths = useRef(new Set<string>());
   const fa = locale === "fa";
   useEffect(() => {
     let alive = true;
@@ -66,17 +76,16 @@ export function OfflineGate({ children }: { children: ReactNode }) {
       window.removeEventListener("storage", storage); document.removeEventListener("click", click, true);
     };
   }, [client]);
-  useEffect(() => {
-    if (!allowed || !status.enabled || !status.online || !pathname) return;
-    if (warmedPaths.current.has(pathname)) return;
-    warmedPaths.current.add(pathname);
-    void warmOfflinePages([pathname]).catch(() => { warmedPaths.current.delete(pathname); });
-  }, [allowed, status.enabled, status.online, pathname]);
   if (allowed === null) return <div className="phone-shell items-center justify-center"><p className="muted text-sm">{fa ? "در حال آماده‌سازی…" : "Preparing…"}</p></div>;
   if (!allowed) return <div className="phone-shell items-center justify-center gap-3 p-6 text-center">
     <p className="font-bold">{fa ? "دسترسی آفلاین فعال نیست" : "Offline access is unavailable"}</p>
     <p className="muted text-sm">{fa ? "برای ورود یا فعال‌سازی مجدد به اینترنت وصل شو." : "Connect to the internet to sign in or enable offline access."}</p>
     <button className="accent-btn rounded-lg px-4 py-2 text-sm" onClick={() => location.reload()}>{fa ? "تلاش مجدد" : "Try again"}</button>
   </div>;
-  return <>{children}</>;
+  return <>
+    <Suspense fallback={null}>
+      <OfflineRouteWarmer allowed={allowed} enabled={status.enabled} online={status.online} />
+    </Suspense>
+    {children}
+  </>;
 }
