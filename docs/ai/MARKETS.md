@@ -1,0 +1,36 @@
+# Markets — quotes, watchlist, funds, gold/silver
+
+Routes: `/markets`, `/markets/gold` (hub), `/markets/gold/gold`, `/markets/gold/silver`, `/markets/currency`, `/markets/crypto`, `/markets/stocks`, `/markets/iran`, `/markets/calendar`.
+
+## Locate the change
+
+| Task | Read first |
+| --- | --- |
+| Market landing / categories / search | `src/component/markets/markets-view.tsx`, `src/component/markets/market-category-view.tsx`, `src/utils/market-pages.ts`, `src/component/markets/precious-metal-hub.tsx` |
+| Symbol cards / skeleton / watchlist | `src/component/markets/quote-row.tsx`, `src/component/markets/market-category-skeleton.tsx`, `src/utils/market-watchlist.ts`, `src/component/markets/market-add-drawer.tsx` |
+| Detail drawer / save / alerts | `src/component/markets/market-detail-drawer.tsx`, `src/component/markets/market-detail-actions.tsx` |
+| Symbol list/category/labels | `src/server/market-seed-catalog.ts`, `src/server/market-catalog.ts`, `src/model/market.ts`, `src/utils/market-catalog.ts`; specialized lists: `src/utils/iran-markets.ts`, `src/utils/currencies.ts`, `src/utils/online-silver-platforms.ts` |
+| API failure / loading / live price | `src/server/markets.ts` (search by loader name rather than reading all), `src/server/online-silver.ts`, `src/utils/queries.ts`, `src/utils/quote-ttl.ts`, `src/utils/use-visible-market-ids.ts` |
+| Iran trading / funds | `src/server/iran-equities.ts`, `src/server/tsetmc-iran.ts`, `src/utils/iran-trading.ts`, `src/component/markets/iran-trading-details.tsx`, `src/utils/iran-market-groups.ts` |
+| Historical data / ranking / chart | `src/server/market-returns.ts`, `src/utils/market-history.ts`, `src/utils/market-ranking.ts`, `src/component/markets/market-history-chart.tsx` |
+| Bubble / NAV / implied dollar | `src/utils/gold-valuation.ts`, `src/component/markets/gold-bubble-card.tsx`, `src/component/markets/domestic-gold-details.tsx`, `src/server/gold-fund-metrics.ts`, `src/component/markets/gold-fund-details.tsx` |
+| Services / fund composition | `src/utils/online-gold-platforms.ts`, `src/utils/online-silver-platforms.ts`, `src/component/markets/online-gold-details.tsx`, `src/utils/fund-allocations.ts`, `src/component/markets/market-description.tsx` |
+| Sessions, lock, open time, premarket | `src/utils/market-session.ts`, `src/component/markets/market-session-info.tsx`, `src/app/api/markets/premarket/route.ts`; [Iran](../market-sessions-iran.md), [commodities](../market-sessions-commodities.md) |
+| Economic calendar / crypto sentiment | `src/server/economic-calendar.ts`, `src/component/markets/economic-calendar-view.tsx`, `src/server/market-sentiment.ts` |
+
+## Price flow / constraints
+
+- Catalog seeds DB categories and symbols using stable IDs; existing user's assets/watchlist/alerts depend on those IDs. New online silver IDs are distinct from gold (`os_*`). Do not rename an ID or overwrite saved state.
+- Client `marketsQuery` → `POST /api/market/quotes` → `getMarketQuotes` → source-specific loaders; catalog endpoint `/api/markets/catalog`, history `/api/markets/returns`. Keep provider calls server-side. The quote route currently caps a batch at 80 IDs.
+- `markets.ts`: locate `TGJU_KEYS`, `loadTgjuQuotes`, `ONLINE_GOLD_LOADERS`, `loadSpotMetalQuote`, `loadTsetmcIranQuotes`, `loadGoldFundQuotes`, `remember`, `fallback`, `getMarketQuotes`. Silver platform parsing is separate in `online-silver.ts`; no need to read every loader.
+- Quotes use typed units (toman / USD / percent / point). TGJU rials convert once to toman using `currencyQuoteDivisor`; platform silver prices are already toman/gram. Never convert blindly. Keep quote timestamps, stale state, actual provider provenance; do not invent high/low, returns or missing values. Use cache/visibility policies and reuse existing endpoints.
+- Gold hub shows no symbols until search; gold and silver subpages have separate groups. Silver online and silver funds are included on silver page; gold page has online gold, coins/gold and gold funds.
+- Header premium: gold uses `gold18`, `gold`, `fx_usd`; silver uses `silver999` (TGJU reference), `silver` (global ounce), `fx_usd`. Missing/stale reference intentionally yields no computed value. If blank, inspect each requested quote, source key, unit and stale flag; do not substitute USDT, a fair-value calculation for actual market price, or zero. Silver reference live availability is not established by unit tests. Fund premium is closing price vs NAV where available, not physical-metal premium.
+- Keep existing market history periods; do not reintroduce a daily tab unless requested.
+- For price alerts, reuse market IDs and existing notification flow; see [PROFILE](PROFILE.md). For portfolio value, see [ASSETS](ASSETS.md).
+
+## Focused tests
+
+- Sources/catalog: `src/server/online-silver.test.ts`, `src/server/iran-trading-quotes.test.ts`, `src/utils/markets.test.ts`, `src/utils/precious-metals.test.ts`.
+- Premium/returns: `src/utils/gold-valuation.test.ts`, `src/server/gold-fund-metrics.test.ts`, `src/component/markets/gold-bubble-card.test.tsx`, `src/server/market-returns.test.ts`.
+- UI/session: `src/component/markets/precious-metal-view.test.tsx`, `src/component/markets/quote-row.test.tsx`, `src/component/markets/market-description.test.tsx`, `src/utils/market-session.test.ts`, `src/utils/quote-ttl.test.ts`.

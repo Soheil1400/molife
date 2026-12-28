@@ -1,0 +1,36 @@
+# Molife — task router
+
+Read this index first, then only the guide for the task. Paths below refer to the current source, not a proposed architecture. Code and tests override stale documentation.
+
+## Start here
+
+| Task | Guide | First files |
+| --- | --- | --- |
+| Market quotes, cards, watchlist, bubble, funds, market sessions | [MARKETS](MARKETS.md) | `src/component/markets/market-category-view.tsx`, `src/utils/market-pages.ts` |
+| Assets, allocation, quantity, buy cost, cash | [ASSETS](ASSETS.md) | `src/component/assets/assets-view.tsx`, `src/utils/assets.ts` |
+| Report (گزارش), chart, dates, filters, account transactions | [REPORTS](REPORTS.md) | `src/component/stats/stats-view.tsx`, `src/utils/report-range.ts` |
+| Home, create/edit/delete transactions, smart paste, categories | [TRANSACTIONS](TRANSACTIONS.md) | `src/component/home/home-view.tsx`, `src/component/add-transaction-drawer.tsx` |
+| Bank accounts, loans, installments, debts, payment logic | [ACCOUNTS_LOANS](ACCOUNTS_LOANS.md) | `src/component/bank-accounts`, `src/component/loans`, `src/component/installments`, `src/component/debts` |
+| Profile, auth, update, alerts and notifications | [PROFILE](PROFILE.md) | `src/component/profile/profile-view.tsx` |
+| Styling, drawers, buttons, loading, RTL, privacy | [UI_GUIDE](UI_GUIDE.md) | `src/app/globals.css`, `src/component/providers.tsx` |
+| Duplicate files and AI scope | [REPOSITORY_AUDIT](REPOSITORY_AUDIT.md) | `tsconfig.json`, `AGENTS.md` |
+
+## Architecture
+
+- Routes: `src/app/(app)`; usually thin wrappers over a feature view. Root layout: `src/app/layout.tsx`; authenticated app shell: `src/component/app-shell.tsx`; navigation: `src/component/bottom-nav.tsx`.
+- Data: React Query shared options and invalidation in `src/utils/queries.ts`; HTTP wrapper in `src/utils/client.ts`; API routes in `src/app/api`.
+- Domain types: `src/model`; pure rules and formatting: `src/utils`; DB/provider work: `src/server`; shared and feature UI: `src/component`.
+- Database: `prisma/schema.prisma`, `prisma/migrations`, `src/server/prisma.ts`. Prisma client is generated, not handwritten.
+- Auth boundary: `src/proxy.ts`, `src/server/require-user.ts`, `src/server/session.ts`. Keep user-scoped queries.
+- Stack: Next.js App Router, TypeScript, React Query, Prisma, Tailwind, Chart.js, date-fns-jalali, Lucide. See `package.json` for actual versions.
+- Existing docs: `docs/APP.md` is a product overview (some labels/features may predate current code); session/push references are linked in the relevant guides.
+
+## Efficient workflow
+
+1. Check `git status --short` / current diff if this is a Git checkout. Find the feature in the table.
+2. Locate a symbol with targeted `rg -n 'symbol' src/component/markets src/utils/market-pages.ts` (adapt paths); read its imports and relevant code range, then its nearest tests.
+3. Edit the smallest coherent boundary. Expand only if data flow or shared invariants require it.
+4. `npm test -- src/utils/format.test.ts` is an example of a focused test; use the tests in each guide. `npx tsc --noEmit` for TS edits; broader tests for shared changes.
+5. Check changed files and summarize verification, known issues and limits. `npm run build` includes Prisma generation and migration deploy; only run against an intended safe database/environment.
+
+Do not read generated client, full lockfile, all brochures/skills, large logs, build output or duplicate sources for routine tasks. Avoid unneeded environment/secret reads.

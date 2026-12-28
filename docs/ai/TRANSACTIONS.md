@@ -1,0 +1,18 @@
+# Home / transaction create, edit, delete / smart paste
+
+| Task | Read first |
+| --- | --- |
+| Home summary / balance / goal | `src/component/home/home-view.tsx`, `src/component/home/home-summary.tsx`, `src/utils/home.ts`, `src/component/goal-progress.tsx` |
+| Add transaction / steps | `src/component/add-transaction-drawer.tsx`, `src/utils/transaction-steps.ts`, `src/component/transaction` (open only the relevant step) |
+| Edit/delete / transaction rows | `src/component/transaction/tx-edit-drawer.tsx`, `src/component/transaction/tx-delete-drawer.tsx`, `src/component/transaction/tx-row.tsx`, `src/component/transaction/use-tx-manage.tsx` |
+| Categories | `src/component/transaction/tx-category-provider.tsx`, `src/utils/transaction-category.ts`, `src/server/transaction-categories.ts`, `src/app/api/transaction-categories/route.ts` |
+| Smart paste / bank SMS | `src/component/transaction/smart-paste-view.tsx`, `src/utils/sms-parser.ts`, `SMART_PASTE_INTEGRATION.md` |
+| Persistence / ledger | `src/app/api/transactions/route.ts`, `src/app/api/transactions/[id]/route.ts`, `src/server/tx-ledger.ts`, `src/utils/tx-ledger.ts`, `src/server/recorded-transactions.ts` |
+
+- `/home` is home; add transaction drawer is the existing flow (/add redirects to home). Do not add a duplicate recent list or transaction-entry route for cosmetic changes.
+- Use current transaction type, amount and Jalali date rules. Keep account/category selection and existing validation. Do not infer the meaning of a new bank SMS format without examples/tests.
+- Transactions, paid loan installments and paid purchase installments share recorded-transaction/ledger rules. Financial writes must stay user-scoped, transactional and idempotent where retryable. Edit/delete must correctly reverse account effects.
+- Use `invalidateTransactionQueries` in `src/utils/queries.ts` after mutations to refresh dependent reports, home, accounts and payment views. Do not add competing caches.
+- For payments and deferred expenses see [ACCOUNTS_LOANS](ACCOUNTS_LOANS.md); for reporting [REPORTS](REPORTS.md).
+
+Tests: `src/utils/transaction-steps.test.ts`, `src/utils/tx-ledger.test.ts`, `src/server/recorded-transactions.test.ts`, `src/utils/sms-parser.test.ts`, `src/component/transaction/tx-steps.test.tsx`, `src/component/home/home-summary.test.tsx`.
