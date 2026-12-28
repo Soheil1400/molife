@@ -11,6 +11,7 @@ Read this index first, then only the guide for the task. Paths below refer to th
 | Report (گزارش), chart, dates, filters, account transactions | [REPORTS](REPORTS.md) | `src/component/stats/stats-view.tsx`, `src/utils/report-range.ts` |
 | Home, create/edit/delete transactions, smart paste, categories | [TRANSACTIONS](TRANSACTIONS.md) | `src/component/home/home-view.tsx`, `src/component/add-transaction-drawer.tsx` |
 | Bank accounts, loans, installments, debts, payment logic | [ACCOUNTS_LOANS](ACCOUNTS_LOANS.md) | `src/component/bank-accounts`, `src/component/loans`, `src/component/installments`, `src/component/debts` |
+| Daily yield (سود روزشمار), plan comparison, simulator | [PROJECT_MAP](PROJECT_MAP.md) | `src/component/daily-yield/daily-yield-view.tsx`, `src/utils/daily-yield.ts` |
 | Offline PWA, snapshots, transaction outbox, retries | [OFFLINE](OFFLINE.md) | `src/utils/offline`, `public/sw.js` |
 | Profile, auth, update, alerts and notifications | [PROFILE](PROFILE.md) | `src/component/profile/profile-view.tsx` |
 | Styling, drawers, buttons, loading, RTL, privacy | [UI_GUIDE](UI_GUIDE.md) | `src/app/globals.css`, `src/component/providers.tsx` |
@@ -44,6 +45,6 @@ If automatic skill discovery is unavailable, open the matching SKILL.md directly
 2. Locate a symbol with targeted `rg -n 'symbol' src/component/markets src/utils/market-pages.ts` (adapt paths); read its imports and relevant code range, then its nearest tests.
 3. Edit the smallest coherent boundary. Expand only if data flow or shared invariants require it.
 4. `npm test -- src/utils/format.test.ts` is an example of a focused test; use the tests in each guide. `npx tsc --noEmit` for TS edits; broader tests for shared changes.
-5. Check changed files and summarize verification, known issues and limits. `npm run build` includes Prisma generation and migration deploy; only run against an intended safe database/environment.
+5. Check changed files and summarize verification, known issues and limits. `npm run build` includes migration deploy; use `npm run build:check` for a safe local Next.js build/prerender check without touching the database.
 
 Do not read generated client, full lockfile, all brochures/skills, large logs, build output or duplicate sources for routine tasks. Avoid unneeded environment/secret reads.
