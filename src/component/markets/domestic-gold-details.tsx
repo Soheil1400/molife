@@ -3,8 +3,9 @@
 import { useQuery } from "@tanstack/react-query";
 import type { Locale } from "@/model/constants";
 import type { MarketQuote } from "@/model/market";
-import { formatPercent, formatToman } from "@/utils/format";
+import { formatToman } from "@/utils/format";
 import { calculateDomesticGoldValuation } from "@/utils/gold-valuation";
+import { GoldPremiumValue } from "@/component/markets/gold-bubble-card";
 import { marketsQuery } from "@/utils/queries";
 
 export function DomesticGoldDetails({
@@ -23,20 +24,16 @@ export function DomesticGoldDetails({
   const result = !prices && referenceQuery.isError ? null : calculateDomesticGoldValuation(quote, global, dollar);
   const pending = !prices && referenceQuery.isPending;
   const title = fa ? "ارزش‌گذاری طلا و سکه" : "Gold valuation";
-  const tone = result && result.bubble > 0 ? "text-danger" : result && result.bubble < 0 ? "text-income" : "text-ink";
 
   return (
     <section aria-label={title} aria-busy={pending} className="mb-4 rounded-xl bg-bg p-3">
       <h3 className="mb-2 text-xs font-bold">{title}</h3>
-      <dl className="grid grid-cols-2 gap-2 text-[10px]">
-        <div className="rounded-lg bg-card p-2">
+      <dl className="flex flex-wrap gap-2 text-[10px]">
+        <div className="flex-[1_1_auto] rounded-lg bg-card p-2">
           <dt className="muted leading-4">{fa ? "حباب" : "Premium"}</dt>
-          <dd className={`mt-1 text-[11px] font-bold tabular-nums ${tone}`}>
-            {result ? formatToman(result.bubble, locale) : "—"}
-          </dd>
-          {result ? <dd className={`mt-1 tabular-nums ${tone}`}>{formatPercent(result.bubblePercent, locale)}</dd> : null}
+          <dd className="mt-1"><GoldPremiumValue result={result} locale={locale} compact /></dd>
         </div>
-        <div className="rounded-lg bg-card p-2">
+        <div className="flex-[1_1_auto] rounded-lg bg-card p-2">
           <dt className="muted leading-4">{fa ? "دلار محاسباتی" : "Implied dollar rate"}</dt>
           <dd className="mt-1 text-[11px] font-bold tabular-nums">{result ? formatToman(result.impliedDollar, locale) : "—"}</dd>
         </div>
