@@ -215,6 +215,9 @@ export function LandingHeader() {
           aria-label="ناوبری اصلی"
           className="hidden items-center gap-7 text-sm font-medium text-ink/85 md:flex"
         >
+          <a href="#markets" className="hover:text-ink">
+            بازار طلا و بورس
+          </a>
           <a href="#features" className="hover:text-ink">
             امکانات
           </a>

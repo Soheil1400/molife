@@ -120,9 +120,10 @@ export function HeroPhoneMockup() {
             <Image
               src="/brands/tether.svg"
               alt="تتر"
-              width={22}
-              height={22}
+              width={24}
+              height={24}
               unoptimized
+              className="h-6 w-6 rounded-full border border-line bg-card object-cover"
             />
             <div>
               <p className="text-[10px] font-bold">تتر</p>
@@ -487,70 +488,80 @@ export function FeatureCommitmentsMockup() {
   );
 }
 
-const MARKET_ROWS = [
-  {
-    name: "تتر",
-    sub: "ارز دیجیتال پایدار",
-    price: "۲۹۰٬۳۹۹ ت",
-    change: "-۰٫۱۰٪",
-    up: false,
-    icon: "/brands/tether.svg",
-    svg: true,
-  },
+const PORTFOLIO_ROWS = [
   {
     name: "والگلد",
-    sub: "طلای ۱۸ عیار آنلاین",
-    price: "۲۴٬۵۱۱٬۰۰۰ ت",
-    change: "+۰٫۴۵٪",
+    qty: "۱۰ گرم · میانگین ۱۸٬۴۲۰٬۰۰۰ ت",
+    value: "۲۴۵٬۱۱۱٬۰۰۰ ت",
+    pnl: "+۳۳٫۱٪",
+    pnlAmount: "+۶۰٬۹۱۱٬۰۰۰ ت",
     up: true,
     icon: "/brands/wallgold.svg",
     svg: true,
   },
   {
-    name: "بیت‌کوین",
-    sub: "BTC / USD",
-    price: "$۵۰٬۰۶۳",
-    change: "+۱٫۲۰٪",
+    name: "اتریوم",
+    qty: "۰٫۸ واحد · خرید دلاری ثبت‌شده",
+    value: "۳۷۰٬۴۵۵٬۴۸۷ ت",
+    pnl: "+۲۱٫۴٪",
+    pnlAmount: "+۶۵٬۲۹۰٬۰۰۰ ت",
     up: true,
-    icon: "/brands/bitcoin.svg",
-    svg: true,
-  },
-  {
-    name: "S&P 500",
-    sub: "شاخص بورس آمریکا",
-    price: "۷٬۴۳۰٫۹۳",
-    change: "+۰٫۷۱٪",
-    up: true,
-    icon: "/brands/sp500.svg",
+    icon: "/brands/ethereum.svg",
     svg: true,
   },
   {
     name: "سهام انویدیا",
-    sub: "NVDA · Nasdaq",
-    price: "$۱۴۳٫۵۷",
-    change: "+۰٫۷۲٪",
+    qty: "۸ سهم · NVDA",
+    value: "۳۲۹٬۴۳۳٬۶۴۷ ت",
+    pnl: "+۱۴٫۸٪",
+    pnlAmount: "+۴۲٬۴۷۰٬۰۰۰ ت",
     up: true,
     icon: "/brands/nvda.svg",
+    svg: true,
+  },
+  {
+    name: "تتر",
+    qty: "۱٬۸۱۰ واحد · نقد دلاری",
+    value: "۵۲۵٬۶۲۲٬۱۹۰ ت",
+    pnl: "-۰٫۱۰٪",
+    pnlAmount: "-۵۲۵٬۰۰۰ ت",
+    up: false,
+    icon: "/brands/tether.svg",
     svg: true,
   },
 ];
 
 export function FeatureMarketsMockup() {
   return (
-    <div className="relative mx-auto w-full max-w-[380px] py-4" aria-hidden="true">
+    <div className="relative mx-auto w-full max-w-[400px] py-4" aria-hidden="true">
       <div className="card p-4">
-        <div className="mb-3 flex items-center justify-between">
-          <div>
-            <p className="text-sm font-bold text-ink">دیده‌بان بازارهای زنده</p>
-            <p className="muted text-[11px]">به‌روزرسانی هوشمند در ساعات بازار</p>
+        {/* Total portfolio summary */}
+        <div className="mb-3 rounded-2xl border border-line bg-bg p-3.5">
+          <div className="mb-1 flex items-center justify-between">
+            <span className="muted text-[11px]">مجموع ارزش روز دارایی‌ها</span>
+            <span className="inline-flex items-center gap-1 rounded-full bg-income/15 px-2.5 py-0.5 text-[10px] font-bold text-income">
+              <span className="h-1.5 w-1.5 rounded-full bg-income" /> ارزش لحظه‌ای
+            </span>
           </div>
-          <span className="inline-flex items-center gap-1 rounded-full bg-income/15 px-2.5 py-1 text-[10px] font-bold text-income">
-            <span className="h-1.5 w-1.5 rounded-full bg-income" /> زنده
-          </span>
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <div className="flex items-baseline gap-1">
+              <span className="text-xl font-bold text-ink">۲٬۴۲۴٬۶۰۴٬۱۲۶</span>
+              <span className="muted text-[11px]">تومان</span>
+            </div>
+            <span className="inline-flex items-center gap-0.5 rounded-lg bg-income/15 px-2 py-0.5 text-[11px] font-bold text-income">
+              <ArrowUpRight size={12} /> +۱۸٫۴٪ سود کل
+            </span>
+          </div>
+        </div>
+
+        {/* Per-asset PnL breakdown */}
+        <div className="mb-2 flex items-center justify-between px-1">
+          <p className="text-xs font-bold text-ink">ریز سود و زیان هر سرمایه‌گذاری</p>
+          <span className="muted text-[10px]">میانگین خرید · ارزش روز</span>
         </div>
 
         <div className="space-y-2">
-          {MARKET_ROWS.map((row) => (
+          {PORTFOLIO_ROWS.map((row) => (
             <div
               key={row.name}
               className="flex items-center justify-between rounded-xl border border-line bg-bg px-3 py-2.5"
@@ -559,24 +570,25 @@ export function FeatureMarketsMockup() {
                 <Image
                   src={row.icon}
                   alt={row.name}
-                  width={26}
-                  height={26}
+                  width={32}
+                  height={32}
                   unoptimized={row.svg}
+                  className="h-8 w-8 shrink-0 rounded-full border border-line bg-card object-cover"
                 />
                 <div>
                   <p className="text-xs font-bold text-ink">{row.name}</p>
-                  <p className="muted text-[10px]">{row.sub}</p>
+                  <p className="muted text-[10px]">{row.qty}</p>
                 </div>
               </div>
               <div className="text-left">
-                <p className="text-xs font-bold text-ink">{row.price}</p>
+                <p className="text-xs font-bold text-ink">{row.value}</p>
                 <p
-                  className={`inline-flex items-center gap-0.5 text-[10px] font-semibold ${
+                  className={`inline-flex items-center gap-1 text-[10px] font-semibold ${
                     row.up ? "text-income" : "text-danger"
                   }`}
                 >
-                  {row.up ? <ArrowUpRight size={11} /> : null}
-                  {row.change}
+                  <span>{row.pnlAmount}</span>
+                  <span>({row.pnl})</span>
                 </p>
               </div>
             </div>
@@ -584,5 +596,258 @@ export function FeatureMarketsMockup() {
         </div>
       </div>
     </div>
+  );
+}
+
+const ONLINE_GOLD_PLATFORMS = [
+  { name: "میلی", src: "/brands/milli.svg", svg: true },
+  { name: "والگلد", src: "/brands/wallgold.svg", svg: true },
+  { name: "ملی‌گلد", src: "/brands/melligold.png", svg: false },
+  { name: "داریک", src: "/brands/daric.svg", svg: true },
+  { name: "زرپین", src: "/brands/zarpin.svg", svg: true },
+];
+
+const DOMESTIC_GOLD_ITEMS = [
+  { name: "سکه امامی", src: "/brands/emami.jpg" },
+  { name: "بهار آزادی", src: "/brands/bahar.jpg" },
+  { name: "نیم سکه", src: "/brands/half.jpg" },
+  { name: "ربع سکه", src: "/brands/quarter.jpg" },
+  { name: "مثقال طلا", src: "/brands/mesghal.jpg" },
+  { name: "طلای ۱۸ عیار", src: "/brands/gold18.jpg" },
+  { name: "طلای ۲۴ عیار", src: "/brands/gold24.jpg" },
+];
+
+const IRAN_BOURSE_GROUPS = [
+  {
+    title: "سهام بورس ایران",
+    desc: "گروه‌بندی‌شده بر اساس صنعت و ارزش بازار همراه با شاخص کل",
+    badge: "سهام + شاخص",
+    icon: "/brands/iran-stock.svg",
+  },
+  {
+    title: "صندوق‌های اهرمی",
+    desc: "رصد سریع قیمت، تغییر روزانه و عملکرد صندوق‌های اهرمی بازار",
+    badge: "اهرمی",
+    icon: "/brands/iran-leveraged.svg",
+  },
+  {
+    title: "صندوق‌های درآمد ثابت",
+    desc: "پیگیری صندوق‌های کم‌ریسک برای پارک پول و مدیریت نقدینگی",
+    badge: "درآمد ثابت",
+    icon: "/brands/iran-fixed-income.svg",
+  },
+  {
+    title: "صندوق‌های طلا",
+    desc: "محاسبه خودکار درصد حباب و دلار نهفته هر صندوق طلا",
+    badge: "حباب + دلار نهفته",
+    icon: "/brands/gold.svg",
+  },
+  {
+    title: "صندوق‌های نقره",
+    desc: "پوشش تخصصی صندوق‌های مبتنی بر نقره در بورس ایران",
+    badge: "نقره",
+    icon: "/brands/silver.svg",
+  },
+];
+
+export function MarketsGoldIranSection() {
+  return (
+    <section
+      id="markets"
+      aria-labelledby="markets-heading"
+      className="px-5 py-20 md:py-24"
+    >
+      <div className="mx-auto max-w-6xl">
+        <div className="mx-auto mb-12 max-w-3xl text-center">
+          <span className="mb-3 inline-flex items-center gap-2 rounded-full border border-line bg-card px-3.5 py-1.5 text-xs font-bold text-ink">
+            <span className="h-2 w-2 rounded-full bg-accent" />
+            مزیت متمایز مدیر مالی
+          </span>
+          <h2
+            id="markets-heading"
+            className="mb-3 text-2xl font-bold leading-snug text-ink md:text-4xl"
+          >
+            جامع‌ترین بخش بازار طلا و بورس ایران در یک اپ مالی
+          </h2>
+          <p className="muted text-base leading-8">
+            برخلاف اپ‌های حسابداری معمولی که فقط خرج‌و‌مخارج را ثبت می‌کنند،
+            مدیر مالی بازار کامل{" "}
+            <strong className="text-ink">طلای آنلاین، صندوق طلا، سکه</strong> و
+            تمام لایه‌های <strong className="text-ink">بورس ایران</strong> را
+            مستقیم در کنار سبد دارایی شما قرار می‌دهد.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          {/* Gold Market Card */}
+          <article className="card flex flex-col justify-between p-6 md:p-7">
+            <div>
+              <div className="mb-5 flex items-start justify-between gap-3">
+                <div>
+                  <span className="mb-1.5 inline-block rounded-full bg-warning/15 px-3 py-0.5 text-[11px] font-bold text-warning">
+                    ۳ لایه تخصصی طلا
+                  </span>
+                  <h3 className="text-xl font-bold text-ink md:text-2xl">
+                    بازار طلا؛ آنلاین، صندوق و سکه
+                  </h3>
+                </div>
+                <Image
+                  src="/brands/gold.svg"
+                  alt="بازار طلا"
+                  width={42}
+                  height={42}
+                  unoptimized
+                  className="shrink-0"
+                />
+              </div>
+
+              <div className="space-y-4">
+                {/* Online Gold Platforms */}
+                <div className="rounded-2xl border border-line bg-bg p-4">
+                  <div className="mb-2.5 flex items-center justify-between gap-2">
+                    <h4 className="text-sm font-bold text-ink">
+                      ۱. پلتفرم‌های طلای آنلاین
+                    </h4>
+                    <span className="rounded-full bg-accent px-2.5 py-0.5 text-[10px] font-bold text-accent-ink">
+                      مقایسه لحظه‌ای
+                    </span>
+                  </div>
+                  <p className="muted mb-3 text-xs leading-6">
+                    رصد و مقایسه نرخ خرید و فروش طلا در پلتفرم‌های محبوب ایران
+                    در یک صفحه:
+                  </p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {ONLINE_GOLD_PLATFORMS.map((p) => (
+                      <span
+                        key={p.name}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-card px-2.5 py-1.5 text-xs font-semibold text-ink"
+                      >
+                        <Image
+                          src={p.src}
+                          alt={p.name}
+                          width={20}
+                          height={20}
+                          unoptimized={p.svg}
+                          className="h-5 w-5 rounded-full object-cover"
+                        />
+                        {p.name}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Gold Funds */}
+                <div className="rounded-2xl border border-line bg-bg p-4">
+                  <div className="mb-2 flex items-center justify-between gap-2">
+                    <h4 className="text-sm font-bold text-ink">
+                      ۲. صندوق‌های طلای بورس
+                    </h4>
+                    <span className="rounded-full bg-income/15 px-2.5 py-0.5 text-[10px] font-bold text-income">
+                      حباب + دلار نهفته
+                    </span>
+                  </div>
+                  <p className="muted text-xs leading-6">
+                    محاسبه خودکار درصد حباب و دلار نهفته هر صندوق طلا برای
+                    تصمیم‌گیری دقیق‌تر در خرید و فروش.
+                  </p>
+                </div>
+
+                {/* Coins & Domestic Gold */}
+                <div className="rounded-2xl border border-line bg-bg p-4">
+                  <div className="mb-2.5 flex items-center justify-between gap-2">
+                    <h4 className="text-sm font-bold text-ink">
+                      ۳. سکه و طلای داخلی
+                    </h4>
+                    <span className="muted text-[10px] font-semibold">
+                      با حباب‌سنج دلار آزاد
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {DOMESTIC_GOLD_ITEMS.map((item) => (
+                      <span
+                        key={item.name}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-card px-2.5 py-1.5 text-xs font-semibold text-ink"
+                      >
+                        <Image
+                          src={item.src}
+                          alt={item.name}
+                          width={18}
+                          height={18}
+                          className="h-[18px] w-[18px] rounded-full object-cover"
+                        />
+                        {item.name}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          {/* Iran Stock Exchange Card */}
+          <article className="card flex flex-col justify-between p-6 md:p-7">
+            <div>
+              <div className="mb-5 flex items-start justify-between gap-3">
+                <div>
+                  <span className="mb-1.5 inline-block rounded-full bg-info/15 px-3 py-0.5 text-[11px] font-bold text-info">
+                    ۵ دسته تخصصی بورس
+                  </span>
+                  <h3 className="text-xl font-bold text-ink md:text-2xl">
+                    بورس ایران؛ از سهام تا نقره
+                  </h3>
+                </div>
+                <Image
+                  src="/brands/iran-stock.svg"
+                  alt="بورس ایران"
+                  width={42}
+                  height={42}
+                  unoptimized
+                  className="shrink-0"
+                />
+              </div>
+
+              <div className="space-y-2.5">
+                {IRAN_BOURSE_GROUPS.map((group) => (
+                  <div
+                    key={group.title}
+                    className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-bg p-3.5"
+                  >
+                    <div className="flex items-center gap-3">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line bg-card p-1.5">
+                        <Image
+                          src={group.icon}
+                          alt={group.title}
+                          width={26}
+                          height={26}
+                          unoptimized
+                        />
+                      </span>
+                      <div>
+                        <h4 className="text-sm font-bold text-ink">
+                          {group.title}
+                        </h4>
+                        <p className="muted text-xs leading-6">{group.desc}</p>
+                      </div>
+                    </div>
+                    <span className="hidden shrink-0 rounded-full border border-line bg-card px-2.5 py-1 text-[10px] font-bold text-ink sm:inline-block">
+                      {group.badge}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-accent/60 bg-accent/15 px-4 py-3 text-xs">
+              <span className="font-bold text-ink">
+                کش هوشمند متناسب با ساعات بازار بورس و تقویم تعطیلات رسمی ایران
+              </span>
+              <span className="rounded-full bg-accent px-2.5 py-0.5 text-[10px] font-bold text-accent-ink">
+                جایگزینی خودکار منبع داده
+              </span>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
   );
 }

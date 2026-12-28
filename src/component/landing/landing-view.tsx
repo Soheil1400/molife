@@ -27,6 +27,7 @@ import {
   FeatureMarketsMockup,
   FeatureStatsMockup,
   HeroPhoneMockup,
+  MarketsGoldIranSection,
 } from "@/component/landing/landing-mockups";
 
 const TOOLS = [
@@ -263,8 +264,11 @@ export function LandingView() {
           </div>
         </section>
 
+        {/* DEDICATED GOLD MARKET & IRAN STOCK EXCHANGE SHOWCASE */}
+        <MarketsGoldIranSection />
+
         {/* 4 ALTERNATING ZIGZAG FEATURES */}
-        <section id="features" className="px-5 py-20 md:py-28">
+        <section id="features" className="bg-card/40 px-5 py-20 md:py-28">
           <div className="mx-auto max-w-6xl space-y-24 md:space-y-28">
             {/* Feature 1 */}
             <article className="grid grid-cols-1 items-center gap-10 lg:grid-cols-2 lg:gap-16">
@@ -344,16 +348,17 @@ export function LandingView() {
               <div className="order-1 lg:order-2">
                 <p className="mb-2 text-xs font-bold text-ink/70">
                   <span className="me-2 inline-block h-2 w-2 rounded-full bg-accent align-middle" />
-                  سبد دارایی و بازارهای زنده
+                  سبد دارایی و ارزش‌گذاری لحظه‌ای
                 </p>
                 <h2 className="mb-4 text-2xl font-bold leading-snug text-ink md:text-3xl">
-                  طلا، دلار، کریپتو و بورس؛ ارزش لحظه‌ای سبد
+                  از مجموع دارایی تا ریز سود و زیان هر سرمایه‌گذاری
                 </h2>
                 <p className="muted text-base leading-8">
-                  دارایی‌های نقد، طلای ۱۸ عیار، تتر، ارز، رمزارز و سهام را ثبت
-                  کنید تا سود و زیان و ارزش کل دارایی‌تان بر پایه تومان در لحظه
-                  محاسبه شود. دیده‌بان شخصی در ۱۱ دسته‌بندی بازار همراه با حباب
-                  طلا و هشدار قیمت هدف همیشه همراه شماست.
+                  همه دارایی‌هایتان (نقد، طلای ۱۸ عیار، طلای جهانی، تتر،
+                  ارزهای صرافی، کریپتو و سهام آمریکا) را همراه با مقدار و قیمت
+                  خرید ثبت کنید. مدیر مالی ارزش روز مجموع سبد را بر پایه تومان
+                  محاسبه می‌کند و برای هر سرمایه‌گذاری، میانگین خرید، درصد سود و
+                  زیان و مبلغ دقیق سود یا ضرر را جداگانه نمایش می‌دهد.
                 </p>
               </div>
             </article>
@@ -500,6 +505,11 @@ export function LandingView() {
           <div>
             <h3 className="mb-3 text-sm font-bold text-ink">دسترسی سریع</h3>
             <ul className="muted space-y-2.5 text-sm">
+              <li>
+                <a href="#markets" className="hover:text-ink">
+                  بازار طلا و بورس
+                </a>
+              </li>
               <li>
                 <a href="#features" className="hover:text-ink">
                   امکانات اصلی
