@@ -35,5 +35,12 @@ describe("market quote status", () => {
     expect(screen.getByText("عیار")).toBeInTheDocument();
     expect(screen.queryByText("در حال اتصال")).not.toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveAttribute("aria-busy", "true");
+    for (const label of [dict.lowPrice, dict.highPrice]) {
+      const row = screen.getByText(label + ":").parentElement;
+      expect(row).toHaveClass("flex", "flex-nowrap", "items-center", "text-xs");
+      const placeholder = row?.querySelector(".skeleton");
+      expect(placeholder).toHaveClass("flex-1", "min-w-0");
+      expect(placeholder).not.toHaveClass("mt-1");
+    }
   });
 });

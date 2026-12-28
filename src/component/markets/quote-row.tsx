@@ -248,13 +248,13 @@ function QuotePending({
         </div>
       </div>
       <div className="mt-3 grid grid-cols-2 gap-2">
-        <div className="rounded-lg bg-bg px-3 py-2">
-          <span className="muted text-xs">{lowLabel}: </span>
-          <Skeleton className="mt-1 h-3 w-16" />
+        <div className="flex min-w-0 flex-nowrap items-center gap-1 rounded-lg bg-bg px-3 py-2 text-xs">
+          <span className="muted shrink-0 whitespace-nowrap">{lowLabel}: </span>
+          <Skeleton className="h-3 min-w-0 max-w-16 flex-1" />
         </div>
-        <div className="rounded-lg bg-bg px-3 py-2">
-          <span className="muted text-xs">{highLabel}: </span>
-          <Skeleton className="mt-1 h-3 w-16" />
+        <div className="flex min-w-0 flex-nowrap items-center gap-1 rounded-lg bg-bg px-3 py-2 text-xs">
+          <span className="muted shrink-0 whitespace-nowrap">{highLabel}: </span>
+          <Skeleton className="h-3 min-w-0 max-w-16 flex-1" />
         </div>
       </div>
     </div>

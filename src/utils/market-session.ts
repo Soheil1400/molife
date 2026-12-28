@@ -71,11 +71,11 @@ export function marketSession(id: string, category: MarketCategoryId | undefined
     if (isIran) {
       if (IRAN_HOLIDAYS.has(key) || weekday === 5 || (weekday === 4 && (!isIranGold || key < "2026-10-01"))) continue;
       // Regular continuous sessions, not pre-opening or special closing auction.
-      // From 8 Dey 1405 (29 Dec 2026), stocks and equity ETFs close at 13:00.
+      // Stocks and leveraged equity funds: 09:00–13:00 Tehran.
       // Commodity gold and silver funds: 12–18, Thursday 12–15 since 9 Mehr 1405.
       // Fixed-income ETFs: 08:30–18:00 Saturday–Wednesday.
       const start = isIranGold ? 12 * 60 : isIranFixed ? 8 * 60 + 30 : 9 * 60;
-      const end = isIranGold || isIranFixed ? (isIranGold && weekday === 4 ? 15 : 18) * 60 : (key >= "2026-12-29" ? 13 * 60 : 12 * 60 + 30);
+      const end = isIranGold || isIranFixed ? (isIranGold && weekday === 4 ? 15 : 18) * 60 : 13 * 60;
       sessions.push({ start: at(d, start, zone), end: at(d, end, zone) });
     } else if (isStock) {
       if (weekday === 0 || weekday === 6 || HOLIDAYS.has(key)) continue;

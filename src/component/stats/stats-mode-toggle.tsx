@@ -17,6 +17,8 @@ export function StatsModeToggle({
       {(["income", "expense"] as const).map((item) => (
         <button
           key={item}
+          type="button"
+          aria-pressed={mode === item}
           onClick={() => onChange(item)}
           className={`flex items-center justify-center gap-2 rounded-md py-2 text-sm font-semibold ${
             mode === item ? "accent-btn" : "muted"

@@ -1,43 +1,222 @@
-import { cleanup, render, screen, within, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { StatsView } from "./stats-view";
 import { t } from "@/utils/i18n";
+import { reportContains, reportTxDate, type ReportRange } from "@/utils/report-range";
+import type { HomeTx } from "@/model/query";
 const dict = t("fa");
-vi.mock("react-chartjs-2", () => ({ Doughnut: () => <div data-testid="doughnut" /> }));
-vi.mock("@/component/providers", () => ({ useApp: () => ({ dict: t("fa"), locale: "fa" }) }));
+const txs: HomeTx[] = [
+  { id: "1", type: "expense", name: "خرید اول", amount: 30000, category: "daily", accountId: "a", jalaliYear: 1405, jalaliMonth: 10, jalaliDay: 1, provider: null, installmentIndex: null, installmentCount: null, loanPlanId: null },
+  { id: "2", type: "expense", name: "خرید دوم", amount: 10000, category: "transport", accountId: "b", jalaliYear: 1405, jalaliMonth: 10, jalaliDay: 9, provider: null, installmentIndex: null, installmentCount: null, loanPlanId: null },
+  { id: "3", type: "expense", name: "خرید سوم", amount: 10000, category: "daily", accountId: "a", jalaliYear: 1405, jalaliMonth: 10, jalaliDay: 2, provider: null, installmentIndex: null, installmentCount: null, loanPlanId: null },
+  { id: "4", type: "income", name: "حقوق ماه", amount: 30000, category: "salary", accountId: "a", jalaliYear: 1405, jalaliMonth: 10, jalaliDay: 10, provider: null, installmentIndex: null, installmentCount: null, loanPlanId: null },
+];
+let hidden = false;
+vi.mock("@/component/providers", () => ({ useApp: () => ({ dict: t("fa"), locale: "fa", hideBalances: hidden, setHideBalances: () => {} }) }));
 vi.mock("@/component/profile-button", () => ({ ProfileButton: () => null }));
-vi.mock("@/component/period-picker", () => ({ PeriodPicker: () => null }));
+vi.mock("@/component/transaction/use-tx-manage", () => ({ useTxManage: () => ({}) }));
+vi.mock("@/component/transaction/tx-row", () => ({ TxRow: ({ tx, hidden }: { tx: HomeTx; hidden: boolean }) => <p>{tx.name} {hidden ? "••••••" : tx.amount}</p> }));
 vi.mock("@/utils/use-jalali-today", () => {
-  const today = { year: 1405, month: 10 };
+  const today = { year: 1405, month: 10, day: 10 };
   return { useJalaliToday: () => today };
 });
 vi.mock("@/utils/queries", () => ({
-  statsQuery: () => ({ queryKey: ["stats"], queryFn: async () => ({ year: 1405, month: 10, income: 100000, expense: 40000, categories: { daily: 40000 }, incomeCategories: {}, monthly: [], years: [1405], currentYear: 1405 }) }),
-  transactionsQuery: () => ({ queryKey: ["transactions"], queryFn: async () => ({ transactions: [] }) }),
-  bankAccountsQuery: () => ({ queryKey: ["bank-accounts"], queryFn: async () => ({ accounts: [] }) }),
+  reportQuery: (range: ReportRange | null) => ({ queryKey: ["stats", "report", range], enabled: !!range, queryFn: async () => ({ transactions: range ? txs.filter(tx => reportContains(range, reportTxDate(tx))) : [], previous: [{ type: "expense", category: "daily", accountId: "a", amount: 100000 }], years: [1405, 1404, 1401] }) }),
+  bankAccountsQuery: () => ({ queryKey: ["bank-accounts"], queryFn: async () => ({ accounts: [{ id: "a", name: "ملت" }, { id: "b", name: "ملی" }] }) }),
 }));
-vi.mock("@/component/stats/category-tx-drawer", () => ({ CategoryTxDrawer: ({ category }: { category: string }) => <div role="dialog">{category}</div> }));
-afterEach(cleanup);
-describe("stats chart drawer", () => {
-  it("only opens the chart from the balance card; breakdown stays on the page", async () => {
+afterEach(() => { cleanup(); hidden = false; });
+function mount() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const ui = <QueryClientProvider client={client}><StatsView /></QueryClientProvider>;
+  return { ...render(ui), ui };
+}
+describe("reports", () => {
+  it("shows exact tapped amount without changing any transaction group", async () => {
     const user = userEvent.setup();
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    render(<QueryClientProvider client={client}><StatsView /></QueryClientProvider>);
-    const open = await screen.findByRole("button", { name: "نمودار آمار" });
-    expect(screen.getByText(dict.breakdown)).toBeInTheDocument();
-    expect(screen.queryByTestId("doughnut")).not.toBeInTheDocument();
-    await user.click(open);
-    const drawer = screen.getByRole("dialog", { name: "نمودار آمار" });
-    expect(within(drawer).getByTestId("doughnut")).toBeInTheDocument();
-    expect(within(drawer).queryByText(dict.breakdown)).not.toBeInTheDocument();
-    await user.keyboard("{Escape}");
-    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    await user.click(open);
-    await user.click(within(screen.getByRole("dialog", { name: "نمودار آمار" })).getByRole("button", { name: new RegExp(dict.daily) }));
-    expect(screen.queryByTestId("doughnut")).not.toBeInTheDocument();
-    expect(screen.getByRole("dialog")).toHaveTextContent("daily");
-    client.clear();
+    mount();
+    const chart = await screen.findByRole("region", { name: "نمودار گزارش" });
+    expect(screen.getByRole("heading", { name: "گزارش" })).toBeInTheDocument();
+    const bars = within(screen.getByTestId("report-bars")).getAllByRole("button");
+    expect(bars).toHaveLength(5);
+    const axisTicks = within(chart).getAllByTestId("report-axis-tick");
+    expect(axisTicks.some(tick => tick.textContent?.includes("هزار"))).toBe(true);
+    expect(axisTicks.every(tick => tick.closest("[dir]")?.getAttribute("dir") === "rtl")).toBe(true);
+    expect(within(chart).getByTestId("report-bars")).toHaveAttribute("dir", "ltr");
+    expect(within(chart).getByTestId("report-comparison")).toHaveTextContent("چه سیو خوبی!");
+    expect(within(chart).getByTestId("report-comparison")).toHaveTextContent("۵۰٪");
+    expect(within(chart).getByTestId("report-comparison")).toHaveAttribute("data-tone", "positive");
+    expect(within(chart).queryByRole("heading", { name: dict.spending })).not.toBeInTheDocument();
+    expect(within(chart).queryByText("۵۰٬۰۰۰ تومان", { exact: true })).not.toBeInTheDocument();
+    expect(within(chart).queryByText(/میانگین روزانه/)).not.toBeInTheDocument();
+    const details = screen.getByRole("region", { name: "تراکنش‌های بازه" });
+    const daily = within(details).getByRole("button", { name: new RegExp(dict.daily) });
+    const transport = within(details).getByRole("button", { name: new RegExp(dict.transport) });
+    expect(daily).toHaveTextContent("۴۰٬۰۰۰ تومان");
+    expect(within(daily).getByTestId("report-category-share")).toHaveTextContent("۸۰٪");
+    expect(within(transport).getByTestId("report-category-share")).toHaveTextContent("۲۰٪");
+    expect(within(daily).getByTestId("report-category-count")).toHaveTextContent("۲ تراکنش");
+    expect(within(transport).getByTestId("report-category-count")).toHaveTextContent("۱ تراکنش");
+    expect(within(daily).getByTestId("report-category-name-pair")).toContainElement(within(daily).getByTestId("report-category-count"));
+    expect(within(daily).getByTestId("report-category-money-pair")).toContainElement(within(daily).getByTestId("report-category-share"));
+    expect(within(details).queryByText("خرید اول 30000")).not.toBeInTheDocument();
+    await user.click(daily);
+    const categoryDrawer = screen.getByRole("dialog", { name: dict.daily });
+    expect(within(categoryDrawer).getByText("خرید اول 30000")).toBeInTheDocument();
+    expect(within(categoryDrawer).getByText("خرید سوم 10000")).toBeInTheDocument();
+    expect(within(categoryDrawer).queryByText("خرید دوم 10000")).not.toBeInTheDocument();
+    await user.click(within(categoryDrawer).getByRole("button", { name: "بستن" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "نمودار گزارش" }));
+    expect(screen.getAllByTestId("report-bars")).toHaveLength(1);
+    const unchanged = details.textContent;
+    await user.click(bars[0]);
+    expect(within(chart).getByRole("status").textContent?.trim()).toBe("۴۰٬۰۰۰ تومان");
+    expect(details.textContent).toBe(unchanged);
+    await user.click(bars[1]);
+    expect(within(chart).getByRole("status").textContent?.trim()).toBe("۱۰٬۰۰۰ تومان");
+    expect(details.textContent).toBe(unchanged);
+    await user.click(bars[1]);
+    expect(within(chart).queryByRole("status")).not.toBeInTheDocument();
+    expect(details.textContent).toBe(unchanged);
+  });
+  it("fits all seven weekly bars without horizontal scrolling and uses the project accent", async () => {
+    const user = userEvent.setup();
+    mount();
+    await screen.findByTestId("report-bars");
+    await user.click(screen.getByRole("button", { name: /ماهانه/ }));
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "هفتگی" }));
+    const plot = await screen.findByTestId("report-plot");
+    expect(screen.queryByTestId("report-comparison")).not.toBeInTheDocument();
+    const bars = within(plot).getAllByRole("button");
+    expect(bars).toHaveLength(7);
+    expect(plot.style.minWidth).toMatch(/^0(px)?$/);
+    expect(plot.style.gridTemplateColumns).toBe("repeat(7, minmax(0, 1fr))");
+    expect(plot.parentElement).not.toHaveClass("overflow-x-auto");
+    expect(bars.every(bar => bar.querySelector(".bg-accent") !== null)).toBe(true);
+    expect(screen.getByRole("region", { name: "تراکنش‌های بازه" })).toBeInTheDocument();
+  });
+  it("hides the comparison in the daily report", async () => {
+    const user = userEvent.setup();
+    mount();
+    await screen.findByTestId("report-comparison");
+    await user.click(screen.getByRole("button", { name: /ماهانه/ }));
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: dict.filterDaily }));
+    await screen.findByRole("region", { name: "نمودار گزارش" });
+    expect(screen.queryByTestId("report-comparison")).not.toBeInTheDocument();
+  });
+  it("filters accounts through an icon in the header and masks exact amounts", async () => {
+    const user = userEvent.setup();
+    const result = mount();
+    await screen.findByTestId("report-bars");
+    const filter = screen.getByRole("button", { name: dict.filterAccounts });
+    expect(filter.textContent).toBe("");
+    expect(filter.closest("header")).toContainElement(screen.getByRole("button", { name: dict.hideBalances }));
+    expect(screen.queryByRole("button", { name: /دسته‌بندی:/ })).not.toBeInTheDocument();
+    await user.click(filter);
+    const dialog = screen.getByRole("dialog", { name: dict.filterAccounts });
+    expect(within(dialog).getByRole("button", { name: "ملی" })).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: dict.allAccounts })).toHaveAttribute("aria-pressed", "true");
+    await user.click(within(dialog).getByRole("button", { name: "ملت" }));
+    expect(filter).toHaveAttribute("aria-pressed", "true");
+    const detailRegion = screen.getByRole("region", { name: "تراکنش‌های بازه" });
+    expect(within(detailRegion).queryByRole("button", { name: new RegExp(dict.transport) })).not.toBeInTheDocument();
+    expect(within(detailRegion).getByTestId("report-category-share")).toHaveTextContent("۱۰۰٪");
+    const bars = within(screen.getByTestId("report-bars")).getAllByRole("button");
+    await user.click(bars[0]);
+    expect(within(detailRegion).getByRole("button", { name: new RegExp(dict.daily) })).toHaveTextContent("۴۰٬۰۰۰ تومان");
+    hidden = true;
+    result.rerender(result.ui);
+    // Change a selection to force the view to read the current privacy setting.
+    await user.click(bars[1]); await user.click(bars[0]);
+    expect(screen.getAllByTestId("report-axis-tick").every(tick => tick.textContent === "••••••")).toBe(true);
+    expect(bars[0]).toHaveAccessibleName(/••••••/);
+    expect(within(detailRegion).getByTestId("report-category-share")).toHaveTextContent("••••••");
+    expect(screen.getByRole("status").textContent?.trim()).toBe("••••••");
+    expect(screen.getByTestId("report-comparison")).toHaveAttribute("data-tone", "neutral");
+    expect(screen.getByTestId("report-comparison")).not.toHaveTextContent("سیو");
+    expect(within(detailRegion).getByTestId("report-category-count")).toHaveTextContent("۲ تراکنش");
+    await user.click(filter);
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: dict.allAccounts }));
+    expect(filter).toHaveAttribute("aria-pressed", "false");
+    const transport = within(detailRegion).getByRole("button", { name: new RegExp(dict.transport) });
+    expect(within(transport).getByTestId("report-category-share")).toHaveTextContent("••••••");
+    await user.click(transport);
+    const hiddenDrawer = screen.getByRole("dialog", { name: dict.transport });
+    expect(within(hiddenDrawer).getByText("خرید دوم ••••••")).toBeInTheDocument();
+    expect(within(hiddenDrawer).queryByText("خرید دوم 10000")).not.toBeInTheDocument();
+    await user.click(within(hiddenDrawer).getByRole("button", { name: "بستن" }));
+    await user.click(screen.getByRole("button", { name: dict.income }));
+    const salary = within(detailRegion).getByRole("button", { name: new RegExp(dict.salary) });
+    expect(within(salary).getByTestId("report-category-share")).toHaveTextContent("••••••");
+    expect(within(detailRegion).queryByRole("button", { name: new RegExp(dict.daily) })).not.toBeInTheDocument();
+  });
+  it("opens a second slide for recorded years and another for all twelve months", async () => {
+    const user = userEvent.setup();
+    mount();
+    await screen.findByTestId("report-bars");
+    const header = screen.getByRole("button", { name: /ماهانه/ });
+    await user.click(header);
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: dict.filterYearly }));
+    const yearSlide = screen.getByRole("dialog", { name: "انتخاب سال" });
+    expect(within(yearSlide).getByRole("button", { name: "۱۴۰۱" })).toBeInTheDocument();
+    expect(within(yearSlide).queryByRole("button", { name: "۱۴۰۲" })).not.toBeInTheDocument();
+    await user.click(within(yearSlide).getByRole("button", { name: "۱۴۰۱" }));
+    expect(screen.getByRole("button", { name: /سالانه.*۱۴۰۱/ })).toBeInTheDocument();
+    expect(await screen.findByTestId("report-comparison")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /سالانه.*۱۴۰۱/ }));
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: dict.filterMonthly }));
+    const monthSlide = screen.getByRole("dialog", { name: "انتخاب ماه" });
+    expect(within(monthSlide).getByRole("button", { name: "فروردین" })).toBeInTheDocument();
+    expect(within(monthSlide).getByRole("button", { name: "اسفند" })).toBeInTheDocument();
+    await user.click(within(monthSlide).getByRole("button", { name: /سال ۱۴۰۱/ }));
+    await user.click(within(screen.getByRole("dialog", { name: "انتخاب سال" })).getByRole("button", { name: "۱۴۰۵" }));
+    await user.click(within(screen.getByRole("dialog", { name: "انتخاب ماه" })).getByRole("button", { name: "دی" }));
+    expect(screen.getByRole("button", { name: /ماهانه.*دی ۱۴۰۵/ })).toBeInTheDocument();
+    expect(await screen.findByTestId("report-bars")).toBeInTheDocument();
+  });
+  it("selects both endpoints in one Jalali calendar, highlights the range and applies it", async () => {
+    const user = userEvent.setup();
+    mount();
+    await screen.findByTestId("report-bars");
+    await user.click(screen.getByRole("button", { name: /ماهانه/ }));
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "بازه دلخواه" }));
+    const calendar = screen.getByRole("dialog", { name: "بازه دلخواه" });
+    const apply = within(calendar).getByRole("button", { name: "اعمال بازه" });
+    expect(within(calendar).getByRole("combobox", { name: dict.year })).toHaveValue("1405");
+    expect(within(calendar).getByRole("combobox", { name: dict.month })).toHaveValue("10");
+    expect(apply).toBeDisabled();
+    // Tap the dates in reverse order; the calendar orders the endpoints.
+    await user.click(within(calendar).getByRole("button", { name: "۱۴۰۵/۱۰/۰۳" }));
+    expect(apply).toBeDisabled();
+    await user.click(within(calendar).getByRole("button", { name: "۱۴۰۵/۱۰/۰۱" }));
+    expect(within(calendar).getByRole("button", { name: "۱۴۰۵/۱۰/۰۲" })).toHaveAttribute("aria-pressed", "true");
+    expect(within(calendar).getByLabelText(dict.fromDate)).toHaveTextContent("۱۴۰۵/۱۰/۰۱");
+    expect(within(calendar).getByLabelText(dict.toDate)).toHaveTextContent("۱۴۰۵/۱۰/۰۳");
+    await user.click(apply);
+    expect(within(await screen.findByTestId("report-bars")).getAllByRole("button")).toHaveLength(3);
+    expect(screen.queryByTestId("report-comparison")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: dict.prevPeriod }));
+    expect(await screen.findByText("در این بازه تراکنشی ثبت نشده")).toBeInTheDocument();
+  });
+  it("keeps the first endpoint while navigating to another month and supports back", async () => {
+    const user = userEvent.setup();
+    mount();
+    await screen.findByTestId("report-bars");
+    await user.click(screen.getByRole("button", { name: /ماهانه/ }));
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "بازه دلخواه" }));
+    let calendar = screen.getByRole("dialog", { name: "بازه دلخواه" });
+    await user.click(within(calendar).getByRole("button", { name: dict.back }));
+    expect(screen.getByRole("dialog", { name: dict.pickDate })).toBeInTheDocument();
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "بازه دلخواه" }));
+    calendar = screen.getByRole("dialog", { name: "بازه دلخواه" });
+    await user.click(within(calendar).getByRole("button", { name: "۱۴۰۵/۱۰/۳۰" }));
+    await user.click(within(calendar).getByRole("button", { name: dict.nextPeriod }));
+    await user.click(within(calendar).getByRole("button", { name: "۱۴۰۵/۱۱/۰۲" }));
+    expect(within(calendar).getByLabelText(dict.fromDate)).toHaveTextContent("۱۴۰۵/۱۰/۳۰");
+    expect(within(calendar).getByLabelText(dict.toDate)).toHaveTextContent("۱۴۰۵/۱۱/۰۲");
+    expect(within(calendar).getByRole("button", { name: "۱۴۰۵/۱۱/۰۱" })).toHaveAttribute("aria-pressed", "true");
+    expect(within(calendar).getByRole("button", { name: "اعمال بازه" })).toBeEnabled();
   });
 });

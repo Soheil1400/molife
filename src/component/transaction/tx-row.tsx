@@ -6,6 +6,7 @@ import { BankIcon } from "@/component/bank-icon";
 import { ProviderIcon } from "@/component/provider-icon";
 import { useTxCategories } from "@/component/transaction/tx-category-provider";
 import { TxIcon } from "@/component/tx-icon";
+import { BANK_BALANCE_MASK } from "@/utils/bank-accounts";
 import { formatToman } from "@/utils/format";
 import { useLoanCatalog } from "@/utils/use-loan-catalog";
 import { isLoanTx, isLockedTx, transactionSubtitle } from "@/utils/tx-meta";
@@ -19,6 +20,7 @@ export function TxRow({
   dict,
   iconSize = 44,
   compact = false,
+  hidden = false,
   amountClassName = "font-semibold",
   editOpen = false,
   onEdit,
@@ -29,6 +31,7 @@ export function TxRow({
   dict: Dictionary;
   iconSize?: number;
   compact?: boolean;
+  hidden?: boolean;
   amountClassName?: string;
   editOpen?: boolean;
   onEdit?: (tx: HomeTx) => void;
@@ -64,8 +67,8 @@ export function TxRow({
             tx.type === "income" ? "text-income" : tx.type === "transfer" ? "text-ink" : "text-danger"
           }`}
         >
-          {tx.type === "income" ? "+" : ""}
-          {formatToman(tx.amount, locale)}
+          {!hidden && tx.type === "income" ? "+" : ""}
+          {hidden ? BANK_BALANCE_MASK : formatToman(tx.amount, locale)}
         </p>
         {showActions ? (
           <>

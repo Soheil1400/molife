@@ -4,8 +4,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { MarketHistoryChart } from "./market-history-chart";
 
 vi.mock("react-chartjs-2", () => ({
-  Line: ({ data }: { data: { datasets: { data: { x: number; y: number }[] }[] } }) =>
-    <div data-testid="history-chart">{JSON.stringify(data.datasets[0].data)}</div>,
+  Line: ({ data, dir }: { dir?: string; data: { datasets: { data: { x: number; y: number }[] }[] } }) =>
+    <div dir={dir} data-testid="history-chart">{JSON.stringify(data.datasets[0].data)}</div>,
 }));
 afterEach(cleanup);
 
@@ -22,6 +22,8 @@ describe("market history chart", () => {
     expect(group.queryByRole("button", { name: "روزانه" })).not.toBeInTheDocument();
     expect(group.getByRole("button", { name: "۱ ماه" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByTestId("history-chart")).toHaveTextContent('"y":80');
+    expect(screen.getByTestId("history-chart")).toHaveAttribute("dir", "rtl");
+    expect(screen.getByTestId("history-chart").parentElement).toHaveAttribute("dir", "ltr");
     await user.click(group.getByRole("button", { name: "۱ سال" }));
     expect(group.getByRole("button", { name: "۱ سال" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByTestId("history-chart")).toHaveTextContent('"y":50');

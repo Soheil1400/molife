@@ -46,6 +46,7 @@ describe("AssetGroupCard", () => {
     );
 
     expect(screen.getByText(dict.usdt)).toBeInTheDocument();
+    expect(screen.getByText(/۳۵۰ تتر/)).toHaveClass("mt-1");
     expect(screen.queryByText(/۱۰۰ تتر/)).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: `${dict.usdt} · ${dict.purchases}` }));
     expect(onOpen).toHaveBeenCalledOnce();

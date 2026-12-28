@@ -3,21 +3,28 @@
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import type { Locale } from "@/model/constants";
-import type { PlatformSource } from "@/utils/online-gold-platforms";
+import { OnlineGoldDetails } from "@/component/markets/online-gold-details";
+import { FundAllocationDetails } from "@/component/markets/fund-allocation-details";
+import type { FundCategory } from "@/utils/fund-allocations";
+import type { OnlineGoldPlatform, PlatformSource } from "@/utils/online-gold-platforms";
 
 export function MarketDescription({
   lines,
   title,
   locale = "fa",
   sources = [],
+  platform,
+  fund,
 }: {
   lines: string[];
   title: string;
   locale?: Locale;
   sources?: readonly PlatformSource[];
+  platform?: OnlineGoldPlatform;
+  fund?: { id: string; category: FundCategory };
 }) {
-  const [open, setOpen] = useState(false);
-  if (lines.length === 0) return null;
+  const [open, setOpen] = useState(true);
+  if (lines.length === 0 && !platform && !fund) return null;
 
   return (
     <div className="mt-4">
@@ -41,6 +48,8 @@ export function MarketDescription({
         }`}
       >
         <div className="overflow-hidden" inert={!open ? true : undefined}>
+          {platform ? <OnlineGoldDetails platform={platform} locale={locale} /> : <>
+          {fund && <FundAllocationDetails {...fund} locale={locale} />}
           <div className="space-y-2 px-1 pt-3 text-sm leading-7">
             {lines.map((line) => (
               <p key={line}>{line}</p>
@@ -56,7 +65,7 @@ export function MarketDescription({
                 ))}
               </ul>
             ) : null}
-          </div>
+          </div></>}
         </div>
       </div>
     </div>

@@ -4,19 +4,18 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Filter } from "lucide-react";
 import { BackButton } from "@/component/back-button";
-import { JalaliDateField } from "@/component/jalali-date-field";
+import { ReportDatePicker } from "@/component/stats/report-date-picker";
+import { ReportDateNavigator } from "@/component/stats/report-date-navigator";
 import { PageHeader } from "@/component/page-header";
 import { useApp } from "@/component/providers";
 import { CardSkeleton, PageHeaderSkeleton, Skeleton } from "@/component/skeleton";
 import { TxRow } from "@/component/transaction/tx-row";
-import type { AccountTxRangeKey, JalaliParts } from "@/utils/account-tx-range";
+import { reportDateText, type ReportRange } from "@/utils/report-range";
 import { api } from "@/utils/client";
 import { formatJalaliMonthYear } from "@/utils/jalali";
 import { accountTransactionsPath, bankAccountsQuery, queryKeys, type AccountTxPage } from "@/utils/queries";
 import { useJalaliToday } from "@/utils/use-jalali-today";
 import type { HomeTx } from "@/model/query";
-
-const RANGES: AccountTxRangeKey[] = ["all", "day", "week", "month", "year", "custom"];
 
 function groupByMonth(transactions: HomeTx[]) {
   const groups: { key: string; year: number; month: number; items: HomeTx[] }[] = [];
@@ -35,25 +34,19 @@ export function AccountTransactionsView({ accountId }: { accountId: string }) {
   const accountsQuery = useQuery(bankAccountsQuery());
   const account = accountsQuery.data?.accounts.find((item) => item.id === accountId);
   const [filterOpen, setFilterOpen] = useState(false);
-  const [filterStep, setFilterStep] = useState<"list" | "range">("list");
-  const [range, setRange] = useState<AccountTxRangeKey>("all");
-  const [from, setFrom] = useState<JalaliParts | null>(null);
-  const [to, setTo] = useState<JalaliParts | null>(null);
+  const [range, setRange] = useState<ReportRange | null>(null);
   const sentinel = useRef<HTMLDivElement | null>(null);
-  const fromDate = from ?? today;
-  const toDate = to ?? today;
-  const rtl = locale === "fa";
-
-  const fromKey = fromDate ? `${fromDate.year}-${fromDate.month}-${fromDate.day}` : "";
-  const toKey = toDate ? `${toDate.year}-${toDate.month}-${toDate.day}` : "";
+  const fromKey = range ? reportDateText(range.start) : "";
+  const toKey = range ? reportDateText(range.end) : "";
+  const rangeKey = range?.period ?? "all";
   const query = useInfiniteQuery({
-    queryKey: queryKeys.accountTransactions(accountId, range, fromKey, toKey),
-    queryFn: ({ pageParam }) =>
-      api<AccountTxPage>(accountTransactionsPath(accountId, pageParam, range, fromDate, toDate)),
+    queryKey: queryKeys.accountTransactions(accountId, rangeKey, fromKey, toKey),
+    queryFn: ({ pageParam, signal }) =>
+      api<AccountTxPage>(accountTransactionsPath(accountId, pageParam, rangeKey, range?.start, range?.end), { signal }),
     initialPageParam: 0,
     getNextPageParam: (lastPage, pages) =>
       lastPage.hasMore ? pages.reduce((sum, page) => sum + page.transactions.length, 0) : undefined,
-    enabled: Boolean(accountId) && (range !== "custom" || Boolean(fromDate && toDate)),
+    enabled: Boolean(accountId),
   });
 
   const transactions = useMemo(
@@ -64,7 +57,7 @@ export function AccountTransactionsView({ accountId }: { accountId: string }) {
 
   useEffect(() => {
     const node = sentinel.current;
-    if (!node) return;
+    if (!node || typeof IntersectionObserver === "undefined") return;
     const observer = new IntersectionObserver((entries) => {
       if (entries[0]?.isIntersecting && query.hasNextPage && !query.isFetchingNextPage) {
         void query.fetchNextPage();
@@ -74,32 +67,13 @@ export function AccountTransactionsView({ accountId }: { accountId: string }) {
     return () => observer.disconnect();
   }, [query]);
 
-  function openFilter() {
-    setFilterStep(range === "custom" ? "range" : "list");
-    setFilterOpen(true);
-  }
-
-  function pickRange(next: AccountTxRangeKey) {
-    if (next === "custom") {
-      setRange("custom");
-      setFrom(fromDate);
-      setTo(toDate);
-      setFilterStep("range");
-      return;
-    }
+  function applyRange(next: ReportRange | null) {
     setRange(next);
     setFilterOpen(false);
-    setFilterStep("list");
   }
-
-  const rangeLabel: Record<AccountTxRangeKey, string> = {
-    all: dict.allTransactions,
-    day: dict.filterDaily,
-    week: dict.filterWeekly,
-    month: dict.filterMonthly,
-    year: dict.filterYearly,
-    custom: dict.customRange,
-  };
+  function openFilter() {
+    setFilterOpen(true);
+  }
 
   if (!today || accountsQuery.isPending) {
     return (
@@ -122,13 +96,14 @@ export function AccountTransactionsView({ accountId }: { accountId: string }) {
         </div>
         <button
           type="button"
-          className="card flex h-11 w-11 items-center justify-center"
-          aria-label={dict.filterTransactions}
+          className="card accent-toggle flex h-11 w-11 items-center justify-center"
+          aria-label={dict.filterTransactions} aria-haspopup="dialog" aria-expanded={filterOpen} aria-pressed={Boolean(range)}
           onClick={openFilter}
         >
           <Filter size={18} />
         </button>
       </PageHeader>
+      <ReportDateNavigator range={range} onOpen={openFilter} onChange={applyRange} />
 
       {query.isError ? <p className="mb-4 text-sm text-danger" role="alert">{dict.error}</p> : null}
 
@@ -168,70 +143,9 @@ export function AccountTransactionsView({ accountId }: { accountId: string }) {
         </div>
       )}
 
-      {filterOpen ? (
-        <div className="fixed inset-0 z-50 flex items-end justify-center">
-          <button type="button" className="absolute inset-0 bg-black/35" aria-label={dict.cancel} onClick={() => setFilterOpen(false)} />
-          <div className="relative max-h-[80dvh] w-full max-w-[430px] overflow-hidden rounded-t-[22px] border border-line bg-card px-4 pb-8 pt-3">
-            <div className="mx-auto mb-4 h-1.5 w-12 rounded-full bg-line" />
-            <div className="overflow-hidden">
-              <div
-                className="flex items-start transition-transform duration-300 ease-out"
-                style={{
-                  width: "200%",
-                  transform: filterStep === "range" ? `translateX(${rtl ? "50%" : "-50%"})` : "translateX(0)",
-                }}
-              >
-                <div className="w-1/2 pe-1">
-                  <p className="mb-3 text-lg font-bold">{dict.filterTransactions}</p>
-                  <div className="space-y-2">
-                    {RANGES.map((item) => (
-                      <button
-                        type="button"
-                        key={item}
-                        aria-pressed={range === item}
-                        onClick={() => pickRange(item)}
-                        className={`flex w-full items-center rounded-2xl border px-3 py-3 text-start font-semibold ${
-                          range === item ? "accent-btn border-transparent" : "border-line bg-bg"
-                        }`}
-                      >
-                        {rangeLabel[item]}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                <div className="w-1/2 ps-1">
-                  <div className="mb-3 flex items-center gap-3">
-                    <BackButton onClick={() => setFilterStep("list")} />
-                    <p className="text-lg font-bold">{dict.customRange}</p>
-                  </div>
-                  {fromDate && toDate ? (
-                    <div className="space-y-3">
-                      <JalaliDateField
-                        year={fromDate.year}
-                        month={fromDate.month}
-                        day={fromDate.day}
-                        today={today}
-                        allowFuture
-                        label={dict.fromDate}
-                        onChange={setFrom}
-                      />
-                      <JalaliDateField
-                        year={toDate.year}
-                        month={toDate.month}
-                        day={toDate.day}
-                        today={today}
-                        allowFuture
-                        label={dict.toDate}
-                        onChange={setTo}
-                      />
-                    </div>
-                  ) : null}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      ) : null}
+      {filterOpen ? <ReportDatePicker range={range} today={today}
+        years={query.data?.pages[0]?.years ?? []} title={dict.filterTransactions}
+        onApply={applyRange} onAll={() => applyRange(null)} onClose={() => setFilterOpen(false)} /> : null}
     </main>
   );
 }

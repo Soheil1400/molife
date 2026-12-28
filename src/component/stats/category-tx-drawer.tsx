@@ -1,12 +1,15 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
+import { X } from "lucide-react";
 import { Skeleton } from "@/component/skeleton";
 import { useTxCategories } from "@/component/transaction/tx-category-provider";
 import { transactionCategoryLabel } from "@/utils/transaction-category";
 import { TxIcon } from "@/component/tx-icon";
 import { TxRow } from "@/component/transaction/tx-row";
 import { useTxManage } from "@/component/transaction/use-tx-manage";
+import { BANK_BALANCE_MASK } from "@/utils/bank-accounts";
+import { useLockAppScroll } from "@/utils/use-lock-app-scroll";
 import { formatToman } from "@/utils/format";
 import type { Locale } from "@/model/constants";
 import type { Dictionary } from "@/model/i18n";
@@ -18,6 +21,7 @@ export function CategoryTxDrawer({
   total,
   transactions,
   loading,
+  hidden = false,
   locale,
   dict,
   onClose,
@@ -27,25 +31,33 @@ export function CategoryTxDrawer({
   total: number;
   transactions: HomeTx[];
   loading: boolean;
+  hidden?: boolean;
   locale: Locale;
   dict: Dictionary;
   onClose: () => void;
 }) {
   const manage = useTxManage(locale, dict);
   const label = transactionCategoryLabel(category, dict, useTxCategories().get(category));
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useLockAppScroll(visible);
 
   useEffect(() => {
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    if (!visible) return;
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    dialogRef.current?.focus();
+    return () => previouslyFocused?.focus();
+  }, [visible]);
+
+  useEffect(() => {
+    if (!visible) return;
     function onKey(event: KeyboardEvent) {
       if (event.key === "Escape" && !manage.managing) onClose();
     }
     window.addEventListener("keydown", onKey);
     return () => {
-      document.body.style.overflow = previous;
       window.removeEventListener("keydown", onKey);
     };
-  }, [manage.managing, onClose]);
+  }, [manage.managing, onClose, visible]);
 
   return (
     <div className="fixed inset-0 z-40 flex items-end justify-center">
@@ -55,13 +67,27 @@ export function CategoryTxDrawer({
           visible ? "opacity-100" : "opacity-0"
         }`}
         aria-label={dict.cancel}
+        tabIndex={-1}
         onClick={onClose}
       />
       <div
         className={`relative max-h-[82dvh] w-full max-w-[430px] overflow-y-auto rounded-t-[22px] border border-line bg-card px-4 pb-8 pt-3 shadow-[var(--shadow-nav)] transition-transform duration-300 ease-out ${
           visible ? "translate-y-0" : "translate-y-full"
         }`}
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
+        onKeyDown={event => {
+          if (event.key !== "Tab" || manage.managing) return;
+          const elements = dialogRef.current?.querySelectorAll<HTMLButtonElement>("button:not(:disabled)");
+          if (!elements?.length) return;
+          const first = elements[0], last = elements[elements.length - 1];
+          if (event.shiftKey && (document.activeElement === first || document.activeElement === dialogRef.current)) {
+            event.preventDefault(); last.focus();
+          } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault(); first.focus();
+          }
+        }}
         aria-modal="true"
         aria-labelledby="category-tx-title"
       >
@@ -74,7 +100,8 @@ export function CategoryTxDrawer({
             </p>
             <p className="muted text-xs">{dict.categoryTransactions}</p>
           </div>
-          <p className="ms-auto shrink-0 text-xs font-semibold">{formatToman(total, locale)}</p>
+          <p className="ms-auto shrink-0 text-xs font-semibold">{hidden ? BANK_BALANCE_MASK : formatToman(total, locale)}</p>
+          <button type="button" className="card flex h-9 w-9 shrink-0 items-center justify-center" aria-label={locale === "fa" ? "بستن" : "Close"} onClick={onClose}><X size={16} /></button>
         </div>
         {loading ? (
           <div className="space-y-3">
@@ -103,10 +130,11 @@ export function CategoryTxDrawer({
                 dict={dict}
                 iconSize={44}
                 compact
+                hidden={hidden}
                 amountClassName="text-xs font-semibold"
                 editOpen={manage.editingId === tx.id}
-                onEdit={manage.startEdit}
-                onDelete={manage.startDelete}
+                onEdit={hidden ? undefined : manage.startEdit}
+                onDelete={hidden ? undefined : manage.startDelete}
               />
             ))}
           </div>

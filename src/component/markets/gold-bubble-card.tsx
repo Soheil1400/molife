@@ -4,6 +4,28 @@ import { formatPercent, formatToman } from "@/utils/format";
 
 import { calculateDomesticGoldValuation } from "@/utils/gold-valuation";
 
+export function GoldPremiumValue({ result, locale, compact = false }: {
+  result: ReturnType<typeof calculateDomesticGoldValuation>;
+  locale: Locale;
+  compact?: boolean;
+}) {
+  const tone = result && result.bubble > 0 ? "text-danger" : result && result.bubble < 0 ? "text-income" : "text-ink";
+  const badgeTone = result && result.bubble > 0 ? "bg-danger/10 text-danger"
+    : result && result.bubble < 0 ? "bg-income/10 text-income" : "bg-line text-ink";
+  return (
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap tabular-nums">
+      <span className={`font-bold ${compact ? "text-[11px]" : "text-sm"} ${tone}`}>
+        {result ? formatToman(result.bubble, locale) : "—"}
+      </span>
+      {result ? <span
+        aria-label={`${locale === "fa" ? "درصد حباب" : "Premium percentage"} ${formatPercent(result.bubblePercent, locale)}`}
+        className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-semibold leading-4 ${badgeTone}`}
+        dir="ltr"
+      >{formatPercent(result.bubblePercent, locale)}</span> : null}
+    </span>
+  );
+}
+
 export function calculateGoldBubble(prices: ReadonlyMap<string, MarketQuote>) {
   return calculateDomesticGoldValuation(prices.get("gold18"), prices.get("gold"), prices.get("fx_usd"));
 }
@@ -18,37 +40,26 @@ export function GoldBubbleCard({
   const fa = locale === "fa";
   const title = fa ? "حباب طلای ۱۸ عیار" : "18k gold premium";
   const result = calculateGoldBubble(prices);
-  const tone = result && result.bubble !== 0
-    ? result.bubble > 0 ? "text-danger" : "text-income"
-    : "text-ink";
 
   return (
     <section aria-label={title} className="card mb-4 p-4">
-      <div className="grid grid-cols-2 gap-3">
-        <div>
+      <div className="flex flex-wrap gap-3">
+        <div className="flex-[1_1_auto]">
           <h2 className="text-sm font-bold">{title}</h2>
-          <p className={`mt-2 text-base font-bold tabular-nums ${tone}`}>
-            {result ? formatToman(result.bubble, locale) : "—"}
-          </p>
+          <p className="mt-2"><GoldPremiumValue result={result} locale={locale} /></p>
         </div>
-        <div>
+        <div className="flex-[1_1_auto]">
           <h3 className="text-sm font-bold">{fa ? "قیمت بدون حباب" : "Price without premium"}</h3>
           <p className="mt-2 text-base font-bold tabular-nums">
             {result ? formatToman(result.fairPrice, locale) : "—"}
           </p>
         </div>
       </div>
-      <dl className="mt-3 grid grid-cols-2 gap-2 text-xs">
+      <dl className="mt-3 text-xs">
         <div className="rounded-lg bg-bg p-2.5">
           <dt className="muted">{fa ? "دلار محاسباتی" : "Implied dollar rate"}</dt>
           <dd className="mt-1 font-semibold tabular-nums">
             {result ? formatToman(result.impliedDollar, locale) : "—"}
-          </dd>
-        </div>
-        <div className="rounded-lg bg-bg p-2.5">
-          <dt className="muted">{fa ? "درصد حباب" : "Premium percentage"}</dt>
-          <dd className={`mt-1 font-semibold tabular-nums ${tone}`}>
-            {result ? formatPercent(result.bubblePercent, locale) : "—"}
           </dd>
         </div>
       </dl>
