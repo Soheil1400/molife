@@ -1,0 +1,169 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { Bitcoin, BookOpen, ChartNoAxesColumn, ChevronDown, ChevronLeft, Coins, Gem, Landmark, ShieldCheck } from "lucide-react";
+import { BackButton } from "@/component/back-button";
+import { PageHeader } from "@/component/page-header";
+import { useApp } from "@/component/providers";
+import { formatGrouped } from "@/utils/format";
+import {
+  COLLATERAL_BRANDS, COLLATERAL_CATEGORIES, COLLATERAL_KEYS, collateralOffers,
+  type CollateralCategory, type CollateralOffer,
+} from "@/utils/collateral-loans";
+import type { Locale } from "@/model/constants";
+
+const icons = { gold: Coins, silver: Gem, crypto: Bitcoin, cash: Landmark, securities: ChartNoAxesColumn };
+const base = "/loans/collateral";
+
+export function CollateralGuideHub() {
+  const { locale } = useApp();
+  const fa = locale === "fa";
+  const title = fa ? "راهنمای وام وثیقه‌ای" : "Collateral loan guide";
+  return (
+    <main className="px-4 pb-6">
+      <PageHeader className="flex items-center justify-between gap-3">
+        <h1 className="text-xl font-bold text-ink">{title}</h1>
+        <BackButton href="/loans" />
+      </PageHeader>
+      <nav aria-label={title} className="grid gap-3">
+        {COLLATERAL_KEYS.map(category => {
+          const Icon = icons[category];
+          const count = collateralOffers(category).length;
+          return <Link key={category} href={`${base}/${category}`}
+            className="card flex min-h-16 w-full items-center gap-3 p-3 text-start text-ink focus-visible:outline-2 focus-visible:outline-accent">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-bg text-ink">
+              <Icon size={22} aria-hidden="true" />
+            </span>
+            <span className="min-w-0 flex-1 text-sm font-bold text-ink">{COLLATERAL_CATEGORIES[category][locale]}</span>
+            <span className="shrink-0 rounded-full bg-bg px-2.5 py-1 text-xs font-semibold text-ink">
+              {formatGrouped(count, locale)} {fa ? "طرح" : count === 1 ? "plan" : "plans"}
+            </span>
+            <ChevronLeft size={17} aria-hidden="true" className={`shrink-0 text-muted ${fa ? "" : "rotate-180"}`} />
+          </Link>;
+        })}
+      </nav>
+    </main>
+  );
+}
+
+function PlatformLogo({ id, locale }: { id: CollateralOffer["brand"]; locale: Locale }) {
+  const brand = COLLATERAL_BRANDS[id];
+  const [failed, setFailed] = useState(false);
+  // Reuse bundled assets first. For other platforms, request their public
+  // site icon; a text fallback remains available offline or if blocked.
+  const src = "logo" in brand ? brand.logo : "domain" in brand
+    ? `https://www.google.com/s2/favicons?domain=${encodeURIComponent(brand.domain)}&sz=128` : undefined;
+  return <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-line bg-white">
+    {src && !failed ? (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img src={src} alt="" width={40} height={40} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setFailed(true)} className="h-10 w-10 object-contain p-0.5" />
+    ) : id === "deposit" ? <Landmark size={22} className="text-[#454b43]" aria-hidden="true" /> : <span aria-hidden="true" className="text-lg font-bold text-[#454b43]">{brand.name[locale].slice(0, 1)}</span>}
+  </span>;
+}
+const kinds = {
+  cash: { fa: "نقدی", en: "Cash" },
+  purchase: { fa: "اعتبار خرید", en: "Purchase credit" },
+  crypto: { fa: "رمزارزی", en: "Crypto" },
+  mixed: { fa: "نقدی / اعتبار", en: "Cash / credit" },
+};
+type Filter = "all" | CollateralOffer["kind"];
+const evidenceText = {
+  provider: { fa: "اطلاعیه یا راهنمای ارائه‌دهنده", en: "Provider announcement or help page" },
+  report: { fa: "گزارش منتشرشده", en: "Published report" },
+  document: { fa: "فایل ارسالی؛ تأیید مستقل نشده", en: "User document; not independently verified" },
+};
+
+function OfferCard({ offer, locale, expanded, toggle }: {
+  offer: CollateralOffer; locale: Locale; expanded: boolean; toggle: () => void;
+}) {
+  const fa = locale === "fa";
+  const brand = COLLATERAL_BRANDS[offer.brand];
+  const unknown = fa ? "نامشخص" : "Unspecified";
+  const details = [
+    { label: fa ? "نوع وثیقه" : "Collateral", value: offer.collateral?.[locale] },
+    { label: fa ? "نسبت وام به وثیقه" : "Collateral ratio", value: offer.ltv?.[locale] },
+    { label: fa ? "کارمزد و هزینه عملیات" : "Fees and operation costs", value: offer.fees?.[locale] },
+  ];
+  return <article className="card p-3.5 text-ink">
+    <div className="flex items-start gap-3">
+      <PlatformLogo key={offer.brand} id={offer.brand} locale={locale} />
+      <div className="min-w-0 flex-1">
+        <h2 className="text-sm font-bold text-ink">{brand.name[locale]}</h2>
+        <p className="mt-0.5 text-xs leading-5 text-muted">{offer.name[locale]}</p>
+      </div>
+      <span className={`shrink-0 rounded-full px-2 py-1 text-[10px] font-semibold text-ink ${offer.kind === "cash" ? "bg-income/15" : "bg-info/10"}`}>
+        {kinds[offer.kind][locale]}
+      </span>
+    </div>
+    <div className="mt-3 grid grid-cols-3 gap-px rounded-2xl bg-line p-px">
+      {[
+        { label: fa ? "مبلغ اعلامی" : "Announced amount", value: offer.amount?.[locale] },
+        { label: fa ? "سود اسمی" : "Nominal rate", value: offer.rate?.[locale] },
+        { label: fa ? "بازپرداخت" : "Repayment", value: offer.term?.[locale] },
+      ].map((metric, i) => <div key={metric.label} className={`min-w-0 bg-bg px-1.5 py-2.5 text-center ${i === 0 ? "rounded-s-2xl" : i === 2 ? "rounded-e-2xl" : ""}`}>
+        <p className="text-[10px] leading-4 text-muted">{metric.label}</p>
+        <p className={`mt-1 break-words text-xs font-semibold leading-5 ${metric.value ? "text-ink" : "text-muted"}`}>{metric.value ?? unknown}</p>
+      </div>)}
+    </div>
+    {offer.ltv ? <div className="mt-2 flex flex-wrap gap-1.5">
+      <span className="rounded-lg bg-bg px-2 py-1 text-[11px] text-ink">{fa ? "وثیقه:" : "Ratio:"} {offer.ltv[locale]}</span>
+    </div> : null}
+    <div className="mt-2 flex items-center justify-between gap-2">
+      <span className={`text-[10px] leading-4 ${offer.evidence === "document" ? "text-warning" : "text-muted"}`}>
+        {evidenceText[offer.evidence][locale]}
+      </span>
+      <button type="button" onClick={toggle} aria-expanded={expanded} aria-controls={`collateral-${offer.id}`}
+        className="flex h-9 shrink-0 items-center justify-center gap-1 rounded-xl border border-line bg-bg px-3 text-xs font-semibold text-ink">
+        {fa ? "شرایط کامل" : "Details"}
+        <ChevronDown size={14} aria-hidden="true" className={expanded ? "rotate-180" : ""} />
+      </button>
+    </div>
+    {expanded ? <div id={`collateral-${offer.id}`} className="mt-3 space-y-3 rounded-2xl border border-line bg-bg p-3">
+      <dl className="space-y-2 text-xs">
+        {details.map(detail => <div key={detail.label} className="flex items-start justify-between gap-3">
+          <dt className="shrink-0 text-muted">{detail.label}</dt>
+          <dd className="min-w-0 text-end leading-5 text-ink">{detail.value ?? unknown}</dd>
+        </div>)}
+      </dl>
+      <p className="border-t border-line pt-2 text-xs leading-6 text-ink">{offer.notes[locale]}</p>
+      {offer.source ? <a href={offer.source} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs font-semibold text-ink underline underline-offset-2">
+        <BookOpen size={14} aria-hidden="true" />{fa ? "منبع شرایط اعلام‌شده" : "Published source"}
+      </a> : null}
+    </div> : null}
+  </article>;
+}
+
+export function CollateralGuideCategory({ category }: { category: CollateralCategory }) {
+  const { locale } = useApp();
+  const fa = locale === "fa";
+  const [filter, setFilter] = useState<Filter>("all");
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const offers = collateralOffers(category);
+  const filters: Filter[] = ["all", ...new Set(offers.map(offer => offer.kind))];
+  const visible = filter === "all" ? offers : offers.filter(offer => offer.kind === filter);
+  return (
+    <main className="px-4 pb-6">
+      <PageHeader className="flex items-center justify-between gap-3">
+        <h1 className="min-w-0 text-xl font-bold text-ink">{COLLATERAL_CATEGORIES[category][locale]}</h1>
+        <BackButton href={base} />
+      </PageHeader>
+      <div className="mb-3 flex items-start gap-2 rounded-xl border border-line bg-card p-3 text-xs leading-5 text-muted">
+        <ShieldCheck size={18} className="shrink-0 text-muted" aria-hidden="true" />
+        <p>{fa ? "شرایط اعلام‌شده، تضمین دریافت وام نیست. هزینه نهایی و امکان فروش وثیقه را قبل از قرارداد بررسی کنید." : "Announced terms are not guaranteed. Check total cost and liquidation conditions before signing."}</p>
+      </div>
+      {filters.length > 2 ? <div className="mb-3 flex gap-2 overflow-x-auto pb-1">
+        {filters.map(kind => <button key={kind} aria-pressed={kind === filter} type="button"
+          className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold ${filter === kind ? "accent-btn" : "border border-line bg-bg text-ink"}`}
+          onClick={() => { setFilter(kind); setExpanded(null); }}>
+          {kind === "all" ? fa ? "همه" : "All" : kinds[kind][locale]}
+        </button>)}
+      </div> : null}
+      <section className="space-y-3">
+        {visible.map(offer => <OfferCard key={offer.id} offer={offer} locale={locale} expanded={expanded === offer.id}
+          toggle={() => setExpanded(current => current === offer.id ? null : offer.id)} />)}
+      </section>
+      <p className="mt-4 text-center text-[11px] text-muted">{fa ? "آخرین بررسی منابع: ۸ دی ۱۴۰۵" : "Sources reviewed: Dec 29, 2026"}</p>
+    </main>
+  );
+}
