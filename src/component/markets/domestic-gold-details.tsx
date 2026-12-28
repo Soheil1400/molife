@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { Locale } from "@/model/constants";
 import type { MarketQuote } from "@/model/market";
 import { formatToman } from "@/utils/format";
-import { calculateDomesticGoldValuation } from "@/utils/gold-valuation";
+import { calculateDomesticGoldValuation, calculateDomesticSilverValuation } from "@/utils/gold-valuation";
 import { GoldPremiumValue } from "@/component/markets/gold-bubble-card";
 import { marketsQuery } from "@/utils/queries";
 
@@ -18,12 +18,14 @@ export function DomesticGoldDetails({
   prices?: ReadonlyMap<string, MarketQuote>;
 }) {
   const fa = locale === "fa";
-  const referenceQuery = useQuery({ ...marketsQuery(["gold", "fx_usd"]), enabled: !prices });
-  const global = prices ? prices.get("gold") : referenceQuery.data?.quotes.find((entry) => entry.id === "gold");
+  const silver = quote.id === "silver999";
+  const metal = silver ? "silver" : "gold";
+  const referenceQuery = useQuery({ ...marketsQuery([metal, "fx_usd"]), enabled: !prices });
+  const global = prices ? prices.get(metal) : referenceQuery.data?.quotes.find((entry) => entry.id === metal);
   const dollar = prices ? prices.get("fx_usd") : referenceQuery.data?.quotes.find((entry) => entry.id === "fx_usd");
-  const result = !prices && referenceQuery.isError ? null : calculateDomesticGoldValuation(quote, global, dollar);
+  const result = !prices && referenceQuery.isError ? null : (silver ? calculateDomesticSilverValuation(quote, global, dollar) : calculateDomesticGoldValuation(quote, global, dollar));
   const pending = !prices && referenceQuery.isPending;
-  const title = fa ? "ارزش‌گذاری طلا و سکه" : "Gold valuation";
+  const title = silver ? (fa ? "ارزش‌گذاری نقره" : "Silver valuation") : (fa ? "ارزش‌گذاری طلا و سکه" : "Gold valuation");
 
   return (
     <section aria-label={title} aria-busy={pending} className="mb-4 rounded-xl bg-bg p-3">
@@ -40,7 +42,8 @@ export function DomesticGoldDetails({
       </dl>
       <p className="muted mt-2 text-[10px]">
         {pending ? (fa ? "در حال دریافت قیمت مرجع…" : "Loading reference prices…")
-          : !result ? (fa ? "برای محاسبه، قیمت معتبر نماد، اونس طلا و دلار آزاد لازم است." : "Current symbol, gold ounce and USD prices are required.")
+          : !result ? (fa ? "برای محاسبه، قیمت معتبر نماد، اونس جهانی و دلار آزاد لازم است." : "Current symbol, global metal and USD prices are required.")
+          : silver ? (fa ? "برآورد هر گرم نقره ۹۹۹ با اونس جهانی و دلار آزاد؛ بدون کارمزد." : "Estimated per gram of 999 silver from global silver and free-market USD/Toman; excludes fees.")
           : (fa ? "برآورد بر اساس وزن طلای خالص، اونس جهانی و نرخ دلار آزاد به تومان؛ بدون هزینه ضرب یا کارمزد." : "Estimate from fine-gold weight, global gold and free-market USD/Toman; excludes minting costs and fees.")}
       </p>
     </section>

@@ -1,6 +1,7 @@
 import type { MarketCatalogSeedItem, MarketCategory } from "@/model/market";
 import { IRAN_FIXED_INCOME_CATALOG, IRAN_LEVERAGED_CATALOG, IRAN_SILVER_CATALOG, IRAN_STOCK_CATALOG } from "@/utils/iran-markets";
 
+import { ONLINE_SILVER_CATALOG } from "@/utils/online-silver-platforms";
 import { CURRENCY_CATALOG } from "@/utils/currencies";
 
 export type MarketSeedItem = MarketCatalogSeedItem;
@@ -11,6 +12,7 @@ export const MARKET_CATEGORIES: MarketCategory[] = [
   { id: "commodities", fa: "کالا", en: "Commodities" },
   { id: "goldFunds", fa: "صندوق طلا", en: "Gold funds" },
   { id: "onlineGold", fa: "طلای آنلاین", en: "Online gold" },
+  { id: "onlineSilver", fa: "نقره آنلاین", en: "Online silver" },
   { id: "domestic", fa: "طلا و سکه", en: "Gold & coins" },
   { id: "currency", fa: "صرافی", en: "Exchange rates" },
   { id: "iranStocks", fa: "سهام بورس ایران", en: "Iran stocks" },
@@ -124,6 +126,7 @@ export const MARKET_CATALOG: MarketSeedItem[] = [
 
   { id: "gold", category: "commodities", fa: "طلای جهانی", en: "Global gold", unit: "usd", logo: "/brands/gold.svg" },
   { id: "silver", category: "commodities", fa: "نقره جهانی", en: "Global silver", unit: "usd", logo: "/brands/silver.svg" },
+  { id: "silver999", category: "commodities", fa: "گرم نقره ۹۹۹", en: "999 silver gram", unit: "toman", logo: "/brands/silver.svg", keywords: "نقره 999 بازار داخلی" },
   { id: "copper", category: "commodities", fa: "مس جهانی", en: "Global copper", unit: "usd", logo: "/brands/copper.svg" },
   { id: "brent", category: "commodities", fa: "نفت برنت", en: "Brent oil", unit: "usd", logo: "/brands/brent.svg" },
   { id: "wti", category: "commodities", fa: "نفت WTI", en: "WTI oil", unit: "usd", logo: "/brands/wti.svg" },
@@ -178,6 +181,7 @@ export const MARKET_CATALOG: MarketSeedItem[] = [
   { id: "zarpin", category: "onlineGold", fa: "زرپین", en: "Zarpin", unit: "toman", logo: "/brands/zarpin.svg" },
   { id: "talasea", category: "onlineGold", fa: "طلاسی", en: "Talasea", unit: "toman", logo: "/brands/talasea.png" },
   { id: "tabdeal", category: "onlineGold", fa: "تبدیل", en: "Tabdeal", unit: "toman", logo: "/brands/tabdeal.png" },
+  ...ONLINE_SILVER_CATALOG,
 
   { id: "usdt", category: "domestic", fa: "تتر", en: "Tether", unit: "toman", logo: "/brands/tether.svg" },
   { id: "quarter", category: "domestic", fa: "ربع سکه", en: "Quarter coin", unit: "toman", logo: "/brands/quarter.jpg" },

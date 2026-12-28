@@ -91,6 +91,12 @@ export async function getGoldFundMetrics(symbol: string) {
   return metrics;
 }
 
+// Silver funds have their own redemption NAV; do not use gold-fund implied dollar rates.
+export async function getSilverFundMetrics(symbol: string): Promise<GoldFundMetrics> {
+  const rows = await loadShakhesbanBoard("fund").catch(() => []);
+  return { premium: premiumFromShakhesban(symbol, rows), impliedDollar: null };
+}
+
 export function premiumFromShakhesban(
   symbol: string,
   rows: Awaited<ReturnType<typeof loadShakhesbanBoard>>,

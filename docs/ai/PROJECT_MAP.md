@@ -15,6 +15,18 @@ Read this index first, then only the guide for the task. Paths below refer to th
 | Styling, drawers, buttons, loading, RTL, privacy | [UI_GUIDE](UI_GUIDE.md) | `src/app/globals.css`, `src/component/providers.tsx` |
 | Duplicate files and AI scope | [REPOSITORY_AUDIT](REPOSITORY_AUDIT.md) | `tsconfig.json`, `AGENTS.md` |
 
+## Project skills (load only what matches)
+
+| Workflow | Skill |
+| --- | --- |
+| Market quotes, provider APIs, symbols, session data | `.agents/skills/molife-market-data/SKILL.md` |
+| Mobile UI, visual fixes, accessibility | `.agents/skills/molife-ui/SKILL.md` |
+| Report charts and date ranges | `.agents/skills/molife-reports/SKILL.md` |
+| Financial writes, ledger, loans, lots | `.agents/skills/molife-financial-writes/SKILL.md` |
+| Safe module extraction and source scope | `.agents/skills/molife-refactor/SKILL.md` |
+
+If automatic skill discovery is unavailable, open the matching SKILL.md directly. For refactoring boundaries see [MODULARIZATION](MODULARIZATION.md).
+
 ## Architecture
 
 - Routes: `src/app/(app)`; usually thin wrappers over a feature view. Root layout: `src/app/layout.tsx`; authenticated app shell: `src/component/app-shell.tsx`; navigation: `src/component/bottom-nav.tsx`.

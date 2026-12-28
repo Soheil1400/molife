@@ -19,14 +19,15 @@ describe("precious metal markets", () => {
     expect(PRECIOUS_METALS.gold.href).toBe("/markets/gold/gold");
     expect(PRECIOUS_METALS.silver.href).toBe("/markets/gold/silver");
   });
-  it("keeps all gold categories in the gold page and exactly two silver categories in silver", () => {
+  it("keeps all gold categories in the gold page and three silver categories in silver", () => {
     const gold = preciousMetalSections(items, "fa", "gold");
     const silver = preciousMetalSections(items, "fa", "silver");
     expect(gold.map(section => section.id)).toEqual(["online-gold", "domestic-gold", "gold-funds"]);
-    expect(silver.map(section => section.id)).toEqual(["online-silver", "silver-funds"]);
-    expect(silver[0].items).toHaveLength(11);
-    expect(silver[1].items).toHaveLength(items.filter(item => item.category === "iranSilver").length);
-    expect(silver[1].items.length).toBeGreaterThan(0);
+    expect(silver.map(section => section.id)).toEqual(["domestic-silver", "online-silver", "silver-funds"]);
+    expect(silver[0].items.map(item => item.id)).toEqual(["silver999"]);
+    expect(silver[1].items).toHaveLength(11);
+    expect(silver[2].items).toHaveLength(items.filter(item => item.category === "iranSilver").length);
+    expect(silver[2].items.length).toBeGreaterThan(0);
     expect(gold.flatMap(section => section.items).every(item => item.category !== "onlineSilver" && item.category !== "iranSilver")).toBe(true);
     expect(metalMarketTitle("silver", "fa")).toBe("بازار نقره");
   });

@@ -44,7 +44,7 @@ describe("reports", () => {
     expect(axisTicks.some(tick => tick.textContent?.includes("هزار"))).toBe(true);
     expect(axisTicks.every(tick => tick.closest("[dir]")?.getAttribute("dir") === "rtl")).toBe(true);
     expect(within(chart).getByTestId("report-bars")).toHaveAttribute("dir", "ltr");
-    expect(within(chart).getByTestId("report-comparison")).toHaveTextContent("چه سیو خوبی!");
+    expect(within(chart).getByTestId("report-comparison")).toHaveTextContent("هزینه‌هات کمتر شده و بیشتر سیو کردی.");
     expect(within(chart).getByTestId("report-comparison")).toHaveTextContent("۵۰٪");
     expect(within(chart).getByTestId("report-comparison")).toHaveAttribute("data-tone", "positive");
     expect(within(chart).queryByRole("heading", { name: dict.spending })).not.toBeInTheDocument();

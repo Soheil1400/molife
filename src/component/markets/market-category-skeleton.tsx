@@ -3,17 +3,29 @@
 import { useApp } from "@/component/providers";
 import { PageHeaderSkeleton, QuoteSkeleton, Skeleton } from "@/component/skeleton";
 import type { Locale } from "@/model/constants";
-import { goldSectionLabels, type MarketPage } from "@/utils/market-pages";
+import { goldSectionLabels, type MarketPage, type PreciousMetal } from "@/utils/market-pages";
 
 export function MarketCategorySkeleton({
   market,
   locale,
+  metal,
 }: {
   market: MarketPage;
   locale: Locale;
+  metal?: PreciousMetal;
 }) {
-  const { online, domestic, funds } = goldSectionLabels(locale);
+  const { online, domestic, funds, silver } = goldSectionLabels(locale);
   const label = locale === "fa" ? "در حال دریافت قیمت‌ها" : "Loading prices";
+
+  if (market === "gold" && !metal) return (
+    <div role="status" aria-label={label} aria-busy="true">
+      <Skeleton className="mb-4 h-12 w-full rounded-2xl" />
+      <div className="grid grid-cols-2 gap-3">
+        <Skeleton className="h-[70px] w-full rounded-2xl" />
+        <Skeleton className="h-[70px] w-full rounded-2xl" />
+      </div>
+    </div>
+  );
 
   return (
     <div role="status" aria-label={label} aria-busy="true">
@@ -42,30 +54,41 @@ export function MarketCategorySkeleton({
         <QuoteSkeleton count={6} />
       ) : (
         <div className="space-y-6">
-          <section aria-label={online} className="space-y-3">
-            <h2 className="text-base font-bold">{online}</h2>
-            <QuoteSkeleton count={3} />
-          </section>
-          <section aria-label={domestic} className="space-y-3">
-            <h2 className="text-base font-bold">{domestic}</h2>
-            <QuoteSkeleton count={3} />
-          </section>
-          <section aria-label={funds} className="space-y-3">
-            <h2 className="text-base font-bold">{funds}</h2>
-            <QuoteSkeleton count={3} />
-          </section>
+          {metal === "silver" ? <>
+            <section aria-label={silver} className="space-y-3">
+              <h2 className="text-base font-bold">{silver}</h2>
+              <QuoteSkeleton count={3} />
+            </section>
+            <section aria-label={locale === "fa" ? "صندوق‌های نقره" : "Silver funds"} className="space-y-3">
+              <h2 className="text-base font-bold">{locale === "fa" ? "صندوق‌های نقره" : "Silver funds"}</h2>
+              <QuoteSkeleton count={3} />
+            </section>
+          </> : <>
+            <section aria-label={online} className="space-y-3">
+              <h2 className="text-base font-bold">{online}</h2>
+              <QuoteSkeleton count={3} />
+            </section>
+            <section aria-label={domestic} className="space-y-3">
+              <h2 className="text-base font-bold">{domestic}</h2>
+              <QuoteSkeleton count={3} />
+            </section>
+            <section aria-label={funds} className="space-y-3">
+              <h2 className="text-base font-bold">{funds}</h2>
+              <QuoteSkeleton count={3} />
+            </section>
+          </>}
         </div>
       )}
     </div>
   );
 }
 
-export function MarketCategoryRouteLoading({ market }: { market: MarketPage }) {
+export function MarketCategoryRouteLoading({ market, metal }: { market: MarketPage; metal?: PreciousMetal }) {
   const { locale } = useApp();
   return (
     <main className="px-4 pb-6">
       <PageHeaderSkeleton />
-      <MarketCategorySkeleton market={market} locale={locale} />
+      <MarketCategorySkeleton market={market} locale={locale} metal={metal} />
     </main>
   );
 }

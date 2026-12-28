@@ -62,6 +62,15 @@ describe("precious metal market navigation", () => {
     const group = screen.getByRole("navigation", { name: "انتخاب بازار" });
     expect(within(group).getByRole("link", { name: "طلا" })).toHaveAttribute("href", "/markets/gold/gold");
     expect(within(group).getByRole("link", { name: "نقره" })).toHaveAttribute("href", "/markets/gold/silver");
+    expect(group).toHaveClass("grid-cols-1");
+    const gold = within(group).getByRole("link", { name: "طلا" });
+    const silver = within(group).getByRole("link", { name: "نقره" });
+    expect(gold).toHaveTextContent("طلای آنلاین · طلا و سکه · صندوق طلا");
+    expect(silver).toHaveTextContent("نقره · نقره آنلاین · صندوق‌های نقره");
+    await waitFor(() => {
+      expect(gold).toHaveTextContent("۳ نماد");
+      expect(silver).toHaveTextContent("۳ نماد");
+    });
     expect(screen.queryByRole("region", { name: "طلای آنلاین" })).not.toBeInTheDocument();
     expect(requested).not.toHaveBeenCalled();
     await userEvent.type(screen.getByRole("searchbox"), "وال گلد");
@@ -82,6 +91,8 @@ describe("precious metal market navigation", () => {
   it("shows silver-only groups and silver bubble with the correct reference requests", async () => {
     setup("silver");
     expect(await screen.findByRole("region", { name: "حباب نقره ۹۹۹" })).toBeInTheDocument();
+    const domestic = screen.getByRole("region", { name: "نقره" });
+    expect(within(domestic).getByRole("button", { name: "گرم نقره ۹۹۹" })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "نقره آنلاین" })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "صندوق‌های نقره" })).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "طلای آنلاین" })).not.toBeInTheDocument();

@@ -4,6 +4,7 @@ import { RestrictToVerticalAxis } from "@dnd-kit/abstract/modifiers";
 import { useSortable } from "@dnd-kit/react/sortable";
 import { GripVertical, Trophy, WifiOff } from "lucide-react";
 import type { ReactNode } from "react";
+import { SilverStatusBadge } from "@/component/markets/silver-platform-quote";
 import { MarketClosedBadge } from "@/component/markets/market-session-info";
 import { MarketKindBadge } from "@/component/markets/market-kind-badge";
 import { TrashButton } from "@/component/action-icons";
@@ -303,7 +304,7 @@ function QuoteContent({
             className="h-11 w-11 shrink-0 rounded-full bg-white object-cover"
           />
           <div className="min-w-0">
-            <QuoteName label={label} badge={badge} kindBadge={kindBadge} closed={<MarketClosedBadge id={quote.id} category={marketCategory} locale={locale} />} />
+            <QuoteName label={label} badge={badge} kindBadge={kindBadge} closed={<><MarketClosedBadge id={quote.id} category={marketCategory} locale={locale} /><SilverStatusBadge quote={quote} locale={locale} /></>} />
             {quote.stale ? <QuoteConnectionStatus label={staleLabel} /> : null}
           </div>
         </div>

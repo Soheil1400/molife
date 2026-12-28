@@ -10,7 +10,7 @@ describe("report comparison", () => {
     render(<ReportComparison {...props} mode="expense" current={37000} previous={100000} />);
     const summary = screen.getByTestId("report-comparison");
     expect(summary).toHaveAttribute("data-tone", "positive");
-    expect(summary).toHaveTextContent("چه سیو خوبی!");
+    expect(summary).toHaveTextContent("هزینه‌هات کمتر شده و بیشتر سیو کردی.");
     expect(summary).toHaveTextContent("۶۳٪");
     expect(summary.querySelector('[data-testid="report-comparison-percent"]')).toHaveClass("text-xs");
     expect(summary).toHaveTextContent("۶۳٬۰۰۰ تومان صرفه‌جویی");

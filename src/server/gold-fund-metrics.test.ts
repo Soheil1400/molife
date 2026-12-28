@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
-import { premiumFromShakhesban, selectGoldFundMetrics } from "@/server/gold-fund-metrics";
+import { getSilverFundMetrics, premiumFromShakhesban, selectGoldFundMetrics } from "@/server/gold-fund-metrics";
 
+import { loadShakhesbanBoard } from "@/server/markets";
 vi.mock("@/server/markets", () => ({ loadShakhesbanBoard: vi.fn() }));
 
 describe("gold fund valuation", () => {
@@ -25,6 +26,13 @@ describe("gold fund valuation", () => {
     ])).toEqual({ premium: null, impliedDollar: { toman: 276000, scope: "group" } });
   });
 
+  it("uses only the matching silver fund NAV without a gold implied dollar rate", async () => {
+    vi.mocked(loadShakhesbanBoard).mockResolvedValue([{ quote: { symbol: "نقرابی", final_price: 11000, nav: 10000, final_date: "2026-12-28" } }]);
+    const metrics = await getSilverFundMetrics("نقرابی");
+    expect(metrics.premium?.percent).toBeCloseTo(10);
+    expect(metrics.impliedDollar).toBeNull();
+    expect((await getSilverFundMetrics("نقران")).premium).toBeNull();
+  });
   it("computes a fallback from the closing price and redemption NAV in matching units", () => {
     const rows = [{ quote: { symbol: "مدال", final_price: 9266, nav: 9167, final_date: "2026-12-22" } }];
     expect(premiumFromShakhesban("مدال", rows)?.percent).toBeCloseTo(1.08, 2);

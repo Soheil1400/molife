@@ -24,7 +24,7 @@ Open for UI changes only, along with the relevant feature guide.
 
 - Prefer existing cards, bottom drawers and icon-only header controls; buttons must be accessible with meaningful labels, keyboard focus, pressed/expanded state and adequate touch area.
 - Match button height/radius and spacing to neighboring controls. Keep short badges on one line unless narrow screens require wrapping; avoid decorative filler and needless headings.
-- Localize using existing dictionary in `src/utils/i18n.ts` and type `src/model/i18n.ts`; respect `fa` and `en`.
+- Localize using existing locale dictionaries in `src/utils/i18n/fa.ts` and `src/utils/i18n/en.ts` (public facade `src/utils/i18n.ts`) and type `src/model/i18n.ts`; respect `fa` and `en`.
 - Amount helpers: `src/utils/format.ts`; use grouped input and parse helpers instead of rewriting digit normalization. Toman, USD, percent and quantity use their respective formatters. Dates: `src/utils/jalali.ts`.
 - Respect the shared eye state `hideBalances` from `useApp()`. Mask amounts, percentages where revealing, chart axes/tooltips and summaries where the feature currently honors privacy. Never show a masked value in a hidden tooltip or accessible label.
 - Empty/error/loading states must differ; never display fake zero for missing data. Preserve existing functionality (save, alerts, callbacks) when changing visual layout.

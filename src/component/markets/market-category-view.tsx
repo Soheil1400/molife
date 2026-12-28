@@ -10,6 +10,7 @@ import { IranMarketHub } from "@/component/markets/iran-market-hub";
 import { IranMarketOverview } from "@/component/markets/iran-market-overview";
 import { CryptoSentimentCard } from "@/component/markets/crypto-sentiment-card";
 import { GoldBubbleCard } from "@/component/markets/gold-bubble-card";
+import { PreciousMetalHub, PreciousMetalSearch } from "@/component/markets/precious-metal-hub";
 import { MarketCategorySkeleton } from "@/component/markets/market-category-skeleton";
 import { MarketDetailDrawer } from "@/component/markets/market-detail-drawer";
 import { MarketRankingDrawer } from "@/component/markets/market-ranking-drawer";
@@ -21,7 +22,7 @@ import type { MarketCatalogItem, MarketQuote } from "@/model/market";
 import { api } from "@/utils/client";
 import { IRAN_MARKET_GROUPS, iranMarketGroup, type IranMarketGroupId } from "@/utils/iran-market-groups";
 import { catalogMap, isIranListedCategory, marketKindBadge, marketLabel, normalizeMarketSearch } from "@/utils/market-catalog";
-import { goldSectionLabels, MARKET_PAGES, type MarketPage } from "@/utils/market-pages";
+import { metalMarketTitle, metalReferenceIds, preciousMetalSections, MARKET_PAGES, type MarketPage, type PreciousMetal } from "@/utils/market-pages";
 import { preferredIranTradingQuote } from "@/utils/iran-trading";
 import type { MarketRange } from "@/utils/market-history";
 import { rankMarketItems } from "@/utils/market-ranking";
@@ -29,8 +30,6 @@ import { cachedClientQuotes, fetchMarkets, marketCatalogQuery, marketRankingQuer
 import { usePageVisible } from "@/utils/use-page-visible";
 import { usePullToRefresh } from "@/utils/use-pull-to-refresh";
 import { useVisibleMarketIds } from "@/utils/use-visible-market-ids";
-
-const domesticGoldIds = ["gold18", "gold24", "mesghal", "emami", "bahar", "half", "quarter"];
 
 const categoryByPage = {
   currency: "currency",
@@ -55,10 +54,12 @@ function iranItemMatches(item: MarketCatalogItem, needle: string, locale: "fa" |
     .some((value) => iranSearchKey(value).includes(needle));
 }
 
-export function MarketCategoryView({ market }: { market: MarketPage }) {
+export function MarketCategoryView({ market, metal }: { market: MarketPage; metal?: PreciousMetal }) {
   const { dict, locale } = useApp();
   const fa = locale === "fa";
   const isIran = market === "iran";
+  const isMetalMarket = market === "gold";
+  const isMetalHub = isMetalMarket && !metal;
   const [search, setSearch] = useState("");
   const [iranGroup, setIranGroup] = useState<IranMarketGroupId | null>(null);
   const [stockIndustry, setStockIndustry] = useState("all");
@@ -79,7 +80,6 @@ export function MarketCategoryView({ market }: { market: MarketPage }) {
   const catalog = useQuery(marketCatalogQuery());
   const items = catalog.data?.items ?? [];
   const byId = catalogMap(items);
-  const goldLabels = goldSectionLabels(locale);
   const pageVisible = usePageVisible();
   const iranEquities = useQuery({
     queryKey: ["iran-equities"],
@@ -126,23 +126,7 @@ export function MarketCategoryView({ market }: { market: MarketPage }) {
     id: market,
     title: null,
     items: items.filter((item) => item.category === categoryByPage[market]),
-  }] : [
-    {
-      id: "online-gold",
-      title: goldLabels.online,
-      items: items.filter((item) => item.category === "onlineGold"),
-    },
-    {
-      id: "domestic-gold",
-      title: goldLabels.domestic,
-      items: domesticGoldIds.map((id) => byId[id]).filter((item): item is MarketCatalogItem => Boolean(item)),
-    },
-    {
-      id: "gold-funds",
-      title: goldLabels.funds,
-      items: items.filter((item) => item.category === "goldFunds"),
-    },
-  ];
+  }] : preciousMetalSections(items, locale, metal, search);
   const sectionIds = sections.flatMap((section) => section.items.map((item) => item.id));
   const ranking = useQuery(marketRankingQuery(range ? [...sectionIds].sort() : []));
   const rankedReturns = new Map((ranking.data?.rows ?? []).map((row) => [row.id, row]));
@@ -154,7 +138,7 @@ export function MarketCategoryView({ market }: { market: MarketPage }) {
   const visibleListedIds = useVisibleMarketIds(listedIds);
   const ids = [...new Set([
     ...visibleListedIds,
-    ...(market === "gold" ? ["gold", "fx_usd"].filter((id) => Boolean(byId[id])) : []),
+    ...(isMetalMarket && metal ? metalReferenceIds(metal).filter(id => Boolean(byId[id])) : []),
   ])];
   const quotes = useQuery({
     ...marketsQuery(ids),
@@ -192,7 +176,7 @@ export function MarketCategoryView({ market }: { market: MarketPage }) {
     const existing = prices.get(item.id);
     if (existing) return existing;
     // Trading hours and watchlist controls remain available during quote outages.
-    if (isIranListedCategory(item.category)) {
+    if (isIranListedCategory(item.category) || isMetalMarket) {
       const stillLoading = item.category === "iranStocks"
         ? !iranEquities.data && !iranEquities.isError
         : !quotes.isError && (
@@ -204,7 +188,7 @@ export function MarketCategoryView({ market }: { market: MarketPage }) {
     }
     return undefined;
   }
-  const title = MARKET_PAGES[market][locale];
+  const title = isMetalMarket && metal ? metalMarketTitle(metal, locale) : MARKET_PAGES[market][locale];
   const updatedAt = isIran
     ? iranEquities.data?.updatedAt ?? (iranEquities.data?.source === "catalog" ? undefined : iranEquities.dataUpdatedAt)
     : quotes.data?.updatedAt;
@@ -282,13 +266,13 @@ export function MarketCategoryView({ market }: { market: MarketPage }) {
               <ArrowLeft size={18} className="rtl:rotate-180" aria-hidden="true" />
             </button>
           ) : (
-            <Link href="/markets" aria-label={dict.back} className="card flex h-11 w-11 shrink-0 items-center justify-center">
+            <Link href={isMetalMarket && metal ? "/markets/gold" : "/markets"} aria-label={dict.back} className="card flex h-11 w-11 shrink-0 items-center justify-center">
               <ArrowLeft size={18} className="rtl:rotate-180" aria-hidden="true" />
             </Link>
           )}
           <h1 className="text-2xl font-bold">{iranGroupMeta ? iranGroupMeta[locale] : title}</h1>
         </div>
-        <div className="ms-auto flex shrink-0 items-center gap-3">
+        {!isMetalHub ? <div className="ms-auto flex shrink-0 items-center gap-3">
           {range ? (
             <button
               type="button"
@@ -318,10 +302,12 @@ export function MarketCategoryView({ market }: { market: MarketPage }) {
             <SlidersHorizontal size={18} aria-hidden="true" />
           </button>
           <RefreshButton aria-label={dict.lastUpdate} disabled={refreshing || (!isIran && ids.length === 0)} onClick={refresh} />
-        </div>
+        </div> : null}
       </PageHeader>
+      {isMetalMarket ? <PreciousMetalSearch locale={locale} query={search} onSearch={setSearch} /> : null}
+      {isMetalHub ? <PreciousMetalHub locale={locale} items={catalog.data?.items} /> : null}
       {market === "crypto" ? <CryptoSentimentCard locale={locale} /> : null}
-      {market === "gold" && !waitingForPrices ? <GoldBubbleCard prices={prices} locale={locale} /> : null}
+      {isMetalMarket && metal && !waitingForPrices ? <GoldBubbleCard prices={prices} locale={locale} metal={metal} /> : null}
       {isIran ? (
         <IranMarketOverview
           locale={locale}
@@ -337,7 +323,7 @@ export function MarketCategoryView({ market }: { market: MarketPage }) {
           } : undefined}
         />
       ) : null}
-      {latestTime ? <p className="muted mb-4 text-xs">{dict.lastUpdate}: {latestTime}</p> : null}
+      {latestTime && (!isMetalHub || Boolean(needle)) ? <p className="muted mb-4 text-xs">{dict.lastUpdate}: {latestTime}</p> : null}
       {range ? (
         <p className="muted mb-4 text-xs" role="status">
           {fa ? "بیشترین بازده" : "Highest return"} · {rangeLabels[range]}
@@ -363,14 +349,14 @@ export function MarketCategoryView({ market }: { market: MarketPage }) {
             : (fa ? "در حال اتصال؛ قیمت بعضی سهام در دسترس نیست." : "Connecting; some stock prices are unavailable.")}
         </p>
       ) : null}
-      {waitingForPrices ? (
-        <MarketCategorySkeleton market={market} locale={locale} />
+      {waitingForPrices && !isMetalHub ? (
+        <MarketCategorySkeleton market={market} locale={locale} metal={metal} />
       ) : catalog.data ? (
         <div className="space-y-6">
           {showIranHub ? (
             <IranMarketHub locale={locale} counts={iranCounts} onSelect={openIranGroup} />
           ) : null}
-          {isIran && needle && iranVisibleItems.length === 0 && !waitingForIranList ? (
+          {((isIran && needle && iranVisibleItems.length === 0 && !waitingForIranList) || (isMetalMarket && needle && sectionIds.length === 0)) ? (
             <p className="card muted p-4 text-center text-sm" role="status">{dict.noMarketResults}</p>
           ) : null}
           {sections.map((section, index) => (
@@ -475,7 +461,7 @@ export function MarketCategoryView({ market }: { market: MarketPage }) {
           })}
           catalogItems={items}
           categories={catalog.data?.categories ?? []}
-          prices={market === "gold" ? prices : undefined}
+          prices={isMetalMarket && metal === "gold" ? prices : undefined}
           onClose={closeDetail}
         />
       ) : null}

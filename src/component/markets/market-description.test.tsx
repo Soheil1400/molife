@@ -2,6 +2,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 import { MarketDescription } from "@/component/markets/market-description";
+import { onlineSilverPlatform } from "@/utils/online-silver-platforms";
 import { onlineGoldPlatform, platformFields } from "@/utils/online-gold-platforms";
 import { fundAllocation } from "@/utils/fund-allocations";
 import { MARKET_CATALOG } from "@/server/market-seed-catalog";
@@ -22,6 +23,14 @@ describe("MarketDescription", () => {
     expect(within(container.querySelector('[data-platform-field="loan"]') as HTMLElement).getByText("اطلاعات ندارد")).toHaveClass("text-danger");
     expect(container.querySelector('[data-platform-field="installments"]')).toHaveTextContent("۳۰۰ میلیون تومان");
     expect(screen.getByText(/آخرین بررسی:/)).toHaveTextContent("دی ۱۴۰۵");
+  });
+  it("renders a silver-specific default-open services drawer without inheriting gold loans", () => {
+    const { container } = render(<MarketDescription title="توضیحات" lines={[]} platform={onlineSilverPlatform("os_melligold")} />);
+    expect(screen.getByRole("region", { name: "خدمات نقره" })).toBeInTheDocument();
+    expect(screen.getByText("وام نقدی با وثیقه نقره")).toBeInTheDocument();
+    expect(screen.getByText("خرید قسطی نقره")).toBeInTheDocument();
+    expect(container.querySelector('[data-platform-field="installments"]')).toHaveTextContent("۴۰۰ میلیون تومان");
+    expect(within(container.querySelector('[data-platform-field="loan"]') as HTMLElement).getByText("اطلاعات ندارد")).toHaveClass("text-danger");
   });
   it("provides all ten fields, both languages, and provenance for every gold platform", () => {
     const items = MARKET_CATALOG.filter(item => item.category === "onlineGold");

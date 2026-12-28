@@ -1,4 +1,4 @@
-import { getGoldFundMetrics } from "@/server/gold-fund-metrics";
+import { getGoldFundMetrics, getSilverFundMetrics } from "@/server/gold-fund-metrics";
 import { getMarketCatalogMap } from "@/server/market-catalog";
 import { requireUser } from "@/server/require-user";
 
@@ -8,10 +8,11 @@ export async function GET(request: Request) {
 
   const id = new URL(request.url).searchParams.get("id") ?? "";
   const fund = (await getMarketCatalogMap())[id];
-  if (fund?.category !== "goldFunds") return Response.json({ error: "notFound" }, { status: 404 });
+  if (fund?.category !== "goldFunds" && fund?.category !== "iranSilver") return Response.json({ error: "notFound" }, { status: 404 });
 
   try {
-    const metrics = await getGoldFundMetrics(fund.fa.replace(/^صندوق\s+/, ""));
+    const symbol = fund.fa.replace(/^صندوق\s+/, "");
+    const metrics = fund.category === "iranSilver" ? await getSilverFundMetrics(symbol) : await getGoldFundMetrics(symbol);
     return Response.json(metrics, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("Gold fund valuation request failed", error);

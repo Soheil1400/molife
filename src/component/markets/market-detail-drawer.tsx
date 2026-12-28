@@ -5,6 +5,7 @@ import { AppImage } from "@/component/app-image";
 import { MarketDetailActions } from "@/component/markets/market-detail-actions";
 import { MarketClosedBadge, MarketSessionInfo } from "@/component/markets/market-session-info";
 import { DomesticGoldDetails } from "@/component/markets/domestic-gold-details";
+import { SilverPlatformQuoteDetails, SilverStatusBadge } from "@/component/markets/silver-platform-quote";
 import { QuoteConnectionStatus } from "@/component/markets/quote-row";
 import { isDomesticGold } from "@/utils/gold-valuation";
 import { IranTradingDetails } from "@/component/markets/iran-trading-details";
@@ -21,6 +22,7 @@ import {
 } from "@/utils/market-catalog";
 import { MarketKindBadge } from "@/component/markets/market-kind-badge";
 import { onlineGoldPlatform } from "@/utils/online-gold-platforms";
+import { onlineSilverPlatform } from "@/utils/online-silver-platforms";
 import { quoteDigits } from "@/utils/market-watchlist";
 import { useLockAppScroll } from "@/utils/use-lock-app-scroll";
 import type { Locale } from "@/model/constants";
@@ -127,7 +129,7 @@ export function MarketDetailBody({
           className="h-12 w-12 rounded-full bg-white object-cover"
         />
         <div className="min-w-0 flex-1">
-          <p className="flex min-w-0 flex-wrap items-center gap-1.5 text-lg font-bold"><span className="min-w-0 truncate" title={label}>{label}</span><MarketKindBadge label={marketKindBadge(item, locale)} /><MarketClosedBadge id={quote.id} category={item?.category} locale={locale} /></p>
+          <p className="flex min-w-0 flex-wrap items-center gap-1.5 text-lg font-bold"><span className="min-w-0 truncate" title={label}>{label}</span><MarketKindBadge label={marketKindBadge(item, locale)} /><MarketClosedBadge id={quote.id} category={item?.category} locale={locale} /><SilverStatusBadge quote={quote} locale={locale} /></p>
           {category ? (
             <p className="muted text-sm">
               {locale === "fa" ? category.fa : category.en}
@@ -181,10 +183,11 @@ export function MarketDetailBody({
           </p>
         </div>
       </div>
+      {item?.category === "onlineSilver" && <SilverPlatformQuoteDetails quote={quote} locale={locale} />}
       <MarketSessionInfo quote={quote} category={item?.category} locale={locale} />
       <IranTradingDetails quote={quote} category={item?.category} locale={locale} />
-      {isDomesticGold(quote.id) ? <DomesticGoldDetails quote={quote} locale={locale} prices={prices} /> : null}
-      {item?.category === "goldFunds" ? <GoldFundDetails id={quote.id} locale={locale} /> : null}
+      {isDomesticGold(quote.id) || quote.id === "silver999" ? <DomesticGoldDetails quote={quote} locale={locale} prices={prices} /> : null}
+      {item?.category === "goldFunds" || item?.category === "iranSilver" ? <GoldFundDetails id={quote.id} locale={locale} /> : null}
       {item?.category === "iranFixedIncome" ? <FixedIncomeYield locale={locale} returnsState={returnsState} /> : null}
 
       <p className="mb-2 text-sm font-semibold">{dict.marketReturns}</p>
@@ -214,7 +217,7 @@ export function MarketDetailBody({
         lines={marketDescriptionLines(item, locale)}
         title={dict.marketDescription}
         locale={locale}
-        platform={onlineGoldPlatform(quote.id)}
+        platform={onlineGoldPlatform(quote.id) ?? onlineSilverPlatform(quote.id)}
         fund={item?.category === "goldFunds" || item?.category === "iranFixedIncome" ? { id: quote.id, category: item.category } : undefined}
       />
     </>

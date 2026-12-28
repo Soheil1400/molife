@@ -25,6 +25,7 @@ export const platformFields = {
 export type PlatformField = keyof typeof platformFields;
 type Facts = Record<PlatformField, PlatformFact>;
 export type OnlineGoldPlatform = {
+  metal?: "gold" | "silver";
   facts: Facts;
   fa: string[];
   en: string[];

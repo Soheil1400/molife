@@ -7,6 +7,7 @@ export type MarketCategoryId =
   | "commodities"
   | "goldFunds"
   | "onlineGold"
+  | "onlineSilver"
   | "domestic"
   | "iranStocks"
   | "iranLeveraged"
@@ -48,6 +49,17 @@ export type IranTradingDetails = {
   pe: number | null;
 };
 
+export type SilverPlatformQuote = {
+  buyPrice: number | null;
+  sellPrice: number | null;
+  buyCost: number | null;
+  sellNet: number | null;
+  tradeActive: boolean | null;
+  noSource: boolean;
+  boardOnly: boolean;
+  purity: string | null;
+};
+
 export type MarketQuote = {
   id: string;
   price: number;
@@ -60,6 +72,7 @@ export type MarketQuote = {
   updatedAt: string;
   sourceUpdatedAt?: string | null;
   iranTrading?: IranTradingDetails;
+  silverPlatform?: SilverPlatformQuote;
 };
 
 export type MarketHistoryPoint = { t: number; p: number };

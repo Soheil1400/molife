@@ -22,6 +22,7 @@ const CATEGORY_ICONS: Record<MarketCategoryId, { icon: LucideIcon; color: string
   commodities: { icon: Fuel, color: "#0f766e" },
   goldFunds: { icon: Landmark, color: "#ca8a04" },
   onlineGold: { icon: Globe, color: "#ea580c" },
+  onlineSilver: { icon: Globe, color: "#64748b" },
   domestic: { icon: Coins, color: "#a16207" },
   iranStocks: { icon: TrendingUp, color: "#16a34a" },
   iranLeveraged: { icon: Zap, color: "#7c3aed" },

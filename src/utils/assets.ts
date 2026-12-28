@@ -86,7 +86,7 @@ export function assetUnit(
   if (type === "usdt") return dict.usdt;
   if (type === "btc") return dict.btc;
   if (type === "eth") return dict.eth;
-  if (type === "gold18" || type === "gold24" || item?.category === "onlineGold") {
+  if (type === "gold18" || type === "gold24" || type === "silver999" || item?.category === "onlineGold" || item?.category === "onlineSilver") {
     return dict.gram;
   }
   if (type === "mesghal") return dict.mesghalUnit;

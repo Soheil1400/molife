@@ -2,6 +2,7 @@ import { prisma } from "@/server/prisma";
 import { ensureMediaSeeded } from "@/server/media-catalog";
 import { MARKET_CATALOG, MARKET_CATEGORIES } from "@/server/market-seed-catalog";
 import { onlineGoldPlatform } from "@/utils/online-gold-platforms";
+import { onlineSilverPlatform } from "@/utils/online-silver-platforms";
 import { marketDescription } from "@/utils/market-descriptions";
 import { mediaUrl } from "@/utils/media";
 import type {
@@ -105,7 +106,7 @@ function toCatalogItem(item: {
   descriptionFa: string;
   descriptionEn: string;
 }): MarketCatalogItem {
-  const platform = item.categoryId === "onlineGold" ? onlineGoldPlatform(item.id) : undefined;
+  const platform = onlineGoldPlatform(item.id) ?? onlineSilverPlatform(item.id);
   return {
     id: item.id,
     category: asCategoryId(item.categoryId),

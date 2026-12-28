@@ -32,14 +32,24 @@ export function calculateDomesticGoldValuation(
   globalGold: MarketQuote | undefined,
   dollar: MarketQuote | undefined,
 ) {
-  if (!quote || !isDomesticGold(quote.id) || dollar?.id !== "fx_usd") return null;
+  if (!quote || !isDomesticGold(quote.id) || globalGold?.id !== "gold") return null;
+  return calculateMetalValuation(quote, globalGold, dollar, DOMESTIC_GOLD_FINE_GRAMS[quote.id]);
+}
+
+export function calculateDomesticSilverValuation(quote: MarketQuote | undefined, globalSilver: MarketQuote | undefined, dollar: MarketQuote | undefined) {
+  if (quote?.id !== "silver999" || globalSilver?.id !== "silver") return null;
+  return calculateMetalValuation(quote, globalSilver, dollar, 0.999);
+}
+
+function calculateMetalValuation(quote: MarketQuote, globalMetal: MarketQuote, dollar: MarketQuote | undefined, fineGrams: number) {
+  if (dollar?.id !== "fx_usd") return null;
   const local = usablePrice(quote, "toman");
-  const global = usablePrice(globalGold, "usd");
+  const global = usablePrice(globalMetal, "usd");
   const dollarRate = usablePrice(dollar, "toman");
   if (local == null || global == null || dollarRate == null) return null;
-  const goldUsd = global * DOMESTIC_GOLD_FINE_GRAMS[quote.id] / GRAMS_PER_TROY_OUNCE;
-  const fairPrice = goldUsd * dollarRate;
-  const impliedDollar = local / goldUsd;
+  const metalUsd = global * fineGrams / GRAMS_PER_TROY_OUNCE;
+  const fairPrice = metalUsd * dollarRate;
+  const impliedDollar = local / metalUsd;
   const bubble = local - fairPrice;
   const bubblePercent = bubble / fairPrice * 100;
   if (![fairPrice, impliedDollar, bubble, bubblePercent].every(Number.isFinite)) return null;

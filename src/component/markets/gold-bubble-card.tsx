@@ -1,8 +1,9 @@
 import type { Locale } from "@/model/constants";
+import type { PreciousMetal } from "@/utils/market-pages";
 import type { MarketQuote } from "@/model/market";
 import { formatPercent, formatToman } from "@/utils/format";
 
-import { calculateDomesticGoldValuation } from "@/utils/gold-valuation";
+import { calculateDomesticGoldValuation, calculateDomesticSilverValuation } from "@/utils/gold-valuation";
 
 export function GoldPremiumValue({ result, locale, compact = false }: {
   result: ReturnType<typeof calculateDomesticGoldValuation>;
@@ -33,13 +34,18 @@ export function calculateGoldBubble(prices: ReadonlyMap<string, MarketQuote>) {
 export function GoldBubbleCard({
   prices,
   locale,
+  metal = "gold",
 }: {
   prices: ReadonlyMap<string, MarketQuote>;
   locale: Locale;
+  metal?: PreciousMetal;
 }) {
   const fa = locale === "fa";
-  const title = fa ? "حباب طلای ۱۸ عیار" : "18k gold premium";
-  const result = calculateGoldBubble(prices);
+  const silver = metal === "silver";
+  const title = silver ? (fa ? "حباب نقره ۹۹۹" : "999 silver premium") : (fa ? "حباب طلای ۱۸ عیار" : "18k gold premium");
+  const result = silver
+    ? calculateDomesticSilverValuation(prices.get("silver999"), prices.get("silver"), prices.get("fx_usd"))
+    : calculateGoldBubble(prices);
 
   return (
     <section aria-label={title} className="card mb-4 p-4">
@@ -65,12 +71,12 @@ export function GoldBubbleCard({
       </dl>
       <p className="muted mt-2 text-xs">
         {fa
-          ? "برای هر گرم طلا، با نرخ دلار آزاد به تومان"
-          : "Per gram of gold, using the free-market USD/Toman rate"}
+          ? (silver ? "برای هر گرم نقره ۹۹۹ بازار داخلی (TGJU)، با اونس جهانی نقره و دلار آزاد" : "برای هر گرم طلا، با نرخ دلار آزاد به تومان")
+          : (silver ? "Per gram of domestic 999 silver (TGJU), using global silver and free-market USD/Toman" : "Per gram of gold, using the free-market USD/Toman rate")}
       </p>
       {!result ? (
         <p className="muted mt-1 text-xs">
-          {fa ? "برای محاسبه، قیمت معتبر طلا و دلار آزاد لازم است." : "Current gold and USD quotes are required."}
+          {fa ? (silver ? "برای محاسبه، قیمت معتبر نقره داخلی، اونس نقره و دلار آزاد لازم است." : "برای محاسبه، قیمت معتبر طلا و دلار آزاد لازم است.") : (silver ? "Current domestic silver, global silver and USD quotes are required." : "Current gold and USD quotes are required.")}
         </p>
       ) : null}
     </section>

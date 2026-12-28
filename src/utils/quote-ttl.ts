@@ -27,6 +27,7 @@ export function quoteTtlMs(
     category === "crypto" ||
     category === "currency" ||
     category === "onlineGold" ||
+    category === "onlineSilver" ||
     category === "domestic" ||
     category === "commodities" ||
     id === "usdt" ||

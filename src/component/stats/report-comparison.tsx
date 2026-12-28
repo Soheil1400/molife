@@ -33,7 +33,7 @@ export function ReportComparison({ current, previous, mode, locale, hidden }: {
     heading = fa ? "همون روند قبلی!" : "Holding steady!";
     description = fa ? "تغییر محسوسی نسبت به دوره قبل نداری." : "No meaningful change from the previous period.";
   } else if (saving) {
-    heading = fa ? "چه سیو خوبی!" : "Nice savings!";
+    heading = fa ? "هزینه‌هات کمتر شده و بیشتر سیو کردی." : "You spent less and saved more.";
     description = fa ? `${amount} صرفه‌جویی در هزینه‌ها نسبت به دوره قبل` : `${amount} saved in expenses compared with the previous period`;
   } else if (mode === "income" && positive) {
     heading = fa ? "خبر خوب! درآمدت رشد کرده" : "Good news! Income is up";
