@@ -1,14 +1,12 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BookOpen, ChartNoAxesColumn, History } from "lucide-react";
+import { ChartNoAxesColumn, History } from "lucide-react";
 import { BackButton } from "@/component/back-button";
 import { HistoryDrawer } from "@/component/history-drawer";
 import { LoanAddDrawer } from "@/component/loans/loan-add-drawer";
 import { LoanDeleteDrawer } from "@/component/loans/loan-delete-drawer";
-import { LoanGuide } from "@/component/loans/loan-guide";
 import { LoanMonthCard } from "@/component/loans/loan-month-card";
 import { LoanStatusDrawer } from "@/component/loans/loan-status-drawer";
 import { PageHeader } from "@/component/page-header";
@@ -26,7 +24,6 @@ import { persistLastAccountId } from "@/utils/last-account";
 import { bankAccountsQuery, invalidateTransactionQueries, loansQuery, queryKeys } from "@/utils/queries";
 import { useJalaliToday } from "@/utils/use-jalali-today";
 import { useLoanCatalog } from "@/utils/use-loan-catalog";
-import type { LoanOfferRecord } from "@/model/loan";
 import type { Snack } from "@/model/ui";
 
 export function LoansView() {
@@ -97,11 +94,12 @@ export function LoansView() {
     const params = new URLSearchParams(window.location.search);
     const paramBank = params.get("bank");
     const paramRate = params.get("rate");
-    if (!paramBank || !catalog.isBankId(paramBank)) return;
+    const addRequested = params.get("add") === "1";
+    if (!addRequested && (!paramBank || !catalog.isBankId(paramBank))) return;
 
     prefillHandled.current = true;
     const next = addJalaliMonths(today.year, today.month, today.day, 1);
-    setBank(paramBank);
+    setBank(paramBank && catalog.isBankId(paramBank) ? paramBank : null);
     setAmount("");
     setRate(paramRate ?? "");
     setMonths("");
@@ -109,7 +107,7 @@ export function LoansView() {
     setYear(next.year);
     setMonth(next.month);
     setDay(next.day);
-    setStep(1);
+    setStep(paramBank && catalog.isBankId(paramBank) ? 1 : 0);
     setAdding(true);
     requestAnimationFrame(() => setVisible(true));
     window.history.replaceState(null, "", window.location.pathname);
@@ -142,13 +140,8 @@ export function LoansView() {
     defaultStart();
   }
 
-  function openDrawer(offer?: LoanOfferRecord) {
+  function openDrawer() {
     resetForm();
-    if (offer) {
-      setBank(offer.bank);
-      setRate(String(offer.rate));
-      setStep(1);
-    }
     setAdding(true);
     requestAnimationFrame(() => setVisible(true));
   }
@@ -294,17 +287,8 @@ export function LoansView() {
   return (
     <main className="px-4 pb-6">
       <PageHeader className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">{dict.loans}</h1>
+        <h1 className="text-xl font-bold sm:text-2xl">{dict.activeLoans}</h1>
         <div className="flex items-center gap-2">
-          {hasLoans ? (
-            <Link
-              href="/loans/guide"
-              className="card flex h-11 items-center gap-2 rounded-[14px] px-3 text-sm font-semibold"
-            >
-              <BookOpen size={16} />
-              {dict.loanGuide}
-            </Link>
-          ) : null}
           <button
             type="button"
             className="accent-btn flex h-11 items-center gap-2 rounded-[14px] px-3 text-sm font-semibold"
@@ -313,18 +297,12 @@ export function LoansView() {
             <PlusIcon size={16} />
             {dict.addLoan}
           </button>
-          <BackButton href="/home" />
+          <BackButton href="/loans" />
         </div>
       </PageHeader>
 
       {!hasLoans ? (
-        <LoanGuide
-          locale={locale}
-          dict={dict}
-          offers={catalog.offers}
-          bankLabel={(id) => catalog.bankLabel(id, locale)}
-          onPick={openDrawer}
-        />
+        <p className="muted text-sm">{dict.emptyUpcomingLoans}</p>
       ) : (
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-2">

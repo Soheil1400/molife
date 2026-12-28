@@ -41,6 +41,17 @@ export function HomeView() {
   const income = sumByType(transactions, "income");
   const expense = sumByType(transactions, "expense");
 
+  const missing = [transactionsQueryResult, assetsQueryResult, profileQueryResult, bankAccountsQueryResult]
+    .some(query => query.isError && !query.data);
+  if (missing) return (
+    <main className="px-4 pb-6">
+      <PageHeader className="flex items-center justify-between"><h1 className="text-xl font-bold">{dict.home}</h1><ProfileButton /></PageHeader>
+      <section className="card p-5 text-center text-sm" role="alert">
+        {locale === "fa" ? "اطلاعات کامل در دسترس نیست؛ پس از اتصال دوباره تلاش کن." : "Complete data is unavailable. Try again when connected."}
+      </section>
+    </main>
+  );
+
   if (!today) {
     return (
       <main className="px-4">

@@ -7,6 +7,7 @@
 | Edit/delete / transaction rows | `src/component/transaction/tx-edit-drawer.tsx`, `src/component/transaction/tx-delete-drawer.tsx`, `src/component/transaction/tx-row.tsx`, `src/component/transaction/use-tx-manage.tsx` |
 | Categories | `src/component/transaction/tx-category-provider.tsx`, `src/utils/transaction-category.ts`, `src/server/transaction-categories.ts`, `src/app/api/transaction-categories/route.ts` |
 | Smart paste / bank SMS | `src/component/transaction/smart-paste-view.tsx`, `src/utils/sms-parser.ts`, `SMART_PASTE_INTEGRATION.md` |
+| Offline creates and sync | [OFFLINE](OFFLINE.md) |
 | Persistence / ledger | `src/app/api/transactions/route.ts`, `src/app/api/transactions/[id]/route.ts`, `src/server/tx-ledger.ts`, `src/utils/tx-ledger.ts`, `src/server/recorded-transactions.ts` |
 
 - `/home` is home; add transaction drawer is the existing flow (/add redirects to home). Do not add a duplicate recent list or transaction-entry route for cosmetic changes.

@@ -11,6 +11,7 @@ Read this index first, then only the guide for the task. Paths below refer to th
 | Report (گزارش), chart, dates, filters, account transactions | [REPORTS](REPORTS.md) | `src/component/stats/stats-view.tsx`, `src/utils/report-range.ts` |
 | Home, create/edit/delete transactions, smart paste, categories | [TRANSACTIONS](TRANSACTIONS.md) | `src/component/home/home-view.tsx`, `src/component/add-transaction-drawer.tsx` |
 | Bank accounts, loans, installments, debts, payment logic | [ACCOUNTS_LOANS](ACCOUNTS_LOANS.md) | `src/component/bank-accounts`, `src/component/loans`, `src/component/installments`, `src/component/debts` |
+| Offline PWA, snapshots, transaction outbox, retries | [OFFLINE](OFFLINE.md) | `src/utils/offline`, `public/sw.js` |
 | Profile, auth, update, alerts and notifications | [PROFILE](PROFILE.md) | `src/component/profile/profile-view.tsx` |
 | Styling, drawers, buttons, loading, RTL, privacy | [UI_GUIDE](UI_GUIDE.md) | `src/app/globals.css`, `src/component/providers.tsx` |
 | Duplicate files and AI scope | [REPOSITORY_AUDIT](REPOSITORY_AUDIT.md) | `tsconfig.json`, `AGENTS.md` |

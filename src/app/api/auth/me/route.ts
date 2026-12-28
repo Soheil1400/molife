@@ -5,5 +5,5 @@ export async function GET() {
   if (!user) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
-  return Response.json({ user });
+  return Response.json({ user, offlineProtocol: 1 }, { headers: { "Cache-Control": "no-store, max-age=0" } });
 }

@@ -21,6 +21,7 @@ function isCurrentClient(client: PrismaClient | undefined) {
       client.priceAlert &&
       client.notificationDelivery &&
       client.bankAccount &&
+      client.offlineTransactionReceipt &&
       "accountId" in (client.transaction?.fields ?? {}) &&
       "installmentPaidAt" in (client.transaction?.fields ?? {}),
   );

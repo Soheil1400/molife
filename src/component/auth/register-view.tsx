@@ -1,16 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
 import { LockKeyhole, Mail, UserRound } from "lucide-react";
 import { BackButton } from "@/component/back-button";
 import { BrandLogo } from "@/component/brand-logo";
 import { useApp } from "@/component/providers";
+import { endOfflineSession } from "@/utils/offline/session";
 
 export function RegisterView() {
   const { dict } = useApp();
-  const router = useRouter();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -32,8 +31,8 @@ export function RegisterView() {
       setError(data.error === "emailTaken" ? dict.emailTaken : dict.registerFailed);
       return;
     }
-    router.replace("/home");
-    router.refresh();
+    await endOfflineSession(false);
+    window.location.assign("/home");
   }
 
   return (

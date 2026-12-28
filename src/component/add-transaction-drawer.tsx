@@ -17,6 +17,7 @@ import { TxPlanStep } from "@/component/transaction/tx-plan-step";
 import { TxProviderStep } from "@/component/transaction/tx-provider-step";
 import { TxTypeStep } from "@/component/transaction/tx-type-step";
 import { api } from "@/utils/client";
+import { submitRecordedTransaction, submitRecordedTransactions } from "@/utils/offline/queue";
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from "@/utils/constants";
 import { parseAmount } from "@/utils/format";
 import { buildInstallmentSchedule } from "@/utils/installments";
@@ -251,6 +252,8 @@ export function AddTransactionDrawer({
     }
     setSaving(true);
     try {
+      let queued = false;
+      let confirmed = 0;
       if (isInstallment && provider && planType) {
         await api("/api/installments", {
           method: "POST",
@@ -268,9 +271,7 @@ export function AddTransactionDrawer({
         });
         persistLastAccountId(accountId);
       } else {
-        await api("/api/transactions", {
-          method: "POST",
-          body: JSON.stringify({
+        const result = await submitRecordedTransaction({
             type,
             name: type === "transfer" ? name.trim() || dict.transferBetweenAccounts : name,
             amount: parsedAmount,
@@ -281,13 +282,14 @@ export function AddTransactionDrawer({
             day,
             accountId,
             toAccountId: type === "transfer" ? toAccountId : undefined,
-          }),
         });
+        queued = result.queued;
+        confirmed = result.confirmed;
         persistLastAccountId(accountId);
       }
-      await invalidateTransactionQueries(queryClient);
+      if (!queued || confirmed > 0) await invalidateTransactionQueries(queryClient);
       closeDrawer();
-      showSnack(dict.txAdded);
+      showSnack(queued ? (locale === "fa" ? "ذخیره شد؛ در انتظار همگام‌سازی" : "Saved; pending sync") : dict.txAdded);
     } catch {
       showSnack(dict.error, "err");
     } finally {
@@ -345,25 +347,20 @@ export function AddTransactionDrawer({
                   onSaveBatch={async (items) => {
                     setSaving(true);
                     try {
-                      for (const item of items) {
-                        await api("/api/transactions", {
-                          method: "POST",
-                          body: JSON.stringify({
-                            type: item.type,
-                            name: item.title,
-                            amount: item.amount,
-                            quantity: 1,
-                            category: item.category,
-                            year: item.jalaliYear,
-                            month: item.jalaliMonth,
-                            day: item.jalaliDay,
-                            accountId: item.accountId,
-                          }),
-                        });
-                      }
-                      await invalidateTransactionQueries(queryClient);
+                      const { queued, confirmed } = await submitRecordedTransactions(items.map(item => ({
+                        type: item.type,
+                        name: item.title,
+                        amount: item.amount,
+                        quantity: 1,
+                        category: item.category,
+                        year: item.jalaliYear,
+                        month: item.jalaliMonth,
+                        day: item.jalaliDay,
+                        accountId: item.accountId ?? null,
+                      })));
+                      if (!queued || confirmed > 0) await invalidateTransactionQueries(queryClient);
                       closeDrawer();
-                      showSnack(dict.txAdded);
+                      showSnack(queued ? (locale === "fa" ? "ذخیره شد؛ در انتظار همگام‌سازی" : "Saved; pending sync") : dict.txAdded);
                     } catch {
                       showSnack(dict.error, "err");
                     } finally {

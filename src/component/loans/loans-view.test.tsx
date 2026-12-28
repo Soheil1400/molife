@@ -18,9 +18,33 @@ vi.mock("@/utils/use-jalali-today", () => {
 afterEach(() => {
   cleanup();
   vi.resetAllMocks();
+  vi.unstubAllGlobals();
 });
 
 describe("loan payment flow", () => {
+  it.each([
+    ["/loans/active?add=1", dict.pickBank],
+    ["/loans/active?bank=melli&rate=4", "بانک ملی"],
+  ])("opens the add drawer from %s", async (path, expected) => {
+    vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
+    window.history.replaceState(null, "", path);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    apiMock.mockImplementation(async (url: string) => {
+      if (url === "/api/loans/catalog") return { banks: [{ id: "melli", fa: "بانک ملی", en: "Bank Melli", logo: "" }], offers: [] };
+      if (url === "/api/loans") return { plans: [], transactions: [] };
+      if (url === "/api/bank-accounts") return { accounts: [] };
+      throw new Error("Unexpected request: " + url);
+    });
+    try {
+      render(<QueryClientProvider client={client}><LoansView /></QueryClientProvider>);
+      expect(await screen.findByText(expected, { selector: "p" })).toBeInTheDocument();
+      expect(window.location.search).toBe("");
+    } finally {
+      cleanup();
+      client.clear();
+      window.history.replaceState(null, "", "/");
+    }
+  });
   it("moves an overdue installment into paid history after confirmation and refreshes expense queries", async () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const plan = { id: "loan", bank: "melli", principal: 250000, annualRate: 0, months: 1, monthlyPayment: 250000, startYear: 1405, startMonth: 9, startDay: 1 };

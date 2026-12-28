@@ -21,10 +21,12 @@ function makeQueryClient() {
     defaultOptions: {
       queries: {
         staleTime: 15_000,
-        retry: 1,
+        networkMode: "always",
+        retry: (count) => typeof navigator !== "undefined" && navigator.onLine && count < 1,
         refetchOnWindowFocus: true,
         refetchIntervalInBackground: false,
       },
+      mutations: { networkMode: "always" },
     },
   });
 }

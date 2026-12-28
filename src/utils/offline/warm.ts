@@ -41,7 +41,7 @@ export async function warmOfflineData() {
     return "/api/reports?" + new URLSearchParams({ period, from: reportDateText(range.start), to: reportDateText(range.end) });
   };
   const urls = [
-    "/api/assets", "/api/profile", "/api/bank-accounts", "/api/loans", "/api/installments",
+    "/api/assets", "/api/profile", "/api/bank-accounts", "/api/loans", "/api/loans/catalog", "/api/installments",
     "/api/debts", "/api/transaction-categories", "/api/markets/catalog",
     `/api/transactions?year=${today.year}&month=${today.month}`,
     report("month"), report("year"), report("week"), report("day"),

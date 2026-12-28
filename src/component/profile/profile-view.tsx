@@ -13,6 +13,9 @@ import { Snackbar } from "@/component/snackbar";
 import { api } from "@/utils/client";
 import { formatInputAmount, parseAmount, toLatinDigits } from "@/utils/format";
 import { profileQuery, queryKeys } from "@/utils/queries";
+import { OfflineSettings } from "@/component/profile/offline-settings";
+import { endOfflineSession, getOfflineStatus } from "@/utils/offline/session";
+import { pendingTransactions } from "@/utils/offline/queue";
 import { PushSettings } from "@/component/profile/push-settings";
 import { disablePush } from "@/utils/web-push-client";
 import { updateWebApp } from "@/utils/update-web";
@@ -94,11 +97,20 @@ export function ProfileView() {
   }
 
   async function logout() {
-    await disablePush().catch(() => {});
-    await fetch("/api/auth/logout", { method: "POST" });
-    queryClient.clear();
-    router.replace("/login");
-    router.refresh();
+    try {
+      if (!navigator.onLine || !getOfflineStatus().online) throw new Error("offline");
+      if (await pendingTransactions().catch(() => getOfflineStatus().enabled ? 1 : 0)) {
+        showSnack(locale === "fa" ? "ابتدا تراکنش‌های صف آفلاین را همگام کن." : "Sync pending transactions before logging out.", "warn");
+        return;
+      }
+      await disablePush().catch(() => {});
+      const response = await fetch("/api/auth/logout", { method: "POST" });
+      if (!response.ok) throw new Error("logout_failed");
+      await endOfflineSession(true);
+      queryClient.clear();
+      router.replace("/login");
+      router.refresh();
+    } catch { showSnack(locale === "fa" ? "برای خروج به اینترنت وصل شو." : "Connect to the internet to log out.", "err"); }
   }
 
   function onSubmit(event: FormEvent, section: "personal" | "goal") {
@@ -222,6 +234,7 @@ export function ProfileView() {
         </div>
       </section>
       <PushSettings locale={locale} />
+      <OfflineSettings />
       <div className="grid grid-cols-2 gap-3">
         <button
           type="button"

@@ -30,14 +30,11 @@ export async function ownedAccountId(userId: string, accountId: string | null | 
 
 export async function applyBalanceDeltas(client: TxClient, userId: string, tx: LedgerTx, direction: 1 | -1) {
   for (const row of balanceDeltas(tx)) {
-    const account = await client.bankAccount.findFirst({
+    // Atomic increment prevents concurrent online/offline submissions from
+    // overwriting each other's balance changes.
+    await client.bankAccount.updateMany({
       where: { id: row.accountId, userId },
-      select: { id: true, balance: true },
-    });
-    if (!account) continue;
-    await client.bankAccount.update({
-      where: { id: account.id },
-      data: { balance: account.balance + row.delta * BigInt(direction) },
+      data: { balance: { increment: row.delta * BigInt(direction) } },
     });
   }
 }

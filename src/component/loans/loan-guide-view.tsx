@@ -19,7 +19,7 @@ export function LoanGuideView() {
       bank: offer.bank,
       rate: String(offer.rate),
     });
-    router.push(`/loans?${params.toString()}`);
+    router.push(`/loans/active?${params.toString()}`);
   }
 
   if (catalog.isPending) {
@@ -34,7 +34,7 @@ export function LoanGuideView() {
   return (
     <main className="px-4 pb-6">
       <PageHeader className="flex items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">{dict.loanGuideTitle}</h1>
+        <h1 className="text-xl font-bold text-ink">{locale === "fa" ? "راهنمای وام بانکی" : "Bank loan guide"}</h1>
         <BackButton href="/loans" />
       </PageHeader>
 

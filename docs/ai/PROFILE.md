@@ -5,6 +5,7 @@
 | Profile fields, goal, layout | `src/component/profile/profile-view.tsx`, `src/utils/profile.ts`, `src/app/api/profile/route.ts` |
 | Locale, theme, eye | `src/component/providers.tsx`, `src/utils/privacy.ts`, `src/utils/i18n.ts`; [UI_GUIDE](UI_GUIDE.md) |
 | Update web / PWA | `src/utils/update-web.ts`, `src/component/register-sw.tsx`, `public/sw.js`, `src/app/manifest.ts`, `next.config.ts` |
+| Offline mode / device data / pending transactions | [OFFLINE](OFFLINE.md) |
 | Login/register/logout/session | `src/component/auth/login-view.tsx`, `src/component/auth/register-view.tsx`, `src/app/api/auth`, `src/server/session.ts`, `src/server/session-cookie.ts`, `src/server/require-user.ts`, `src/proxy.ts` |
 | Push settings / price alert symbol | `src/component/profile/push-settings.tsx`, `src/component/markets/market-detail-actions.tsx`, `src/utils/web-push-client.ts`, `src/app/api/notifications/alerts/route.ts`, `src/app/api/notifications/subscription/route.ts` |
 | Reminder delivery / price checks | `src/server/notifications.ts`, `src/utils/notification-rules.ts`, `src/server/push-config.ts`, `src/app/api/cron/notifications/route.ts`, [push setup](../push-notifications-setup.md) |

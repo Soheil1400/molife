@@ -1,15 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
 import { LockKeyhole, Mail } from "lucide-react";
 import { BrandLogo } from "@/component/brand-logo";
 import { useApp } from "@/component/providers";
+import { endOfflineSession } from "@/utils/offline/session";
 
 export function LoginView() {
   const { dict } = useApp();
-  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -29,8 +28,8 @@ export function LoginView() {
       setError(dict.loginFailed);
       return;
     }
-    router.replace("/home");
-    router.refresh();
+    await endOfflineSession(false);
+    window.location.assign("/home");
   }
 
   async function loginDemo() {
@@ -42,8 +41,8 @@ export function LoginView() {
       setError(dict.demoUnavailable);
       return;
     }
-    router.replace("/home");
-    router.refresh();
+    await endOfflineSession(false);
+    window.location.assign("/home");
   }
 
   return (

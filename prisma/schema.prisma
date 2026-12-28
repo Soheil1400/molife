@@ -19,6 +19,7 @@ model User {
   passwordHash     String
   createdAt        DateTime          @default(now())
   transactions     Transaction[]
+  offlineTransactionReceipts OfflineTransactionReceipt[]
   assets           Asset[]
   installmentPlans InstallmentPlan[]
   loanPlans        LoanPlan[]
@@ -115,6 +116,18 @@ model Transaction {
   @@index([userId, loanPlanId])
   @@index([userId, accountId])
   @@index([userId, toAccountId])
+}
+
+// Retain the acknowledgement even if a transaction is later deleted.
+model OfflineTransactionReceipt {
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  operationId   String
+  requestHash   String
+  transactionId String
+  createdAt     DateTime @default(now())
+
+  @@id([userId, operationId])
 }
 
 model InstallmentPlan {

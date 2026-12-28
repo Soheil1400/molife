@@ -26,24 +26,27 @@ describe("loan landing", () => {
   it("counts unique loans with unpaid installments and places them before the guide", () => {
     setup([row("1","a"),row("2","a"),row("3","b"),row("4","c",true)]);
     const links = within(screen.getByRole("navigation", { name: "وام‌ها" })).getAllByRole("link");
-    expect(links).toHaveLength(2);
+    expect(links).toHaveLength(3);
     expect(links[0]).toHaveTextContent("وام‌های فعال");
-    expect(links[0]).toHaveTextContent("۲");
+    expect(links[0]).toHaveTextContent("۲ وام فعال");
+    expect(links[0]).toHaveClass("text-ink");
     expect(links[0]).toHaveAttribute("href", "/loans/active");
-    expect(links[1]).toHaveTextContent("راهنمای وام");
+    expect(links[1]).toHaveTextContent("راهنمای وام بانکی");
     expect(links[1]).toHaveAttribute("href", "/loans/guide");
+    expect(links[2]).toHaveTextContent("راهنمای وام وثیقه‌ای");
+    expect(links[2]).toHaveAttribute("href", "/loans/collateral");
   });
-  it("shows only the guide for new users and keeps add-loan available", () => {
+  it("shows both guides for new users and keeps add-loan available", () => {
     setup([]);
     const nav = screen.getByRole("navigation", { name: "وام‌ها" });
-    expect(within(nav).getAllByRole("link")).toHaveLength(1);
-    expect(within(nav).getByRole("link", { name: "راهنمای وام" })).toBeInTheDocument();
+    expect(within(nav).getAllByRole("link")).toHaveLength(2);
+    expect(within(nav).getByRole("link", { name: "راهنمای وام بانکی" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "افزودن وام" })).toHaveAttribute("href", "/loans/active?add=1");
   });
   it("keeps history accessible after all loans are paid", () => {
     setup([row("1","a",true)]);
     const active = screen.getByRole("link", { name: /وام‌های فعال/ });
-    expect(active).toHaveTextContent("۰");
+    expect(active).toHaveTextContent("۰ وام فعال");
     expect(active).toHaveAttribute("href", "/loans/active");
   });
 });
