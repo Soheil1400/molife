@@ -60,7 +60,7 @@ export function ReportComparison({ current, previous, mode, locale, hidden }: {
       <p className="text-sm font-bold leading-5">{heading}</p>
       <p className="mt-0.5 text-[11px] leading-5 muted">{description}</p>
     </div>
-    {percent ? <span className={`shrink-0 rounded-lg px-2 py-1.5 text-sm font-bold tabular-nums ${badge}`} dir="ltr">
+    {percent ? <span data-testid="report-comparison-percent" className={`shrink-0 rounded-lg px-2 py-1.5 text-xs font-bold tabular-nums ${badge}`} dir="ltr">
       {percent}
     </span> : null}
   </div>;

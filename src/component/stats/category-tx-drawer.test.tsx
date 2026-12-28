@@ -81,6 +81,17 @@ describe("CategoryTxDrawer", () => {
     expect(screen.getByRole("button", { name: dict.delete })).toBeDisabled();
   });
 
+  it("masks the drawer total and transaction amount and disables amount editing when private", () => {
+    renderDrawer(
+      <CategoryTxDrawer visible category="daily" total={40000} transactions={[tx]} loading={false}
+        locale="fa" dict={dict} hidden onClose={() => undefined} />,
+    );
+    expect(screen.getAllByText("••••••")).toHaveLength(2);
+    expect(screen.queryByText("۴۰٬۰۰۰ تومان")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: dict.editTransaction })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: dict.delete })).not.toBeInTheDocument();
+  });
+
   it("closes from the overlay", async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();

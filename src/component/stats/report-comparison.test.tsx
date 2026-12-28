@@ -12,6 +12,7 @@ describe("report comparison", () => {
     expect(summary).toHaveAttribute("data-tone", "positive");
     expect(summary).toHaveTextContent("چه سیو خوبی!");
     expect(summary).toHaveTextContent("۶۳٪");
+    expect(summary.querySelector('[data-testid="report-comparison-percent"]')).toHaveClass("text-xs");
     expect(summary).toHaveTextContent("۶۳٬۰۰۰ تومان صرفه‌جویی");
     expect(summary.querySelector(".lucide-piggy-bank")).not.toBeNull();
   });
@@ -21,6 +22,7 @@ describe("report comparison", () => {
     expect(summary).toHaveAttribute("data-tone", "attention");
     expect(summary).toHaveTextContent("خرج‌ها بالا رفته");
     expect(summary).toHaveTextContent("۶۳٪");
+    expect(summary.querySelector('[data-testid="report-comparison-percent"]')).toHaveClass("text-xs");
     expect(summary).not.toHaveTextContent("سیو");
   });
   it("treats income growth positively and income decline neutrally/cautiously", () => {

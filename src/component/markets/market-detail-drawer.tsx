@@ -214,7 +214,8 @@ export function MarketDetailBody({
         lines={marketDescriptionLines(item, locale)}
         title={dict.marketDescription}
         locale={locale}
-        sources={item?.category === "onlineGold" ? onlineGoldPlatform(quote.id)?.sources : undefined}
+        platform={onlineGoldPlatform(quote.id)}
+        fund={item?.category === "goldFunds" || item?.category === "iranFixedIncome" ? { id: quote.id, category: item.category } : undefined}
       />
     </>
   );

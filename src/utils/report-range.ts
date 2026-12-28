@@ -6,6 +6,8 @@ export type ReportPeriod = "day" | "week" | "month" | "year" | "custom";
 export type ReportRange = { period: ReportPeriod; start: ReportDate; end: ReportDate };
 export const REPORT_PERIODS: ReportPeriod[] = ["day", "week", "month", "year", "custom"];
 export const MAX_REPORT_DAYS = 3660;
+export const MIN_REPORT_YEAR = 1200;
+export const MAX_REPORT_YEAR = 1700;
 
 export function reportDateKey(date: ReportDate) {
   return date.year * 10000 + date.month * 100 + date.day;
@@ -21,7 +23,7 @@ export function parseReportDate(value: string | null): ReportDate | null {
   if (!match) return null;
   const [, y, m, d] = match;
   const year = Number(y), month = Number(m), day = Number(d);
-  if (year < 1200 || year > 1700 || month < 1 || month > 12 || day < 1 || day > daysInJalaliMonth(year, month)) return null;
+  if (year < MIN_REPORT_YEAR || year > MAX_REPORT_YEAR || month < 1 || month > 12 || day < 1 || day > daysInJalaliMonth(year, month)) return null;
   return { year, month, day };
 }
 function shiftDay(date: ReportDate, delta: number) {

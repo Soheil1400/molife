@@ -13,6 +13,8 @@ import type { LoanCatalogResponse, LoanPlanRecord } from "@/model/loan";
 import type { MarketCatalogResponse, MarketQuote, MarketReturns } from "@/model/market";
 import { MARKET_RANKING_BATCH_SIZE, type MarketRankingRow } from "@/utils/market-ranking";
 import type { UserProfile } from "@/utils/profile";
+import { reportDateText, type ReportRange } from "@/utils/report-range";
+import type { ReportResponse } from "@/model/report";
 import type { BankAccountRecord } from "@/model/bank-account";
 
 export type {
@@ -69,7 +71,16 @@ export function statsQuery(year: number, month: number, accountId = "") {
   });
 }
 
-export type AccountTxPage = { transactions: HomeTx[]; hasMore: boolean };
+export function reportQuery(range: ReportRange | null) {
+  const params = range ? new URLSearchParams({ period: range.period, from: reportDateText(range.start), to: reportDateText(range.end) }).toString() : "";
+  return queryOptions({
+    queryKey: ["stats", "report", params] as const,
+    enabled: Boolean(range),
+    queryFn: ({ signal }) => api<ReportResponse>(`/api/reports?${params}`, { signal }),
+  });
+}
+
+export type AccountTxPage = { transactions: HomeTx[]; hasMore: boolean; years?: number[] };
 
 export function accountTransactionsPath(
   accountId: string,
@@ -79,6 +90,11 @@ export function accountTransactionsPath(
   to?: { year: number; month: number; day: number } | null,
 ) {
   const params = new URLSearchParams({ skip: String(skip), range });
+  if (range !== "all" && from && to) {
+    params.set("from", reportDateText(from));
+    params.set("to", reportDateText(to));
+  }
+  // Also keep the legacy custom fields for older server deployments.
   if (range === "custom" && from && to) {
     params.set("fromYear", String(from.year));
     params.set("fromMonth", String(from.month));

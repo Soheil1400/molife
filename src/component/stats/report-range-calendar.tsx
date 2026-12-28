@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { useApp } from "@/component/providers";
 import { formatPlainNumber } from "@/utils/format";
 import { daysInJalaliMonth, jalaliWeekday, monthLabel, shiftJalaliMonth } from "@/utils/jalali";
@@ -58,13 +58,21 @@ export function ReportRangeCalendar({ anchor, today, initial, onApply }: {
       <div className="mb-3 flex items-center gap-1">
         <button type="button" className="flex h-9 w-8 shrink-0 items-center justify-center disabled:opacity-40"
           disabled={!canPrev} onClick={() => setView(shiftJalaliMonth(view.year, view.month, -1))} aria-label={dict.prevPeriod}><Prev size={18}/></button>
-        <div className="flex min-w-0 flex-1 items-center gap-1">
-          <select aria-label={dict.month} value={view.month} onChange={event => setView(current => ({ ...current, month: Number(event.target.value) }))} className="min-w-0 flex-1 rounded-lg border border-line bg-card py-2 text-xs">
-            {MONTHS.map(month => <option key={month} value={month}>{monthLabel(month, locale)}</option>)}
-          </select>
-          <select aria-label={dict.year} value={view.year} onChange={event => setView(current => ({ ...current, year: Number(event.target.value) }))} className="w-24 rounded-lg border border-line bg-card py-2 text-xs">
-            {YEARS.map(year => <option key={year} value={year}>{formatPlainNumber(year, locale)}</option>)}
-          </select>
+        <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(78px,32%)] gap-1">
+          <div className="relative flex h-9 min-w-0 items-center justify-center rounded-lg border border-line bg-card focus-within:ring-2 focus-within:ring-accent">
+            <span aria-hidden="true" className="w-full truncate px-5 text-center text-xs font-semibold">{monthLabel(view.month, locale)}</span>
+            <ChevronDown size={14} aria-hidden="true" className="pointer-events-none absolute end-1.5 muted" />
+            <select aria-label={dict.month} value={view.month} onChange={event => setView(current => ({ ...current, month: Number(event.target.value) }))} className="absolute inset-0 h-full w-full opacity-0">
+              {MONTHS.map(month => <option key={month} value={month}>{monthLabel(month, locale)}</option>)}
+            </select>
+          </div>
+          <div className="relative flex h-9 min-w-0 items-center justify-center rounded-lg border border-line bg-card focus-within:ring-2 focus-within:ring-accent">
+            <span aria-hidden="true" className="w-full truncate px-4 text-center text-xs font-semibold">{formatPlainNumber(view.year, locale)}</span>
+            <ChevronDown size={14} aria-hidden="true" className="pointer-events-none absolute end-1.5 muted" />
+            <select aria-label={dict.year} value={view.year} onChange={event => setView(current => ({ ...current, year: Number(event.target.value) }))} className="absolute inset-0 h-full w-full opacity-0">
+              {YEARS.map(year => <option key={year} value={year}>{formatPlainNumber(year, locale)}</option>)}
+            </select>
+          </div>
         </div>
         <button type="button" className="flex h-9 w-8 shrink-0 items-center justify-center disabled:opacity-40"
           disabled={!canNext} onClick={() => setView(shiftJalaliMonth(view.year, view.month, 1))} aria-label={dict.nextPeriod}><Next size={18}/></button>

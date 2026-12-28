@@ -11,13 +11,13 @@ import { MAX_REPORT_YEAR, MIN_REPORT_YEAR, REPORT_PERIODS, reportContains, repor
 
 type Step = "period" | "month" | "year" | "month-year" | "custom";
 
-export function ReportDatePicker({ range, today, years, onApply, onClose }: {
-  range: ReportRange; today: ReportDate; years: number[];
-  onApply: (range: ReportRange) => void; onClose: () => void;
+export function ReportDatePicker({ range, today, years, onApply, onClose, onAll, title: initialTitle }: {
+  range: ReportRange | null; today: ReportDate; years: number[];
+  onApply: (range: ReportRange) => void; onClose: () => void; onAll?: () => void; title?: string;
 }) {
   const { dict, locale } = useApp();
   const fa = locale === "fa";
-  const anchor = reportContains(range, today) ? today : range.start;
+  const anchor = !range || reportContains(range, today) ? today : range.start;
   const [step, setStep] = useState<Step>("period");
   const [draftYear, setDraftYear] = useState(anchor.year);
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -25,12 +25,12 @@ export function ReportDatePicker({ range, today, years, onApply, onClose }: {
   const Prev = fa ? ChevronRight : ChevronLeft;
   const Next = fa ? ChevronLeft : ChevronRight;
   const labels: Record<ReportPeriod, string> = { day: dict.filterDaily, week: dict.filterWeekly, month: dict.filterMonthly, year: dict.filterYearly, custom: fa ? "بازه دلخواه" : "Custom range" };
-  const yearOptions = [...new Set([today.year, range.start.year, range.end.year, draftYear, ...years])]
+  const yearOptions = [...new Set([today.year, range?.start.year ?? today.year, range?.end.year ?? today.year, draftYear, ...years])]
     .filter(year => Number.isInteger(year) && year >= MIN_REPORT_YEAR && year <= MAX_REPORT_YEAR)
     .sort((a, b) => b - a);
   const title = step === "month" ? (fa ? "انتخاب ماه" : "Select month")
     : step === "year" || step === "month-year" ? (fa ? "انتخاب سال" : "Select year")
-    : step === "custom" ? labels.custom : dict.pickDate;
+    : step === "custom" ? labels.custom : initialTitle ?? dict.pickDate;
 
   useEffect(() => {
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
@@ -59,8 +59,10 @@ export function ReportDatePicker({ range, today, years, onApply, onClose }: {
     backLabel={dict.back} onBack={step === "period" ? undefined : () => go(step === "month-year" ? "month" : "period", true)}>
     <div ref={bodyRef}>
       {step === "period" ? <div className="space-y-2">
-        {REPORT_PERIODS.map(period => <button type="button" key={period} aria-pressed={period === range.period} onClick={() => choosePeriod(period)}
-          className={`flex w-full items-center justify-between rounded-xl border px-3 py-3 text-start text-sm font-semibold ${period === range.period ? "accent-btn border-transparent" : "border-line bg-bg"}`}>
+        {onAll ? <button type="button" aria-pressed={range === null} onClick={onAll}
+          className={`w-full rounded-xl border px-3 py-3 text-start text-sm font-semibold ${range === null ? "accent-btn border-transparent" : "border-line bg-bg"}`}>{dict.allTransactions}</button> : null}
+        {REPORT_PERIODS.map(period => <button type="button" key={period} aria-pressed={period === range?.period} onClick={() => choosePeriod(period)}
+          className={`flex w-full items-center justify-between rounded-xl border px-3 py-3 text-start text-sm font-semibold ${period === range?.period ? "accent-btn border-transparent" : "border-line bg-bg"}`}>
           {labels[period]}{period === "month" || period === "year" || period === "custom" ? <Next size={16} aria-hidden="true"/> : null}
         </button>)}
       </div> : null}
@@ -74,11 +76,11 @@ export function ReportDatePicker({ range, today, years, onApply, onClose }: {
           <button type="button" aria-label={fa ? "سال بعد" : "Next year"} disabled={draftYear >= MAX_REPORT_YEAR} onClick={() => setDraftYear(year => year + 1)} className="flex h-9 w-9 items-center justify-center disabled:opacity-40"><Next size={18}/></button>
         </div>
         <div className="grid grid-cols-3 gap-2">{Array.from({ length: 12 }, (_, i) => i + 1).map(month =>
-          choice(monthLabel(month, locale), range.period === "month" && range.start.year === draftYear && range.start.month === month, () => onApply(reportRange("month", { year: draftYear, month, day: 1 })), month))}
+          choice(monthLabel(month, locale), range?.period === "month" && range.start.year === draftYear && range.start.month === month, () => onApply(reportRange("month", { year: draftYear, month, day: 1 })), month))}
         </div>
       </> : null}
-      {step === "custom" ? <ReportRangeCalendar today={today} anchor={range.period === "custom" ? range.start : anchor}
-        initial={range.period === "custom" ? range : null} onApply={onApply}/> : null}
+      {step === "custom" ? <ReportRangeCalendar today={today} anchor={range?.period === "custom" ? range.start : anchor}
+        initial={range?.period === "custom" ? range : null} onApply={onApply}/> : null}
     </div>
   </ReportSheet>;
 }

@@ -143,6 +143,7 @@ export function MarketHistoryChart({
       <div className="relative my-2 h-32 w-full overflow-hidden sm:h-36" dir="ltr">
         {latest ? (
           <Line
+            dir={fa ? "rtl" : "ltr"}
             role="img"
             aria-label={`${heading} · ${labels[range]}`}
             options={options}

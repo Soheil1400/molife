@@ -10,14 +10,14 @@ const groups: { fa: string; en: string; fields: PlatformField[]; stacked?: boole
 
 function FactBadge({ fact, locale }: { fact: PlatformFact; locale: Locale }) {
   const fa = locale === "fa";
-  const badge = fact.evidence === "reported" ? (fact.availability === "available" ? (fa ? "دارد · گزارش‌شده" : "Available · reported") : (fa ? "گزارش‌شده" : "Reported"))
-    : fact.evidence === "previous" ? (fa ? "بررسی قبلی" : "Previous")
-    : fact.availability === "available" ? (fa ? "دارد" : "Available")
-    : fact.availability === "unavailable" ? (fa ? "ندارد" : "Unavailable")
-    : fact.availability === "unknown" && fact.evidence !== "unknown" ? (fa ? "تأیید نشده" : "Unverified") : null;
+  const available = fact.availability === "available";
+  const unavailable = fact.availability === "unavailable";
+  const unknown = fact.evidence === "unknown" || fact.availability === "unknown";
+  const badge = available ? (fa ? "دارد" : "Available")
+    : unavailable ? (fa ? "ندارد" : "Unavailable")
+    : unknown ? (fa ? "اطلاعات ندارد" : "Not verified") : null;
   if (!badge) return null;
-  const confirmed = fact.evidence === "official" && fact.availability === "available";
-  return <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold leading-4 ${confirmed ? "bg-income/10 text-income" : "bg-card muted"}`}>{badge}</span>;
+  return <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold leading-4 ${available ? "bg-income/10 text-income" : "bg-danger/10 text-danger"}`}>{badge}</span>;
 }
 
 export function OnlineGoldDetails({ platform, locale }: { platform: OnlineGoldPlatform; locale: Locale }) {
@@ -36,16 +36,13 @@ export function OnlineGoldDetails({ platform, locale }: { platform: OnlineGoldPl
               {group.stacked ? <FactBadge fact={fact} locale={locale} /> : null}
             </dt>
             <dd className={`min-w-0 space-y-1 text-xs leading-5 ${group.stacked ? "" : "text-end"}`}>
-              <p className={`break-words ${fact.evidence === "unknown" ? "muted" : "font-semibold"}`}>{fact.value[locale]}</p>
-              <div className={`flex flex-wrap items-center gap-1.5 ${group.stacked ? "" : "justify-end"}`}>
-                {!group.stacked ? <FactBadge fact={fact} locale={locale} /> : null}
-                {fact.source ? <a href={fact.source.href} target="_blank" rel="noreferrer" className="muted text-[10px] underline underline-offset-2">{fact.source[locale]}</a> : null}
-              </div>
+              {fact.evidence !== "unknown" && <p className="break-words font-semibold">{fact.value[locale].replaceAll("گزارش‌شده", "اعلامی")}{fact.evidence === "reported" ? <span className="muted font-normal"> {fa ? "(منبع غیررسمی)" : "(third-party source)"}</span> : null}</p>}
+              {!group.stacked && <div className="flex justify-end"><FactBadge fact={fact} locale={locale} /></div>}
             </dd>
           </div>;
         })}
       </dl>
     </section>)}
-    <p className="muted text-[11px] leading-5">{fa ? "آخرین بررسی:" : "Last reviewed:"} {reviewed}. {fa ? "سقف‌ها و کارمزدها ممکن است با سطح حساب، روش پرداخت و زمان تغییر کنند. «تأیید نشده» به معنی نبود سرویس نیست؛ نرخ و شرایط نهایی را در سامانه بررسی کنید." : "Limits and fees can vary by account, payment method and time. Unverified does not mean unavailable; check final terms in the platform."}</p>
+    <p className="muted text-[11px] leading-5">{fa ? "آخرین بررسی:" : "Last reviewed:"} {reviewed}. {fa ? "سقف‌ها و کارمزدها ممکن است با سطح حساب، روش پرداخت و زمان تغییر کنند. «اطلاعات ندارد» به معنی نبود سرویس نیست؛ نرخ و شرایط نهایی را در سامانه بررسی کنید." : "Limits and fees can vary by account, payment method and time. Unverified does not mean unavailable; check final terms in the platform."}</p>
   </div>;
 }

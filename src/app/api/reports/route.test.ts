@@ -15,12 +15,14 @@ describe("reports API", () => {
   });
   it("queries only owned recorded expenses and income, aggregates previous period by account and category", async () => {
     const row = { type: "expense", category: "daily", accountId: "bank", amount: 100, jalaliYear: 1404, jalaliMonth: 12, jalaliDay: 29 };
-    findMany.mockResolvedValue([row, { ...row, amount: 50 }, { ...row, accountId: null }, { ...row, id: "current", jalaliYear: 1405, jalaliMonth: 1, jalaliDay: 31 }]);
+    findMany.mockResolvedValueOnce([row, { ...row, amount: 50 }, { ...row, accountId: null }, { ...row, id: "current", jalaliYear: 1405, jalaliMonth: 1, jalaliDay: 31 }]).mockResolvedValueOnce([{ jalaliYear: 1405 }, { jalaliYear: 1404 }, { jalaliYear: 1401 }]);
     const response = await GET(request());
     expect(response.status).toBe(200);
     expect(findMany).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ userId: "owner", type: { in: ["income", "expense"] }, AND: expect.arrayContaining([recordedTransactions]) }) }));
     const data = await response.json();
     expect(data.transactions.map((tx: { id: string }) => tx.id)).toEqual(["current"]);
+    expect(data.years).toEqual([1405, 1404, 1401]);
+    expect(findMany).toHaveBeenCalledWith({ where: { userId: "owner", ...recordedTransactions, type: { in: ["income", "expense"] } }, distinct: ["jalaliYear"], select: { jalaliYear: true }, orderBy: { jalaliYear: "desc" } });
     expect(data.previous).toEqual([{ type: "expense", category: "daily", accountId: "bank", amount: 150 }, { type: "expense", category: "daily", accountId: null, amount: 100 }]);
   });
 });

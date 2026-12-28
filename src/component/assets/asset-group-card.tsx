@@ -82,7 +82,7 @@ export function AssetGroupCard({
             <span className="min-w-0 truncate">{label}</span>
             <MarketKindBadge label={marketKindBadge(catalogItem ?? undefined, locale)} />
           </p>
-          <p className="muted text-xs leading-4">
+          <p className="mt-1 muted text-xs leading-4">
             {formatAssetQuantity(group.type, group.quantity, locale, dict, catalogItem)}
           </p>
         </div>

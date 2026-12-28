@@ -43,14 +43,18 @@ describe("market sessions and pre-market quotes", () => {
     expect(marketSession("brent", "commodities", at("2026-12-24T19:00:00Z"))?.open).toBe(false);
     expect(marketSession("brent", "commodities", at("2026-12-31T20:00:00Z"))?.nextOpen).toBe(at("2027-01-03T23:00:00Z"));
   });
-  it("handles Iran stocks and leveraged funds, including the 8 Dey schedule change", () => {
-    const before = marketSession("ir_foolad", "iranStocks", at("2026-12-22T09:00:00Z"));
-    expect(before?.open).toBe(false); // 12:30 Tehran
-    expect(before?.nextOpen).toBe(at("2026-12-26T05:30:00Z")); // holiday and weekend
-    const after = marketSession("il_ahrom", "iranLeveraged", at("2026-12-29T09:00:00Z"));
-    expect(after?.open).toBe(true);
-    expect(after?.sessionEnd).toBe(at("2026-12-29T09:30:00Z"));
-    expect(marketSession("ir_foolad", "iranStocks", at("2026-12-24T06:00:00Z"))?.open).toBe(false);
+  it.each([["ir_foolad", "iranStocks"], ["il_ahrom", "iranLeveraged"]] as const)("closes %s at 13:00 Tehran", (id, category) => {
+    const start = marketSession(id, category, at("2026-12-28T05:30:00Z"));
+    expect(start?.open).toBe(true);
+    expect(start?.sessionStart).toBe(at("2026-12-28T05:30:00Z"));
+    expect(start?.sessionEnd).toBe(at("2026-12-28T09:30:00Z"));
+    expect(marketSession(id, category, at("2026-12-28T09:00:00Z"))?.open).toBe(true);
+    expect(marketSession(id, category, at("2026-12-28T09:29:59Z"))?.open).toBe(true);
+    const closed = marketSession(id, category, at("2026-12-28T09:30:00Z"));
+    expect(closed?.open).toBe(false);
+    expect(closed?.nextOpen).toBe(at("2026-12-29T05:30:00Z"));
+    expect(marketSession(id, category, at("2026-12-22T09:30:00Z"))?.nextOpen).toBe(at("2026-12-26T05:30:00Z")); // holiday and weekend
+    expect(marketSession(id, category, at("2026-12-24T06:00:00Z"))?.open).toBe(false);
   });
   it("handles Thursday gold-fund hours, Friday and Nowruz holidays", () => {
     const thu = marketSession("gf_ayar", "goldFunds", at("2026-12-24T10:00:00Z"));
