@@ -65,8 +65,15 @@ describe("precious metal market navigation", () => {
     expect(group).toHaveClass("grid-cols-1");
     const gold = within(group).getByRole("link", { name: "طلا" });
     const silver = within(group).getByRole("link", { name: "نقره" });
-    expect(gold).toHaveTextContent("طلای آنلاین · طلا و سکه · صندوق طلا");
-    expect(silver).toHaveTextContent("نقره · نقره آنلاین · صندوق‌های نقره");
+    for (const [card, titles] of [
+      [gold, ["طلای آنلاین", "طلا و سکه", "صندوق طلا"]],
+      [silver, ["نقره", "نقره آنلاین", "صندوق‌های نقره"]],
+    ] as const) {
+      const categories = card.querySelector('[id$="-categories"]')!;
+      expect(categories).toHaveClass("flex-wrap");
+      expect(Array.from(categories.children).map(child => child.textContent)).toEqual(titles);
+      for (const badge of categories.children) expect(badge).toHaveClass("rounded-full");
+    }
     await waitFor(() => {
       expect(gold).toHaveTextContent("۳ نماد");
       expect(silver).toHaveTextContent("۳ نماد");

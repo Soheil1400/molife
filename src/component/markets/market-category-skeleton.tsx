@@ -20,9 +20,9 @@ export function MarketCategorySkeleton({
   if (market === "gold" && !metal) return (
     <div role="status" aria-label={label} aria-busy="true">
       <Skeleton className="mb-4 h-12 w-full rounded-2xl" />
-      <div className="grid grid-cols-2 gap-3">
-        <Skeleton className="h-[70px] w-full rounded-2xl" />
-        <Skeleton className="h-[70px] w-full rounded-2xl" />
+      <div className="grid grid-cols-1 gap-3">
+        <Skeleton className="h-[80px] w-full rounded-2xl" />
+        <Skeleton className="h-[80px] w-full rounded-2xl" />
       </div>
     </div>
   );
