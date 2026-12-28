@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { ClipboardList, HandCoins, Landmark, Wallet } from "lucide-react";
+import { ClipboardList, HandCoins, Landmark, TrendingUp, Wallet } from "lucide-react";
 import { BrandLogo } from "@/component/brand-logo";
 import { HomeSummary } from "@/component/home/home-summary";
 import { PageHeader } from "@/component/page-header";
@@ -158,6 +158,18 @@ export function HomeView() {
               </Link>
             ))}
           </div>
+
+          <Link href="/daily-yield" className="card mb-4 flex items-center gap-3 p-4">
+            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-bg">
+              <TrendingUp size={20} aria-hidden="true" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-bold">{locale === "fa" ? "سود روزشمار" : "Daily yield"}</span>
+              <span className="muted mt-0.5 block text-xs">
+                {locale === "fa" ? "مقایسه طرح‌ها و شبیه‌ساز سود" : "Compare plans & profit simulator"}
+              </span>
+            </span>
+          </Link>
         </>
       )}
     </main>

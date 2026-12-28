@@ -27,6 +27,7 @@ export function setConnection(online: boolean) {
 }
 export function markCachedSnapshot() { publish({ cached: true }); }
 export function markMissingSnapshot() { publish({ missing: true }); }
+export function clearSnapshotWarnings() { publish({ cached: false, missing: false }); }
 export function markStorageError() { publish({ storageError: true }); }
 
 export async function currentServerOwner(requireOfflineProtocol = false): Promise<string | null> {

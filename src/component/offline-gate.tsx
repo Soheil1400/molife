@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { useApp } from "@/component/providers";
@@ -15,11 +15,14 @@ export function OfflineGate({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const status = useOfflineStatus();
   const [allowed, setAllowed] = useState<boolean | null>(null);
+  const warmedPaths = useRef(new Set<string>());
   const fa = locale === "fa";
   useEffect(() => {
     let alive = true;
     async function sync() {
-      if (!alive || !navigator.onLine || !getOfflineStatus().enabled || !getQueue().length) return;
+      if (!alive || !navigator.onLine || !getOfflineStatus().enabled) return;
+      const current = getQueue();
+      if (!current.length || current[0].status === "rejected") return;
       if (await syncOfflineTransactions()) await invalidateTransactionQueries(client);
     }
     async function start() {
@@ -64,7 +67,10 @@ export function OfflineGate({ children }: { children: ReactNode }) {
     };
   }, [client]);
   useEffect(() => {
-    if (allowed && status.enabled && status.online && pathname) void warmOfflinePages([pathname]).catch(() => {});
+    if (!allowed || !status.enabled || !status.online || !pathname) return;
+    if (warmedPaths.current.has(pathname)) return;
+    warmedPaths.current.add(pathname);
+    void warmOfflinePages([pathname]).catch(() => { warmedPaths.current.delete(pathname); });
   }, [allowed, status.enabled, status.online, pathname]);
   if (allowed === null) return <div className="phone-shell items-center justify-center"><p className="muted text-sm">{fa ? "در حال آماده‌سازی…" : "Preparing…"}</p></div>;
   if (!allowed) return <div className="phone-shell items-center justify-center gap-3 p-6 text-center">

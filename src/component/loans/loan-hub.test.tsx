@@ -1,4 +1,5 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LoanHub } from "./loan-hub";
@@ -6,10 +7,15 @@ import { t } from "@/utils/i18n";
 import { queryKeys } from "@/utils/queries";
 import type { LoanTx } from "@/model/query";
 
-const { apiMock } = vi.hoisted(() => ({ apiMock: vi.fn() }));
+const { apiMock, pushMock } = vi.hoisted(() => ({ apiMock: vi.fn(), pushMock: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: pushMock }) }));
 vi.mock("@/utils/client", () => ({ api: apiMock }));
 vi.mock("@/component/providers", () => ({ useApp: () => ({ dict: t("fa"), locale: "fa" }) }));
-afterEach(() => { cleanup(); apiMock.mockReset(); });
+vi.mock("@/utils/use-jalali-today", () => {
+  const today = { year: 1405, month: 10, day: 5 };
+  return { useJalaliToday: () => today };
+});
+afterEach(() => { cleanup(); apiMock.mockReset(); pushMock.mockReset(); vi.unstubAllGlobals(); });
 
 const row = (id: string, loanPlanId: string, paid = false): LoanTx => ({
   id, loanPlanId, name: "وام", provider: "melli", amount: 100,
@@ -19,6 +25,7 @@ const row = (id: string, loanPlanId: string, paid = false): LoanTx => ({
 function setup(transactions: LoanTx[]) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
   client.setQueryData(queryKeys.loans, { transactions, plans: [] });
+  client.setQueryData(["loan-catalog"], { banks: [{ id: "melli", fa: "بانک ملی", en: "Bank Melli", logo: "" }], offers: [] });
   render(<QueryClientProvider client={client}><LoanHub /></QueryClientProvider>);
 }
 
@@ -36,12 +43,20 @@ describe("loan landing", () => {
     expect(links[2]).toHaveTextContent("راهنمای وام وثیقه‌ای");
     expect(links[2]).toHaveAttribute("href", "/loans/collateral");
   });
-  it("shows both guides for new users and keeps add-loan available", () => {
+  it("shows both guides for new users and opens add-loan drawer without navigating until submit", async () => {
+    vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
+    apiMock.mockImplementation(async (url: string) => {
+      if (url === "/api/loans/catalog") return { banks: [{ id: "melli", fa: "بانک ملی", en: "Bank Melli", logo: "" }], offers: [] };
+      throw new Error("Unexpected request: " + url);
+    });
     setup([]);
     const nav = screen.getByRole("navigation", { name: "وام‌ها" });
     expect(within(nav).getAllByRole("link")).toHaveLength(2);
     expect(within(nav).getByRole("link", { name: "راهنمای وام بانکی" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "افزودن وام" })).toHaveAttribute("href", "/loans/active?add=1");
+    const addButton = screen.getByRole("button", { name: "افزودن وام" });
+    await userEvent.click(addButton);
+    expect(await screen.findByText(t("fa").pickBank)).toBeInTheDocument();
+    expect(pushMock).not.toHaveBeenCalled();
   });
   it("keeps history accessible after all loans are paid", () => {
     setup([row("1","a",true)]);

@@ -9,24 +9,29 @@ vi.mock("@/component/providers", () => ({ useApp: () => ({ dict: t("fa"), locale
 afterEach(cleanup);
 
 describe("collateral loan guide", () => {
-  it("renders five linked categories with unique offer ids and correct route counts", () => {
+  it("renders three linked categories with no purchase credits and correct route counts", () => {
     render(<CollateralGuideHub />);
     const nav = screen.getByRole("navigation", { name: "راهنمای وام وثیقه‌ای" });
     const links = within(nav).getAllByRole("link");
-    expect(links).toHaveLength(5);
+    expect(links).toHaveLength(3);
     expect(new Set(COLLATERAL_OFFERS.map(offer => offer.id)).size).toBe(COLLATERAL_OFFERS.length);
+    expect(COLLATERAL_OFFERS.some(offer => offer.kind === "purchase")).toBe(false);
     for (const [index, category] of COLLATERAL_KEYS.entries()) {
       expect(links[index]).toHaveAttribute("href", `/loans/collateral/${category}`);
       expect(collateralOffers(category).length).toBeGreaterThan(0);
     }
+    expect(screen.queryByRole("link", { name: /تومان و سپرده/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /سهام و صندوق‌های بورسی/ })).not.toBeInTheDocument();
   });
 
-  it("does not show unrelated crypto plans in gold; opens details with source and missing terms", async () => {
+  it("does not show removed offers or unrelated crypto plans in gold; opens details with source", async () => {
     render(<CollateralGuideCategory category="gold" />);
     expect(screen.queryByRole("heading", { name: "بیت‌پین" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "بانک کارگشایی" })).not.toBeInTheDocument();
+    expect(screen.queryByText("اعتبار فوری")).not.toBeInTheDocument();
     const card = screen.getByRole("heading", { name: "ملی‌گلد" }).closest("article")!;
     expect(within(card).getByText("تا ۲۰۰ میلیون تومان")).toBeInTheDocument();
-    expect(within(card).getByText("نامشخص")).toBeInTheDocument();
+    expect(within(card).getByText("حدود ۶٪ ماهانه")).toBeInTheDocument();
     expect(card.querySelector("img")).toHaveAttribute("src", "/brands/melligold.png");
     const detail = within(card).getByRole("button", { name: "شرایط کامل" });
     await userEvent.click(detail);
@@ -35,20 +40,24 @@ describe("collateral loan guide", () => {
     expect(within(card).getByText("نسبت وام به وثیقه")).toBeInTheDocument();
   });
 
-  it("filters by credit type and keeps document-only offers explicitly marked", async () => {
+  it("filters by credit type without purchase credit options and keeps removed offers absent", async () => {
     render(<CollateralGuideCategory category="crypto" />);
-    const filters = screen.getByRole("button", { name: "اعتبار خرید" });
+    expect(screen.queryByRole("button", { name: "اعتبار خرید" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "رمزینکس" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "او‌ام‌پی فینکس" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "والکس" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "تبدیل" })).not.toBeInTheDocument();
+    const filters = screen.getByRole("button", { name: "رمزارزی" });
     await userEvent.click(filters);
     expect(filters).toHaveAttribute("aria-pressed", "true");
     expect(screen.queryByText("بیت‌لون؛ وام نقدی")).not.toBeInTheDocument();
-    const card = screen.getByText("بیت‌لون؛ ونسی").closest("article")!;
-    expect(within(card).getByText("فایل ارسالی؛ تأیید مستقل نشده")).toBeInTheDocument();
+    expect(screen.getByText("اعتبار رمزارزی نوبیفای")).toBeInTheDocument();
   });
 
-  it("distinguishes digital silver and lists only offers classified for the category", () => {
+  it("lists only offers classified for silver", () => {
     render(<CollateralGuideCategory category="silver" />);
     expect(screen.getByRole("heading", { name: "کاریزما" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "والکس" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "والکس" })).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "ملی‌گلد" })).not.toBeInTheDocument();
   });
 });

@@ -4,10 +4,24 @@ import { CloudOff, RefreshCw, Trash2 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useApp } from "@/component/providers";
 import { useOfflineQueue, useOfflineStatus } from "@/component/offline-status";
-import { setOfflineEnabled } from "@/utils/offline/session";
+import { formatGrouped } from "@/utils/format";
+import { clearSnapshotWarnings, setOfflineEnabled } from "@/utils/offline/session";
 import { discardRejected, pendingTransactions, retryRejected, syncOfflineTransactions } from "@/utils/offline/queue";
 import { warmOfflineData, warmOfflinePages } from "@/utils/offline/warm";
 import { invalidateTransactionQueries } from "@/utils/queries";
+
+function rejectionReason(error: string | undefined, fa: boolean) {
+  switch (error) {
+    case "account_changed":
+      return fa ? "حساب انتخاب‌شده تغییر کرده یا حذف شده است." : "The selected account changed or was deleted.";
+    case "operation_conflict":
+      return fa ? "تداخل در شناسه تراکنش ثبت‌شده." : "Conflicting operation ID for this transaction.";
+    case "invalidOperation":
+      return fa ? "درخواست همگام‌سازی نامعتبر است." : "Invalid sync operation request.";
+    default:
+      return fa ? "اطلاعات تراکنش توسط سرور پذیرفته نشد." : "Transaction data was rejected by the server.";
+  }
+}
 
 export function OfflineSettings() {
   const { locale } = useApp();
@@ -41,7 +55,17 @@ export function OfflineSettings() {
     try {
       const sent = await syncOfflineTransactions();
       if (sent) await invalidateTransactionQueries(client);
-      if (status.online) { await Promise.all([warmOfflinePages(), warmOfflineData()]); }
+      if (status.online) {
+        const [pages, errors] = await Promise.all([warmOfflinePages(), warmOfflineData()]);
+        if (!errors && pages.cached === pages.total) {
+          clearSnapshotWarnings();
+          setMessage(sent
+            ? (fa ? `${formatGrouped(sent, locale)} تراکنش همگام شد و اطلاعات آفلاین به‌روزرسانی شد.` : `${sent} transactions synced and offline data refreshed.`)
+            : (fa ? "صفحات و اطلاعات آفلاین به‌روزرسانی شدند." : "Offline pages and data are refreshed."));
+        } else {
+          setMessage(fa ? "بعضی صفحات یا اطلاعات آماده نشد؛ بعداً دوباره تلاش کن." : "Some pages or data could not be cached. Try again later.");
+        }
+      }
     } catch { setMessage(fa ? "همگام‌سازی کامل نشد." : "Sync could not finish."); }
     finally { setBusy(false); }
   }
@@ -61,15 +85,18 @@ export function OfflineSettings() {
       <RefreshCw size={16} aria-hidden="true" className={busy ? "animate-spin" : ""} /> {fa ? "همگام‌سازی و آماده‌سازی مجدد" : "Sync and refresh offline data"}
     </button> : null}
     {queue.length ? <div className="space-y-2" aria-label={fa ? "تراکنش‌های در انتظار" : "Pending transactions"}>
-      {queue.map(row => <div key={row.id} className="flex items-center gap-2 rounded-lg bg-bg p-2 text-xs">
-        <span className="min-w-0 flex-1 truncate">{row.name}</span>
-        <span className={row.status === "rejected" ? "text-danger" : "muted"}>{row.status === "rejected" ? (fa ? "نیاز به بررسی" : "Needs review") : (fa ? "در انتظار" : "Pending")}</span>
-        {row.status === "rejected" ? <>
-          <button type="button" aria-label={fa ? "تلاش مجدد" : "Retry"} disabled={!status.online || busy}
-            onClick={async () => { await retryRejected(row.id); await sync(); }}><RefreshCw size={16} /></button>
-          <button type="button" aria-label={fa ? "حذف از صف" : "Discard from queue"}
-            onClick={async () => { if (window.confirm(fa ? "این تراکنش ردشده از صف حذف شود؟" : "Discard this rejected transaction?")) await discardRejected(row.id); }}><Trash2 size={16} /></button>
-        </> : null}
+      {queue.map(row => <div key={row.id} className="space-y-1 rounded-lg bg-bg p-2 text-xs">
+        <div className="flex items-center gap-2">
+          <span className="min-w-0 flex-1 truncate">{row.name}</span>
+          <span className={row.status === "rejected" ? "text-danger" : "muted"}>{row.status === "rejected" ? (fa ? "نیاز به بررسی" : "Needs review") : (fa ? "در انتظار" : "Pending")}</span>
+          {row.status === "rejected" ? <>
+            <button type="button" aria-label={fa ? "تلاش مجدد" : "Retry"} disabled={!status.online || busy}
+              onClick={async () => { await retryRejected(row.id); await sync(); }}><RefreshCw size={16} /></button>
+            <button type="button" aria-label={fa ? "حذف از صف" : "Discard from queue"}
+              onClick={async () => { if (window.confirm(fa ? "این تراکنش ردشده از صف حذف شود؟" : "Discard this rejected transaction?")) await discardRejected(row.id); }}><Trash2 size={16} /></button>
+          </> : null}
+        </div>
+        {row.status === "rejected" ? <p className="text-[11px] text-danger/90">{rejectionReason(row.error, fa)}</p> : null}
       </div>)}
     </div> : null}
     {message ? <p role="status" className="muted text-xs">{message}</p> : null}

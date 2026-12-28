@@ -6,15 +6,19 @@ import type { Dictionary } from "@/model/i18n";
 export function HistoryDrawer({
   visible,
   title,
+  subtitle,
   empty,
   dict,
+  maxHeightClass = "max-h-[88dvh]",
   onClose,
   children,
 }: {
   visible: boolean;
   title: string;
+  subtitle?: string;
   empty: boolean;
   dict: Dictionary;
+  maxHeightClass?: string;
   onClose: () => void;
   children: ReactNode;
 }) {
@@ -29,12 +33,16 @@ export function HistoryDrawer({
         onClick={onClose}
       />
       <div
-        className={`relative max-h-[88dvh] w-full max-w-[430px] overflow-y-auto rounded-t-[22px] border border-line bg-card px-4 pb-8 pt-3 shadow-[var(--shadow-nav)] transition-transform duration-300 ease-out ${
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        className={`relative ${maxHeightClass} w-full max-w-[430px] overflow-y-auto rounded-t-[22px] border border-line bg-card px-4 pb-8 pt-3 shadow-[var(--shadow-nav)] transition-transform duration-300 ease-out ${
           visible ? "translate-y-0" : "translate-y-full"
         }`}
       >
         <div className="mx-auto mb-4 h-1.5 w-12 rounded-full bg-line" />
-        <p className="mb-4 text-base font-bold">{title}</p>
+        <p className={`${subtitle ? "mb-1" : "mb-4"} text-base font-bold`}>{title}</p>
+        {subtitle ? <p className="muted mb-4 text-xs">{subtitle}</p> : null}
         {empty ? <p className="muted text-xs">{dict.emptyHistory}</p> : <div className="space-y-4">{children}</div>}
       </div>
     </div>

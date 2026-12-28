@@ -42,7 +42,8 @@ async function runSync(owner: string) {
   let sent = 0;
   try {
     const pending = await readQueue(owner);
-    if (!pending.length || await currentServerOwner(true) !== owner || owner !== offlineOwner()) return sent;
+    if (!pending.length || pending[0].status === "rejected") return sent;
+    if (await currentServerOwner(true) !== owner || owner !== offlineOwner()) return sent;
     setConnection(true);
     for (const entry of pending) {
       if (owner !== offlineOwner() || entry.status === "rejected") break;

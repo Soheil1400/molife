@@ -1,27 +1,36 @@
 const CACHE = "molife-static-v7";
 const PAGE_PREFIX = "molife-pages-v7:";
 const PRECACHE = ["/icons/icon-192.png", "/icons/icon-512.png", "/icons/apple-touch-icon.png", "/splash/splash.gif", "/splash/splash-last.png"];
-const CORE = ["/home", "/stats", "/assets", "/bank-accounts", "/loans", "/loans/active", "/loans/guide", "/loans/collateral", "/loans/collateral/gold", "/loans/collateral/silver", "/loans/collateral/crypto", "/loans/collateral/cash", "/loans/collateral/securities", "/installments", "/debts", "/profile", "/markets", "/markets/gold", "/markets/gold/gold", "/markets/gold/silver", "/markets/crypto", "/markets/stocks", "/markets/iran", "/markets/currency"];
-const isAppPage = path => CORE.includes(path) || path === "/loans/guide" || path === "/markets/calendar" || path === "/markets/leveraged" || /^\/bank-accounts\/[^/]+\/transactions$/.test(path);
+const CORE = ["/home", "/stats", "/assets", "/bank-accounts", "/daily-yield", "/loans", "/loans/active", "/loans/guide", "/loans/collateral", "/loans/collateral/gold", "/loans/collateral/silver", "/loans/collateral/crypto", "/installments", "/debts", "/profile", "/markets", "/markets/gold", "/markets/gold/gold", "/markets/gold/silver", "/markets/crypto", "/markets/stocks", "/markets/iran", "/markets/currency"];
+const isAppPage = path => CORE.includes(path) || path === "/markets/calendar" || path === "/markets/leveraged" || /^\/bank-accounts\/[^/]+\/transactions$/.test(path);
 
 function activeOffline() {
   return new Promise(resolve => {
+    let settled = false;
+    const finish = value => { if (!settled) { settled = true; resolve(value); } };
     const request = indexedDB.open("molife-offline-v1", 1);
     request.onupgradeneeded = () => {
       if (!request.result.objectStoreNames.contains("records")) request.result.createObjectStore("records", { keyPath: "key" });
     };
-    request.onerror = () => resolve(null);
+    request.onerror = () => finish(null);
+    request.onblocked = () => finish(null);
     request.onsuccess = () => {
       const db = request.result;
-      const tx = db.transaction("records", "readonly");
-      const read = tx.objectStore("records").get("active");
-      read.onsuccess = () => {
-        const grant = read.result?.value;
-        resolve(grant?.enabled && Date.now() - grant.verifiedAt <= 7 * 86400000 ? grant : null);
-      };
-      read.onerror = () => resolve(null);
-      tx.oncomplete = () => db.close();
-      tx.onabort = () => db.close();
+      try {
+        const tx = db.transaction("records", "readonly");
+        const read = tx.objectStore("records").get("active");
+        read.onsuccess = () => {
+          const grant = read.result?.value;
+          finish(grant?.enabled && Date.now() - grant.verifiedAt <= 7 * 86400000 ? grant : null);
+        };
+        read.onerror = () => finish(null);
+        tx.oncomplete = () => db.close();
+        tx.onerror = () => { finish(null); db.close(); };
+        tx.onabort = () => { finish(null); db.close(); };
+      } catch {
+        finish(null);
+        db.close();
+      }
     };
   });
 }
@@ -85,8 +94,9 @@ self.addEventListener("activate", event => {
   event.waitUntil((async () => {
     // Keep previous versioned chunks; old cached documents may still refer to them.
     const current = await activeOffline().catch(() => null);
+    const expectedPageCache = current ? PAGE_PREFIX + current.owner : null;
     for (const key of await caches.keys()) {
-      if (key.startsWith("molife-pages-") && key !== PAGE_PREFIX + current?.owner) await caches.delete(key);
+      if (key.startsWith("molife-pages-") && key !== expectedPageCache) await caches.delete(key);
     }
     await self.clients.claim();
   })());

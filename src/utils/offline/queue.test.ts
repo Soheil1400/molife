@@ -45,6 +45,9 @@ describe("durable transaction outbox",()=>{
     m.serverOwner="A";
     await syncOfflineTransactions();
     expect(getQueue()[0].status).toBe("rejected");
+    send.mockClear();
+    expect(await syncOfflineTransactions()).toBe(0);
+    expect(send).not.toHaveBeenCalled();
     await discardRejected(getQueue()[0].id);
     expect(getQueue()).toHaveLength(0);
   });
