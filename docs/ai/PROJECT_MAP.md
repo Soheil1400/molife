@@ -15,7 +15,7 @@ Read this index first, then only the guide for the task. Paths below refer to th
 | Offline PWA, snapshots, transaction outbox, retries | [OFFLINE](OFFLINE.md) | `src/utils/offline`, `public/sw.js` |
 | Profile, auth, update, alerts and notifications | [PROFILE](PROFILE.md) | `src/component/profile/profile-view.tsx` |
 | Styling, drawers, buttons, loading, RTL, privacy | [UI_GUIDE](UI_GUIDE.md) | `src/app/globals.css`, `src/component/providers.tsx` |
-| Duplicate files and AI scope | [REPOSITORY_AUDIT](REPOSITORY_AUDIT.md) | `tsconfig.json`, `AGENTS.md` |
+| Generated sources and AI scope | [REPOSITORY_AUDIT](REPOSITORY_AUDIT.md) | `tsconfig.json`, `AGENTS.md` |
 
 ## Project skills (load only what matches)
 

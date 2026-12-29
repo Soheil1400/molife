@@ -1,22 +1,17 @@
 # Repository audit — duplicate/large sources
 
-Scope: workspace source snapshot inspected for AI context optimization. This is not a request to delete or refactor code. No Git metadata available in inspected copy; verify tracking on the real branch before cleanup.
+Scope: AI context hygiene for the current checkout. Canonical application source lives under `src/app`, `src/component`, `src/model`, `src/server` and `src/utils`.
 
 ## Nested duplicate tree
 
-Static module resolution (TypeScript preProcessFile + resolveModuleName using root tsconfig) checked 376 canonical TypeScript source/test files, excluding generated client and `src/src`. Found **zero** imports resolving into the nested tree. All five nested files are nevertheless included by the root TypeScript configuration.
+The unused nested tree `src/src` was removed after tracking, content and reference checks:
 
-| Nested file (avoid) | Canonical file | Byte comparison |
-| --- | --- | --- |
-| `src/src/component/markets/market-detail-drawer.tsx` | `src/component/markets/market-detail-drawer.tsx` | different |
-| `src/src/model/market.ts` | `src/model/market.ts` | different |
-| `src/src/server/market-returns.ts` | `src/server/market-returns.ts` | different |
-| `src/src/server/markets.ts` | `src/server/markets.ts` | different |
-| `src/src/server/treasury-yields.ts` | `src/server/treasury-yields.ts` | identical |
+- Git tracked five files under `src/src`.
+- Canonical files had continued to change after the nested copies; four nested files were stale snapshots and `treasury-yields.ts` was identical to the current file.
+- Nested copies contained no unique newer work worth retaining.
+- No canonical import, script or route resolved into `src/src`. Nested files themselves imported canonical `@/` modules.
 
-Root `tsconfig.json` maps `@/*` to `./src/*`. Prefer canonical paths and explicitly exclude `src/src/**` from routine AI searches. Avoid editing nested files or copying them over current implementations. Static checks do not prove absence of all dynamic/runtime references.
-
-Recommended safe cleanup, independently approved: in the real checkout run `git status --short`, `git ls-files src/src`; compare each differing file, identify any unique user changes worth retaining, confirm no references (including scripts and generated routes), then remove only confirmed unused duplicates in a separate commit. Run TypeScript and targeted/full tests. Do not hide potential tracked files with .gitignore or change tsconfig as part of ordinary refactors.
+Do not recreate `src/src`. If a nested copy reappears, compare it with the canonical file before any edit and do not copy it over current implementations.
 
 ## Other context-heavy files
 
