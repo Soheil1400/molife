@@ -13,7 +13,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <OfflineGate><TxCategoryProvider>
       <div className="phone-shell">
-        <div className="app-scroll"><OfflineStatusBar />{children}</div>
+        <OfflineStatusBar />
+        <div className="app-scroll">{children}</div>
         <Suspense fallback={<BottomNavFallback onAdd={() => setAdding(true)} />}>
           <BottomNav onAdd={() => setAdding(true)} />
         </Suspense>

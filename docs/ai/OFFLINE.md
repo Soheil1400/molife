@@ -6,11 +6,14 @@ Read this guide for offline changes, not all project source.
 | --- | --- |
 | Device access, local identity and status | `src/utils/offline/session.ts`, `store.ts`, `src/component/offline-gate.tsx` |
 | Read snapshots, saved quotes | `src/utils/client.ts`, `src/utils/offline/cache.ts`, `warm.ts` |
+| Persistent status bar | `src/component/app-shell.tsx`, `src/component/offline-status.tsx` |
 | Page shell and worker | `public/sw.js`, `src/component/register-sw.tsx`, `src/proxy.ts` |
 | Pending creates and retries | `src/utils/offline/queue.ts`, `src/component/add-transaction-drawer.tsx`, `src/component/profile/offline-settings.tsx` |
 | Durable server receipts | `src/server/offline-transaction-receipt.ts`, `src/app/api/transactions/route.ts`, `src/server/tx-ledger.ts`, Prisma schema and migration |
 
 ## Invariants
+
+- Keep the offline status bar outside `.app-scroll` in the flex shell so it stays visible above scrolling content and sticky page headers. Its existing visibility conditions apply on reconnect.
 
 - Opt in on a personal device while authenticated and online. IndexedDB stores an active owner marker (seven-day local access grant, renewed by online verification), approved query snapshots and pending transaction creates. Storage is not app-encrypted or backed up. Clearing browser/site data can erase an unsynced outbox. No session token/password is stored there.
 - APIs remain authoritative. Cache successful allowlisted reads per user, with exact query keys; never serve another user's financial data, cache authentication endpoints, treat network failure as an empty successful result, or show cached prices as live. The signed cookie must match the expected owner header. Only owner-verified pages are warmed; the service worker never serves cached API responses. Cached pages use an app client gate.
