@@ -116,11 +116,16 @@ export function LoanAddDrawer({
     schedule.length,
   ]);
 
+  const [prevStep, setPrevStep] = useState(step);
+  if (prevStep !== step) {
+    setPrevStep(step);
+    setCalendarOpen(false);
+  }
+
   useEffect(() => {
     paneRefs.current.forEach((pane) => {
       if (pane) pane.scrollTop = 0;
     });
-    setCalendarOpen(false);
   }, [step]);
 
   return (

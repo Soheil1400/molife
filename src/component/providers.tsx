@@ -56,16 +56,23 @@ export function Providers({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    const storedLocale = localStorage.getItem("mm_locale");
-    const storedTheme = localStorage.getItem("mm_theme");
-    if (storedLocale === "fa" || storedLocale === "en") setLocaleState(storedLocale);
-    if (storedTheme === "light" || storedTheme === "dark") {
-      setThemeState(storedTheme);
-    } else if (window.matchMedia("(prefers-color-scheme: dark)").matches) {
-      setThemeState("dark");
-    }
-    setHideBalancesState(readHideBalances());
-    setReady(true);
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      const storedLocale = localStorage.getItem("mm_locale");
+      const storedTheme = localStorage.getItem("mm_theme");
+      if (storedLocale === "fa" || storedLocale === "en") setLocaleState(storedLocale);
+      if (storedTheme === "light" || storedTheme === "dark") {
+        setThemeState(storedTheme);
+      } else if (window.matchMedia("(prefers-color-scheme: dark)").matches) {
+        setThemeState("dark");
+      }
+      setHideBalancesState(readHideBalances());
+      setReady(true);
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {

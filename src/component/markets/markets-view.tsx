@@ -144,8 +144,15 @@ export function MarketsView() {
   }
 
   useEffect(() => {
-    if (!catalogQueryResult.data) return;
-    applyWatchlist(readOrder(catalogQueryResult.data.items.map((item) => item.id)));
+    const items = catalogQueryResult.data?.items;
+    if (!items) return;
+    let active = true;
+    queueMicrotask(() => {
+      if (active) applyWatchlist(readOrder(items.map((item) => item.id)));
+    });
+    return () => {
+      active = false;
+    };
   }, [catalogQueryResult.data]);
 
   useEffect(() => {

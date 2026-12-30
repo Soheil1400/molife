@@ -38,9 +38,9 @@ export function GoalProgress({
 
   useEffect(() => {
     if (percent == null) return;
-    setShown(0);
     let inner = 0;
     const outer = requestAnimationFrame(() => {
+      setShown(0);
       inner = requestAnimationFrame(() => setShown(percent));
     });
     return () => {

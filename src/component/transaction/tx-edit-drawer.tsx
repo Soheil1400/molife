@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { FormEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BackButton } from "@/component/back-button";
 import { BankAccountDialog, BankAccountForm } from "@/component/bank-accounts/bank-account-dialog";
@@ -74,7 +74,9 @@ export function TxEditDrawer({
   }, [step, type]);
   const stepIndex = Math.max(0, steps.indexOf(step));
 
-  useEffect(() => {
+  const [syncedSource, setSyncedSource] = useState({ tx, locale });
+  if (syncedSource.tx !== tx || syncedSource.locale !== locale) {
+    setSyncedSource({ tx, locale });
     setStep("details");
     setAccountId(tx.accountId ?? null);
     setToAccountId(tx.toAccountId ?? null);
@@ -85,7 +87,7 @@ export function TxEditDrawer({
     setYear(tx.jalaliYear);
     setMonth(tx.jalaliMonth);
     setDay(tx.jalaliDay);
-  }, [tx, locale]);
+  }
 
   useLayoutEffect(() => {
     const node = stepRefs.current[step];

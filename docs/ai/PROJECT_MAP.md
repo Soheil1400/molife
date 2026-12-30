@@ -37,7 +37,7 @@ If automatic skill discovery is unavailable, open the matching SKILL.md directly
 - Database: `prisma/schema.prisma`, `prisma/migrations`, `src/server/prisma.ts`. Prisma client is generated, not handwritten.
 - Auth boundary: `src/proxy.ts`, `src/server/require-user.ts`, `src/server/session.ts`. Keep user-scoped queries.
 - Stack: Next.js App Router, TypeScript, React Query, Prisma, Tailwind, Chart.js, date-fns-jalali, Lucide. See `package.json` for actual versions.
-- Existing docs: `docs/APP.md` is a product overview (some labels/features may predate current code); session/push references are linked in the relevant guides.
+- Existing docs: `docs/APP.md` is an aligned product overview; session/push references are linked in the relevant guides.
 
 ## Efficient workflow
 

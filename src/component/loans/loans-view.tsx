@@ -99,18 +99,25 @@ export function LoansView() {
 
     prefillHandled.current = true;
     const next = addJalaliMonths(today.year, today.month, today.day, 1);
-    setBank(paramBank && catalog.isBankId(paramBank) ? paramBank : null);
-    setAmount("");
-    setRate(paramRate ?? "");
-    setMonths("");
-    setError("");
-    setYear(next.year);
-    setMonth(next.month);
-    setDay(next.day);
-    setStep(paramBank && catalog.isBankId(paramBank) ? 1 : 0);
-    setAdding(true);
-    requestAnimationFrame(() => setVisible(true));
-    window.history.replaceState(null, "", window.location.pathname);
+    let inner = 0;
+    const outer = requestAnimationFrame(() => {
+      setBank(paramBank && catalog.isBankId(paramBank) ? paramBank : null);
+      setAmount("");
+      setRate(paramRate ?? "");
+      setMonths("");
+      setError("");
+      setYear(next.year);
+      setMonth(next.month);
+      setDay(next.day);
+      setStep(paramBank && catalog.isBankId(paramBank) ? 1 : 0);
+      setAdding(true);
+      inner = requestAnimationFrame(() => setVisible(true));
+      window.history.replaceState(null, "", window.location.pathname);
+    });
+    return () => {
+      cancelAnimationFrame(outer);
+      cancelAnimationFrame(inner);
+    };
   }, [loading, today, catalog]);
 
   function showSnack(text: string, tone: Snack["tone"] = "ok") {

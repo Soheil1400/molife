@@ -1,7 +1,10 @@
 import { loadQuotes, loadSnapshot, quoteIds, saveQuotes, saveSnapshot, snapshotKey } from "@/utils/offline/cache";
-import { endOfflineSession, getOfflineStatus, markCachedSnapshot, markMissingSnapshot, markStorageError, offlineOwner, setConnection } from "@/utils/offline/session";
+import { endOfflineSession, getOfflineStatus, markCachedSnapshot, markMissingSnapshot, markStorageError, offlineOwner, prepareOfflineSession, setConnection } from "@/utils/offline/session";
 
 export async function api<T>(url: string, init?: RequestInit): Promise<T> {
+  if (typeof window !== "undefined" && !getOfflineStatus().ready && !url.startsWith("/api/auth")) {
+    await prepareOfflineSession();
+  }
   const method = (init?.method ?? "GET").toUpperCase();
   const key = snapshotKey(url, method);
   const ids = quoteIds(url, method, init?.body);

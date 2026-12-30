@@ -12,14 +12,15 @@ Goal: reduce the source that must be opened for routine AI-assisted changes, whi
 | `src/utils/iran-markets.ts` | `src/utils/iran-markets/stocks.ts` and `src/utils/iran-markets/funds.ts`. |
 | `src/utils/i18n.ts` | `src/utils/i18n/fa.ts` and `src/utils/i18n/en.ts`. Public dictionary API retained. |
 
+| `src/component/add-transaction-drawer.tsx` | `src/component/transaction/use-add-transaction-flow.ts` (step state, navigation, submit handlers) and `src/component/transaction/add-tx-step-content.tsx` (step switch renderer). Drawer entrypoint retains mount/height animations, Smart Paste overlay, account dialog, and snackbar. |
+
 Keep provider modules independent of the public facade; avoid introducing reverse imports/cycles. Keep cache ownership with the original logical responsibility, and don't introduce a second cache just to split files. Data-only tables remain large where they represent a coherent collection; do not arbitrarily shard them.
 
 ## Next candidates (separate stages)
 
 1. `src/component/transaction/smart-paste-view.tsx`: isolate message-preview state and safe submit orchestration, after tests for parsing and confirmation flows.
-2. `src/component/add-transaction-drawer.tsx`: isolate step navigation/state and payment-specific steps, reusing existing helpers rather than duplicating them.
-3. `src/component/assets/assets-view.tsx`: isolate valuation/grouping derivation and independent display sections; preserve sorting and privacy.
-4. `src/component/markets/market-category-view.tsx`: isolate quote visibility and filtering hooks; preserve API requests and scroll behavior.
+2. `src/component/assets/assets-view.tsx`: isolate valuation/grouping derivation and independent display sections; preserve sorting and privacy.
+3. `src/component/markets/market-category-view.tsx`: isolate quote visibility and filtering hooks; preserve API requests and scroll behavior.
 
 These candidates are deliberately left in place until their behavior is covered by targeted tests and the refactor is in scope. Use the molife-refactor skill.
 

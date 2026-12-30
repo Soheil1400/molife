@@ -76,16 +76,20 @@ export function OfflineGate({ children }: { children: ReactNode }) {
       window.removeEventListener("storage", storage); document.removeEventListener("click", click, true);
     };
   }, [client]);
-  if (allowed === null) return <div className="phone-shell items-center justify-center"><p className="muted text-sm">{fa ? "در حال آماده‌سازی…" : "Preparing…"}</p></div>;
-  if (!allowed) return <div className="phone-shell items-center justify-center gap-3 p-6 text-center">
+  if (allowed === false) return <div className="phone-shell items-center justify-center gap-3 p-6 text-center">
     <p className="font-bold">{fa ? "دسترسی آفلاین فعال نیست" : "Offline access is unavailable"}</p>
     <p className="muted text-sm">{fa ? "برای ورود یا فعال‌سازی مجدد به اینترنت وصل شو." : "Connect to the internet to sign in or enable offline access."}</p>
     <button className="accent-btn rounded-lg px-4 py-2 text-sm" onClick={() => location.reload()}>{fa ? "تلاش مجدد" : "Try again"}</button>
   </div>;
   return <>
-    <Suspense fallback={null}>
-      <OfflineRouteWarmer allowed={allowed} enabled={status.enabled} online={status.online} />
-    </Suspense>
-    {children}
+    {allowed === null ? <div className="phone-shell items-center justify-center"><p className="muted text-sm">{fa ? "در حال آماده‌سازی…" : "Preparing…"}</p></div> : null}
+    {allowed ? (
+      <Suspense fallback={null}>
+        <OfflineRouteWarmer allowed={allowed} enabled={status.enabled} online={status.online} />
+      </Suspense>
+    ) : null}
+    <div className={allowed ? "contents" : "hidden"} aria-hidden={allowed ? undefined : true} inert={allowed ? undefined : true}>
+      {children}
+    </div>
   </>;
 }

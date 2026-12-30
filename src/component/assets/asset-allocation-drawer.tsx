@@ -47,12 +47,12 @@ export function AssetAllocationDrawer({ groups, catalog, categories, locale, dic
   const selectedIndex = entries.findIndex(entry => entry.key === selectedKey);
   const selected = entries[selectedIndex];
   // Each segment is measured along the same SVG circle, clockwise from the top.
-  let accumulated = 0;
-  const slices = entries.map((entry, i) => {
-    const start = accumulated;
-    accumulated = i === entries.length - 1 ? 100 : Math.min(100, accumulated + entry.percent);
-    return { start, end: accumulated, color: COLORS[i % COLORS.length] };
-  });
+  const slices = entries.reduce<Array<{ start: number; end: number; color: string }>>((acc, entry, i) => {
+    const start = acc[i - 1]?.end ?? 0;
+    const end = i === entries.length - 1 ? 100 : Math.min(100, start + entry.percent);
+    acc.push({ start, end, color: COLORS[i % COLORS.length] });
+    return acc;
+  }, []);
   function toggleEntry(key: string) {
     setSelectedKey(current => current === key ? null : key);
   }

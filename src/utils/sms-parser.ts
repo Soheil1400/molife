@@ -160,10 +160,10 @@ function extractDateAndTime(
   norm: string,
   today: TodayJalali,
 ): { year: number; month: number; day: number; time: string | null } {
-  const timeMatch = norm.match(/\b([01]?\d|2[0-3]):([0-5]\d)\b/);
+  const timeMatch = norm.match(/(?:^|[^\d])([01]?\d|2[0-3]):([0-5]\d)(?!\d)/);
   const time = timeMatch ? `${timeMatch[1].padStart(2, "0")}:${timeMatch[2]}` : null;
 
-  const fullDate = norm.match(/\b(14\d{2})[\/.\-](\d{1,2})[\/.\-](\d{1,2})\b/);
+  const fullDate = norm.match(/(?:^|[^\d])(14\d{2})[\/.\-](\d{1,2})[\/.\-](\d{1,2})(?!\d)/);
   if (fullDate) {
     return {
       year: Number(fullDate[1]),

@@ -86,7 +86,13 @@ export function AssetsView() {
   );
 
   useEffect(() => {
-    setGroupOrder(readAssetGroupOrder());
+    let active = true;
+    queueMicrotask(() => {
+      if (active) setGroupOrder(readAssetGroupOrder());
+    });
+    return () => {
+      active = false;
+    };
   }, []);
   const selectedItem = catalogItemForAsset(type, catalogById);
   const buyCurrency = assetBuyCurrency(

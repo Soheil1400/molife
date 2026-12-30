@@ -44,9 +44,8 @@ export function ProfileView() {
     };
   }, []);
 
-  useEffect(() => {
-    const profile = profileQueryResult.data?.profile;
-    if (!profile || hydrated) return;
+  const profile = profileQueryResult.data?.profile;
+  if (profile && !hydrated) {
     setFirstName(profile.firstName);
     setLastName(profile.lastName);
     setJob(profile.job);
@@ -57,7 +56,7 @@ export function ProfileView() {
         : formatInputAmount(String(Math.round(profile.goalAmount)), locale),
     );
     setHydrated(true);
-  }, [hydrated, locale, profileQueryResult.data]);
+  }
 
   function showSnack(text: string, tone: Snack["tone"] = "ok") {
     if (snackTimer.current) window.clearTimeout(snackTimer.current);

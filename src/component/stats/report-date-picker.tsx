@@ -18,10 +18,10 @@ export function ReportDatePicker({ range, today, years, onApply, onClose, onAll,
   const { dict, locale } = useApp();
   const fa = locale === "fa";
   const anchor = !range || reportContains(range, today) ? today : range.start;
-  const [step, setStep] = useState<Step>("period");
+  const [nav, setNav] = useState<{ step: Step; dir: 1 | -1 }>({ step: "period", dir: 1 });
+  const { step, dir } = nav;
   const [draftYear, setDraftYear] = useState(anchor.year);
   const bodyRef = useRef<HTMLDivElement>(null);
-  const direction = useRef<1 | -1>(1);
   const Prev = fa ? ChevronRight : ChevronLeft;
   const Next = fa ? ChevronLeft : ChevronRight;
   const labels: Record<ReportPeriod, string> = { day: dict.filterDaily, week: dict.filterWeekly, month: dict.filterMonthly, year: dict.filterYearly, custom: fa ? "بازه دلخواه" : "Custom range" };
@@ -34,14 +34,13 @@ export function ReportDatePicker({ range, today, years, onApply, onClose, onAll,
 
   useEffect(() => {
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
-    if (step === "period" && direction.current === 1) return;
-    const x = (fa ? -1 : 1) * direction.current * 22;
+    if (step === "period" && dir === 1) return;
+    const x = (fa ? -1 : 1) * dir * 22;
     bodyRef.current?.animate?.([{ transform: `translateX(${x}px)`, opacity: 0.4 }, { transform: "translateX(0)", opacity: 1 }], { duration: 180, easing: "ease-out" });
-  }, [step, fa]);
+  }, [step, dir, fa]);
 
   function go(next: Step, back = false) {
-    direction.current = back ? -1 : 1;
-    setStep(next);
+    setNav({ step: next, dir: back ? -1 : 1 });
   }
   function choosePeriod(period: ReportPeriod) {
     if (period === "day" || period === "week") onApply(reportRange(period, anchor));

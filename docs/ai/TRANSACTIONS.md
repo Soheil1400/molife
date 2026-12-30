@@ -3,7 +3,7 @@
 | Task | Read first |
 | --- | --- |
 | Home summary / balance / goal | `src/component/home/home-view.tsx`, `src/component/home/home-summary.tsx`, `src/utils/home.ts`, `src/component/goal-progress.tsx` |
-| Add transaction / steps | `src/component/add-transaction-drawer.tsx`, `src/utils/transaction-steps.ts`, `src/component/transaction` (open only the relevant step) |
+| Add transaction / steps | `src/component/add-transaction-drawer.tsx`, `src/component/transaction/use-add-transaction-flow.ts`, `src/component/transaction/add-tx-step-content.tsx`, `src/utils/transaction-steps.ts`, `src/component/transaction` (open only the relevant step) |
 | Edit/delete / transaction rows | `src/component/transaction/tx-edit-drawer.tsx`, `src/component/transaction/tx-delete-drawer.tsx`, `src/component/transaction/tx-row.tsx`, `src/component/transaction/use-tx-manage.tsx` |
 | Categories | `src/component/transaction/tx-category-provider.tsx`, `src/utils/transaction-category.ts`, `src/server/transaction-categories.ts`, `src/app/api/transaction-categories/route.ts` |
 | Smart paste / bank SMS | `src/component/transaction/smart-paste-view.tsx`, `src/utils/sms-parser.ts`, `SMART_PASTE_INTEGRATION.md` |

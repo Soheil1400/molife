@@ -1,5 +1,4 @@
 # Keep AI and developer searches focused on canonical source
-src/src/
 src/generated/
 .next/
 node_modules/

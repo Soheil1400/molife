@@ -1,5 +1,5 @@
 export const fa = {
-  appName: "پِی‌بین",
+  appName: "مدیر مالی",
   login: "ورود",
   demoAccount: "ورود با اکانت دمو",
   register: "ثبت‌نام",
