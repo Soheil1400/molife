@@ -1,5 +1,6 @@
 export const CATEGORY_COLORS: Record<string, string> = {
   daily: "#3b82f6",
+  supermarket: "#16a34a",
   bills: "#8b5cf6",
   cafe: "#f59e0b",
   installment: "#ef4444",

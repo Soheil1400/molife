@@ -1,5 +1,6 @@
 export type ExpenseCategory =
   | "daily"
+  | "supermarket"
   | "bills"
   | "cafe"
   | "university"

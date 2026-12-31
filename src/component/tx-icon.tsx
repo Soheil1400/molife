@@ -1,7 +1,7 @@
 import {
   BadgeDollarSign, Banknote, Briefcase, Bus, Car, CircleDollarSign, Clapperboard,
   Coffee, Gift, GraduationCap, HandCoins, HeartHandshake, HeartPulse, House, Landmark, Plane,
-  ShieldCheck, Shirt, ShoppingBag, ShoppingBasket, Smartphone, Sparkles, Utensils, Wallet, Zap,
+  ShieldCheck, Shirt, ShoppingBag, ShoppingBasket, ShoppingCart, Smartphone, Sparkles, Utensils, Wallet, Zap,
 } from "lucide-react";
 import { useTxCategories } from "@/component/transaction/tx-category-provider";
 import type { TransactionCategoryIcon } from "@/model/transaction-category";
@@ -32,6 +32,7 @@ export const CUSTOM_TX_ICONS = {
 
 const ICONS = {
   daily: ShoppingBasket,
+  supermarket: ShoppingCart,
   bills: Landmark,
   cafe: Coffee,
   installment: Wallet,

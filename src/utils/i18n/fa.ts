@@ -265,6 +265,7 @@ export const fa = {
   debtSettledOn: "تاریخ تسویه",
   debtDueDate: "تاریخ سررسید",
   daily: "خرید روزانه",
+  supermarket: "سوپرمارکتی",
   bills: "قبض و شارژ",
   cafe: "کافه رستوران",
   installment: "قسط",

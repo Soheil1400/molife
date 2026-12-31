@@ -1,5 +1,6 @@
 export const EXPENSE_CATEGORIES = [
   "daily",
+  "supermarket",
   "bills",
   "cafe",
   "university",

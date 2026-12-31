@@ -265,6 +265,7 @@ export const en = {
   debtSettledOn: "Settlement date",
   debtDueDate: "Due date",
   daily: "Daily shopping",
+  supermarket: "Supermarket",
   bills: "Bills & charge",
   cafe: "Cafe & restaurant",
   installment: "Installment",
