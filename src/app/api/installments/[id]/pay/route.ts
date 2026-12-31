@@ -19,7 +19,22 @@ export async function POST(
 
   const body = await request.json().catch(() => null);
   const now = new Date();
-  const paidDate = tehranReminderDate(now);
+  const fallbackDate = tehranReminderDate(now);
+  const rawYear = Number(body?.year);
+  const rawMonth = Number(body?.month);
+  const rawDay = Number(body?.day);
+  const hasCustomDate =
+    Number.isInteger(rawYear) &&
+    Number.isInteger(rawMonth) &&
+    Number.isInteger(rawDay) &&
+    rawYear >= 1300 &&
+    rawMonth >= 1 &&
+    rawMonth <= 12 &&
+    rawDay >= 1 &&
+    rawDay <= 31;
+  const paidDate = hasCustomDate
+    ? { jalaliYear: rawYear, jalaliMonth: rawMonth, jalaliDay: rawDay }
+    : fallbackDate;
 
   const result = await prisma.$transaction(async (tx) => {
     const resolved = await resolvePaymentAccountId(user.userId, existing.accountId, body, tx);

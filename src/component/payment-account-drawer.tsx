@@ -1,11 +1,13 @@
 "use client";
 
-import { BankLogo } from "@/component/bank-accounts/bank-logo";
+import { useLayoutEffect, useRef, useState } from "react";
+import { BackButton } from "@/component/back-button";
+import { JalaliCalendar, JalaliDateField } from "@/component/jalali-date-field";
+import { AccountSelectField } from "@/component/transaction/account-select-field";
 import type { BankAccountRecord } from "@/model/bank-account";
 import type { Locale } from "@/model/constants";
 import type { Dictionary } from "@/model/i18n";
-import { BANK_BALANCE_MASK, formatBankBalance } from "@/utils/bank-accounts";
-import { bankBrandLabel } from "@/utils/bank-brands";
+import type { JalaliDate } from "@/model/installment";
 
 export function PaymentAccountDrawer({
   visible,
@@ -14,6 +16,8 @@ export function PaymentAccountDrawer({
   dict,
   hideBalances,
   pending,
+  today,
+  defaultDate,
   onClose,
   onPick,
 }: {
@@ -23,9 +27,34 @@ export function PaymentAccountDrawer({
   dict: Dictionary;
   hideBalances: boolean;
   pending: boolean;
+  today: JalaliDate;
+  defaultDate: JalaliDate;
   onClose: () => void;
-  onPick: (accountId: string | null) => void;
+  onPick: (accountId: string | null, date: JalaliDate) => void;
 }) {
+  const rtl = locale === "fa";
+  const initialAccount =
+    accounts.find((account) => account.isDefault)?.id ?? accounts[0]?.id ?? null;
+  const [accountId, setAccountId] = useState<string | null>(initialAccount);
+  const [date, setDate] = useState<JalaliDate>(defaultDate);
+  const [slide, setSlide] = useState<0 | 1>(0);
+  const [height, setHeight] = useState<number>();
+  const slideRefs = useRef<Array<HTMLDivElement | null>>([null, null]);
+
+  useLayoutEffect(() => {
+    const node = slideRefs.current[slide];
+    if (!node) return;
+    const update = () => {
+      const max = Math.round(window.innerHeight * 0.68);
+      setHeight(Math.min(node.scrollHeight, max));
+    };
+    update();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(update);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [slide, visible, accountId, date, accounts.length]);
+
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center">
       <button
@@ -35,42 +64,88 @@ export function PaymentAccountDrawer({
         onClick={onClose}
       />
       <div
-        className={`relative max-h-[80dvh] w-full max-w-[430px] overflow-y-auto rounded-t-[22px] border border-line bg-card px-4 pb-8 pt-3 transition-transform duration-300 ${
+        className={`relative max-h-[84dvh] w-full max-w-[430px] overflow-hidden rounded-t-[22px] border border-line bg-card px-4 pb-8 pt-3 transition-transform duration-300 ${
           visible ? "translate-y-0" : "translate-y-full"
         }`}
       >
         <div className="mx-auto mb-4 h-1.5 w-12 rounded-full bg-line" />
-        <p className="mb-3 text-lg font-bold">{dict.payFromAccount}</p>
-        <div className="space-y-2">
-          {accounts.map((account) => (
-            <button
-              type="button"
-              key={account.id}
-              disabled={pending}
-              onClick={() => onPick(account.id)}
-              className="flex w-full items-center justify-between gap-2 rounded-2xl border border-line bg-bg px-3 py-3 text-start disabled:opacity-50"
-            >
-              <span className="flex min-w-0 items-center gap-2">
-                <BankLogo slug={account.bankSlug} size={28} />
-                <span className="truncate font-semibold">{account.name}</span>
-              </span>
-              <span className="shrink-0 rounded-full bg-card px-2 py-0.5 text-[10px] font-semibold tabular-nums">
-                {bankBrandLabel(account.bankSlug, locale)}
-                {" · "}
-                {hideBalances ? BANK_BALANCE_MASK : formatBankBalance(account.balance, locale)}
-              </span>
-            </button>
-          ))}
-          {accounts.length === 0 ? (
-            <button
-              type="button"
-              disabled={pending}
-              onClick={() => onPick(null)}
-              className="flex w-full items-center rounded-2xl border border-line bg-bg px-3 py-3 text-start font-semibold disabled:opacity-50"
-            >
-              {dict.unspecifiedAccount}
-            </button>
-          ) : null}
+        <div className="mb-4 flex items-center gap-3">
+          {slide === 1 ? <BackButton onClick={() => setSlide(0)} /> : null}
+          <div>
+            <p className="text-lg font-bold">{dict.payFromAccount}</p>
+            {slide === 1 ? <p className="muted text-sm">{dict.pickTxDate}</p> : null}
+          </div>
+        </div>
+        <div
+          className="overflow-hidden transition-[height] duration-300 ease-out"
+          style={{ height, maxHeight: "68dvh" }}
+        >
+          <div
+            className="flex h-full transition-transform duration-300 ease-out"
+            style={{
+              alignItems: "flex-start",
+              transform: `translateX(${rtl ? slide * 100 : -slide * 100}%)`,
+            }}
+          >
+            <div className="h-full w-full shrink-0 overflow-y-auto">
+              <div
+                ref={(node) => {
+                  slideRefs.current[0] = node;
+                }}
+                className="space-y-4"
+              >
+                <div className="grid grid-cols-2 gap-3">
+                  <AccountSelectField
+                    accounts={accounts}
+                    value={accountId}
+                    locale={locale}
+                    dict={dict}
+                    hideBalances={hideBalances}
+                    allowNone={accounts.length === 0}
+                    label={dict.bankAccounts}
+                    onChange={setAccountId}
+                  />
+                  <JalaliDateField
+                    year={date.year}
+                    month={date.month}
+                    day={date.day}
+                    today={today}
+                    compact
+                    allowFuture
+                    onOpen={() => setSlide(1)}
+                    onChange={setDate}
+                  />
+                </div>
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={() => onPick(accountId, date)}
+                  className="accent-btn w-full rounded-lg py-3 font-semibold disabled:opacity-50"
+                >
+                  {pending ? dict.loading : dict.loanMarkPaid}
+                </button>
+              </div>
+            </div>
+            <div className="h-full w-full shrink-0 overflow-y-auto">
+              <div
+                ref={(node) => {
+                  slideRefs.current[1] = node;
+                }}
+              >
+                <JalaliCalendar
+                  year={date.year}
+                  month={date.month}
+                  day={date.day}
+                  today={today}
+                  allowFuture
+                  onChange={(next) => {
+                    setDate(next);
+                    setSlide(0);
+                  }}
+                />
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>

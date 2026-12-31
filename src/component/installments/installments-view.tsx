@@ -66,11 +66,19 @@ export function InstallmentsView() {
   }
 
   const payInstallment = useMutation({
-    mutationFn: async ({ ids, accountId }: { ids: string[]; accountId: string | null }) => {
+    mutationFn: async ({
+      ids,
+      accountId,
+      date,
+    }: {
+      ids: string[];
+      accountId: string | null;
+      date: { year: number; month: number; day: number };
+    }) => {
       for (const id of ids) {
         await api(`/api/installments/${encodeURIComponent(id)}/pay`, {
           method: "POST",
-          body: JSON.stringify({ accountId }),
+          body: JSON.stringify({ accountId, year: date.year, month: date.month, day: date.day }),
         });
       }
     },
@@ -182,21 +190,30 @@ export function InstallmentsView() {
         />
       ) : null}
 
-      {payingIds.length > 0 ? (
-        <PaymentAccountDrawer
-          visible={payVisible}
-          accounts={accounts}
-          locale={locale}
-          dict={dict}
-          hideBalances={hideBalances}
-          pending={payInstallment.isPending}
-          onClose={closePay}
-          onPick={(accountId) => {
-            if (payingIds.length === 0 || payInstallment.isPending) return;
-            payInstallment.mutate({ ids: payingIds, accountId });
-          }}
-        />
-      ) : null}
+      {payingIds.length > 0 && today ? (() => {
+        const payingTx = (transactions ?? []).find((tx) => tx.id === payingIds[0]) ?? null;
+        const defaultDate = payingTx
+          ? { year: payingTx.jalaliYear, month: payingTx.jalaliMonth, day: payingTx.jalaliDay }
+          : today;
+        return (
+          <PaymentAccountDrawer
+            key={payingIds.join(",")}
+            visible={payVisible}
+            accounts={accounts}
+            locale={locale}
+            dict={dict}
+            hideBalances={hideBalances}
+            pending={payInstallment.isPending}
+            today={today}
+            defaultDate={defaultDate}
+            onClose={closePay}
+            onPick={(accountId, date) => {
+              if (payingIds.length === 0 || payInstallment.isPending) return;
+              payInstallment.mutate({ ids: payingIds, accountId, date });
+            }}
+          />
+        );
+      })() : null}
 
       {snack ? <Snackbar snack={snack} /> : null}
     </main>

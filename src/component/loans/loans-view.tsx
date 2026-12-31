@@ -229,10 +229,18 @@ export function LoansView() {
   });
 
   const payInstallment = useMutation({
-    mutationFn: ({ id, accountId }: { id: string; accountId: string | null }) =>
+    mutationFn: ({
+      id,
+      accountId,
+      date,
+    }: {
+      id: string;
+      accountId: string | null;
+      date: { year: number; month: number; day: number };
+    }) =>
       api(`/api/loans/installments/${encodeURIComponent(id)}/pay`, {
         method: "POST",
-        body: JSON.stringify({ accountId }),
+        body: JSON.stringify({ accountId, year: date.year, month: date.month, day: date.day }),
       }),
     onSuccess: async (_data, variables) => {
       persistLastAccountId(variables.accountId);
@@ -425,21 +433,30 @@ export function LoansView() {
         />
       ) : null}
 
-      {payingId ? (
-        <PaymentAccountDrawer
-          visible={payVisible}
-          accounts={accounts}
-          locale={locale}
-          dict={dict}
-          hideBalances={hideBalances}
-          pending={payInstallment.isPending}
-          onClose={closePay}
-          onPick={(accountId) => {
-            if (!payingId || payInstallment.isPending) return;
-            payInstallment.mutate({ id: payingId, accountId });
-          }}
-        />
-      ) : null}
+      {payingId && today ? (() => {
+        const payingTx = (transactions ?? []).find((tx) => tx.id === payingId) ?? null;
+        const defaultDate = payingTx
+          ? { year: payingTx.jalaliYear, month: payingTx.jalaliMonth, day: payingTx.jalaliDay }
+          : today;
+        return (
+          <PaymentAccountDrawer
+            key={payingId}
+            visible={payVisible}
+            accounts={accounts}
+            locale={locale}
+            dict={dict}
+            hideBalances={hideBalances}
+            pending={payInstallment.isPending}
+            today={today}
+            defaultDate={defaultDate}
+            onClose={closePay}
+            onPick={(accountId, date) => {
+              if (!payingId || payInstallment.isPending) return;
+              payInstallment.mutate({ id: payingId, accountId, date });
+            }}
+          />
+        );
+      })() : null}
 
       {snack ? <Snackbar snack={snack} /> : null}
     </main>

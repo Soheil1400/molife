@@ -33,7 +33,7 @@ export function AccountSelectField({
   disabled?: boolean;
   label: string;
   onChange: (accountId: string | null) => void;
-  onAdd: () => void;
+  onAdd?: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const selected = accounts.find((account) => account.id === value) ?? null;
@@ -88,17 +88,19 @@ export function AccountSelectField({
               </button>
             );
           })}
-          <button
-            type="button"
-            onClick={() => {
-              setOpen(false);
-              onAdd();
-            }}
-            className="flex w-full items-center gap-2 rounded-2xl border border-dashed border-line bg-bg px-3 py-3 font-semibold"
-          >
-            <Plus size={16} />
-            {dict.addAccountQuick}
-          </button>
+          {onAdd ? (
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                onAdd();
+              }}
+              className="flex w-full items-center gap-2 rounded-2xl border border-dashed border-line bg-bg px-3 py-3 font-semibold"
+            >
+              <Plus size={16} />
+              {dict.addAccountQuick}
+            </button>
+          ) : null}
         </div>
       </div>
     </div>
