@@ -31,6 +31,9 @@ export type InstallmentPlanRecord = {
   planType: string;
   name: string;
   totalAmount: number;
+  purchaseYear?: number;
+  purchaseMonth?: number;
+  purchaseDay?: number;
 };
 
 export type InstallmentStatusItem = {

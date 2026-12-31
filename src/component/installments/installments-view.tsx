@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChartNoAxesColumn, History } from "lucide-react";
 import { BackButton } from "@/component/back-button";
-import { HistoryDrawer } from "@/component/history-drawer";
 import { InstallmentMonthCard } from "@/component/installments/installment-month-card";
 import { InstallmentStatusDrawer } from "@/component/installments/installment-status-drawer";
 import { PageHeader } from "@/component/page-header";
@@ -25,11 +25,8 @@ export function InstallmentsView() {
   const today = useJalaliToday();
   const queryClient = useQueryClient();
   const [openKeys, setOpenKeys] = useState<string[]>([]);
-  const [historyOpenKeys, setHistoryOpenKeys] = useState<string[]>([]);
   const [statusOpen, setStatusOpen] = useState(false);
   const [statusVisible, setStatusVisible] = useState(false);
-  const [historyOpen, setHistoryOpen] = useState(false);
-  const [historyVisible, setHistoryVisible] = useState(false);
   const [payingId, setPayingId] = useState<string | null>(null);
   const [payVisible, setPayVisible] = useState(false);
   const [snack, setSnack] = useState<Snack | null>(null);
@@ -45,17 +42,10 @@ export function InstallmentsView() {
   const upcoming = useMemo(() => {
     return (transactions ?? []).filter((tx) => !tx.installmentPaidAt);
   }, [transactions]);
-  const past = useMemo(() => {
-    return (transactions ?? []).filter((tx) => Boolean(tx.installmentPaidAt));
-  }, [transactions]);
   const groups = useMemo(() => {
     if (!today) return [];
     return groupInstallments(upcoming, today);
   }, [upcoming, today]);
-  const historyGroups = useMemo(() => {
-    if (!today) return [];
-    return groupInstallments(past, today).reverse();
-  }, [past, today]);
   const status = useMemo(() => {
     return summarizeInstallments(plans, transactions ?? []);
   }, [plans, transactions]);
@@ -96,12 +86,6 @@ export function InstallmentsView() {
     );
   }
 
-  function toggleHistory(key: string) {
-    setHistoryOpenKeys((current) =>
-      current.includes(key) ? current.filter((item) => item !== key) : [...current, key],
-    );
-  }
-
   function openStatus() {
     setStatusOpen(true);
     requestAnimationFrame(() => setStatusVisible(true));
@@ -110,16 +94,6 @@ export function InstallmentsView() {
   function closeStatus() {
     setStatusVisible(false);
     window.setTimeout(() => setStatusOpen(false), 280);
-  }
-
-  function openHistory() {
-    setHistoryOpen(true);
-    requestAnimationFrame(() => setHistoryVisible(true));
-  }
-
-  function closeHistory() {
-    setHistoryVisible(false);
-    window.setTimeout(() => setHistoryOpen(false), 280);
   }
 
   function askPay(id: string) {
@@ -162,14 +136,13 @@ export function InstallmentsView() {
               <ChartNoAxesColumn size={16} />
               {dict.installmentStatus}
             </button>
-            <button
-              type="button"
-              className="card flex h-12 items-center justify-center gap-2 rounded-[14px] px-3 text-[13px] leading-4 font-semibold"
-              onClick={openHistory}
+            <Link
+              href="/installments/history"
+              className="card flex h-12 items-center justify-center gap-2 rounded-[14px] px-3 text-[13px] leading-4 font-semibold text-ink"
             >
               <History size={16} />
               {dict.history}
-            </button>
+            </Link>
           </div>
           {groups.length === 0 ? (
             <p className="muted text-sm">{dict.emptyUpcomingInstallments}</p>
@@ -199,28 +172,6 @@ export function InstallmentsView() {
           summary={status}
           onClose={closeStatus}
         />
-      ) : null}
-
-      {historyOpen ? (
-        <HistoryDrawer
-          visible={historyVisible}
-          title={dict.history}
-          empty={historyGroups.length === 0}
-          dict={dict}
-          onClose={closeHistory}
-        >
-          {historyGroups.map((group) => (
-            <InstallmentMonthCard
-              key={group.key}
-              group={group}
-              compact
-              locale={locale}
-              dict={dict}
-              openKeys={historyOpenKeys}
-              onToggle={toggleHistory}
-            />
-          ))}
-        </HistoryDrawer>
       ) : null}
 
       {payingId ? (

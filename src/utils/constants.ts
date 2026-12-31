@@ -2,7 +2,6 @@ export const EXPENSE_CATEGORIES = [
   "daily",
   "bills",
   "cafe",
-  "installment",
   "university",
   "transport",
   "fun",
@@ -10,11 +9,13 @@ export const EXPENSE_CATEGORIES = [
   "clothing",
   "housing",
   "healthcare",
+  "beautyHealth",
+  "charity",
   "subscriptions",
   "travel",
   "insurance",
   "loan",
-  "other",
+  "installment",
 ] as const;
 
 export const INCOME_CATEGORIES = [

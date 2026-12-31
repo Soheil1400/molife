@@ -1,7 +1,7 @@
 import {
   BadgeDollarSign, Banknote, Briefcase, Bus, Car, CircleDollarSign, Clapperboard,
-  Coffee, Gift, GraduationCap, HandCoins, HeartPulse, House, Landmark, Plane,
-  ShieldCheck, Shirt, ShoppingBag, ShoppingBasket, Smartphone, Utensils, Wallet, Zap,
+  Coffee, Gift, GraduationCap, HandCoins, HeartHandshake, HeartPulse, House, Landmark, Plane,
+  ShieldCheck, Shirt, ShoppingBag, ShoppingBasket, Smartphone, Sparkles, Utensils, Wallet, Zap,
 } from "lucide-react";
 import { useTxCategories } from "@/component/transaction/tx-category-provider";
 import type { TransactionCategoryIcon } from "@/model/transaction-category";
@@ -42,6 +42,8 @@ const ICONS = {
   clothing: Shirt,
   housing: House,
   healthcare: HeartPulse,
+  beautyHealth: Sparkles,
+  charity: HeartHandshake,
   subscriptions: Smartphone,
   travel: Plane,
   insurance: ShieldCheck,

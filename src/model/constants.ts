@@ -2,13 +2,15 @@ export type ExpenseCategory =
   | "daily"
   | "bills"
   | "cafe"
-  | "installment"
   | "university"
   | "transport"
   | "fun"
   | "goods"
   | "clothing"
-  | "loan";
+  | "beautyHealth"
+  | "charity"
+  | "loan"
+  | "installment";
 
 export type IncomeCategory =
   | "salary"

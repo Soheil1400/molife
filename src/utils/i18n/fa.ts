@@ -232,6 +232,8 @@ export const fa = {
   other: "سایر",
   housing: "خانه و اجاره",
   healthcare: "درمان و سلامت",
+  beautyHealth: "زیبایی و سلامت",
+  charity: "صدقه و نیکوکاری",
   subscriptions: "اشتراک‌ها",
   travel: "سفر",
   insurance: "بیمه",

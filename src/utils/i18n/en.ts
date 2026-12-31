@@ -232,6 +232,8 @@ export const en = {
   other: "Other",
   housing: "Housing and rent",
   healthcare: "Health and medical",
+  beautyHealth: "Beauty and wellness",
+  charity: "Charity and donations",
   subscriptions: "Subscriptions",
   travel: "Travel",
   insurance: "Insurance",

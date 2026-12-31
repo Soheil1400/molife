@@ -15,6 +15,8 @@ export const CATEGORY_COLORS: Record<string, string> = {
   investment: "#84cc16",
   housing: "#a855f7",
   healthcare: "#e11d48",
+  beautyHealth: "#db2777",
+  charity: "#10b981",
   subscriptions: "#2563eb",
   travel: "#0891b2",
   insurance: "#4f46e5",

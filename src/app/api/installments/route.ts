@@ -31,6 +31,9 @@ export async function GET() {
         planType: true,
         name: true,
         totalAmount: true,
+        purchaseYear: true,
+        purchaseMonth: true,
+        purchaseDay: true,
       },
     }),
   ]);
