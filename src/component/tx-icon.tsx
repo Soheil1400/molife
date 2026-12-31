@@ -48,6 +48,7 @@ const ICONS = {
   subscriptions: Smartphone,
   travel: Plane,
   insurance: ShieldCheck,
+  giftExpense: Gift,
   loan: HandCoins,
   salary: BadgeDollarSign,
   freelance: Briefcase,

@@ -237,6 +237,7 @@ export const en = {
   subscriptions: "Subscriptions",
   travel: "Travel",
   insurance: "Insurance",
+  giftExpense: "Gifts",
   businessIncome: "Sales and business",
   rentalIncome: "Rental income",
   pensionIncome: "Pension",

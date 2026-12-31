@@ -237,6 +237,7 @@ export const fa = {
   subscriptions: "اشتراک‌ها",
   travel: "سفر",
   insurance: "بیمه",
+  giftExpense: "هدیه و کادو",
   businessIncome: "فروش و کسب‌وکار",
   rentalIncome: "درآمد اجاره",
   pensionIncome: "مستمری",

@@ -10,6 +10,7 @@ export type ExpenseCategory =
   | "clothing"
   | "beautyHealth"
   | "charity"
+  | "giftExpense"
   | "loan"
   | "installment";
 

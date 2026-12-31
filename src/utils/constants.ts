@@ -15,6 +15,7 @@ export const EXPENSE_CATEGORIES = [
   "subscriptions",
   "travel",
   "insurance",
+  "giftExpense",
   "loan",
   "installment",
 ] as const;
