@@ -69,7 +69,7 @@
 
 * **عمومی:** `/`، `/login`، `/register`
 * **داخلی (نیازمند ورود):**
-  `/home` · `/add` · `/stats` · `/assets` · `/markets` · `/installments` · `/loans` · `/bank-accounts` · `/debts` · `/profile`
+  `/home` · `/add` · `/stats` · `/assets` · `/markets` · `/installments` · `/installments/history` · `/loans` · `/bank-accounts` · `/debts` · `/profile`
 * **API (`src/app/api/`):**
   `auth` · `transactions` · `transaction-categories` · `bank-accounts` · `installments` · `loans` · `debts` · `assets` · `stats` · `markets` · `market` · `notifications` · `cron/notifications` · `profile` · `media`
 

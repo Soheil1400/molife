@@ -31,7 +31,7 @@
 | دارایی | `/assets` | ثبت، گروه‌بندی و ارزش‌گذاری لحظه‌ای سبد دارایی‌ها |
 | بازار | `/markets` | واچ‌لیست شخصی و کاتالوگ ۱۱ دسته‌ای قیمت‌های زنده |
 
-صفحات `/bank-accounts`، `/installments`، `/loans`، `/debts` و `/profile` از داخل اپ در دسترس هستند.
+صفحات `/bank-accounts`، `/installments`، `/installments/history`، `/loans`، `/debts` و `/profile` از داخل اپ در دسترس هستند.
 
 ---
 
