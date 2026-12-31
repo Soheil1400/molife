@@ -17,7 +17,6 @@ import { CardSkeleton, PageHeaderSkeleton } from "@/component/skeleton";
 import { Snackbar } from "@/component/snackbar";
 import { api } from "@/utils/client";
 import { parseAmount, parseDecimal } from "@/utils/format";
-import { addJalaliMonths } from "@/utils/jalali";
 import { groupLoans } from "@/utils/loan-groups";
 import { splitLoanPayments, summarizeLoans } from "@/utils/loan-status";
 import { persistLastAccountId } from "@/utils/last-account";
@@ -98,7 +97,6 @@ export function LoansView() {
     if (!addRequested && (!paramBank || !catalog.isBankId(paramBank))) return;
 
     prefillHandled.current = true;
-    const next = addJalaliMonths(today.year, today.month, today.day, 1);
     let inner = 0;
     const outer = requestAnimationFrame(() => {
       setBank(paramBank && catalog.isBankId(paramBank) ? paramBank : null);
@@ -106,9 +104,9 @@ export function LoansView() {
       setRate(paramRate ?? "");
       setMonths("");
       setError("");
-      setYear(next.year);
-      setMonth(next.month);
-      setDay(next.day);
+      setYear(today.year);
+      setMonth(today.month);
+      setDay(today.day);
       setStep(paramBank && catalog.isBankId(paramBank) ? 1 : 0);
       setAdding(true);
       inner = requestAnimationFrame(() => setVisible(true));
@@ -131,10 +129,9 @@ export function LoansView() {
 
   function defaultStart() {
     if (!today) return;
-    const next = addJalaliMonths(today.year, today.month, today.day, 1);
-    setYear(next.year);
-    setMonth(next.month);
-    setDay(next.day);
+    setYear(today.year);
+    setMonth(today.month);
+    setDay(today.day);
   }
 
   function resetForm() {

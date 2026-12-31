@@ -58,8 +58,9 @@ describe("reports", () => {
     expect(within(transport).getByTestId("report-category-share")).toHaveTextContent("۲۰٪");
     expect(within(daily).getByTestId("report-category-count")).toHaveTextContent("۲ تراکنش");
     expect(within(transport).getByTestId("report-category-count")).toHaveTextContent("۱ تراکنش");
-    expect(within(daily).getByTestId("report-category-name-pair")).toContainElement(within(daily).getByTestId("report-category-count"));
-    expect(within(daily).getByTestId("report-category-money-pair")).toContainElement(within(daily).getByTestId("report-category-share"));
+    expect(within(daily).getByTestId("report-category-top-row")).toHaveTextContent("خرید روزمره");
+    expect(within(daily).getByTestId("report-category-bottom-row")).toContainElement(within(daily).getByTestId("report-category-count"));
+    expect(within(daily).getByTestId("report-category-bottom-row")).toContainElement(within(daily).getByTestId("report-category-share"));
     expect(within(details).queryByText("خرید اول 30000")).not.toBeInTheDocument();
     await user.click(daily);
     const categoryDrawer = screen.getByRole("dialog", { name: dict.daily });

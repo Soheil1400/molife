@@ -40,10 +40,7 @@ export function buildLoanSchedule(
   const amounts = splitAmount(total, months);
 
   return amounts.map((amount, index) => {
-    const date =
-      index === 0
-        ? start
-        : addJalaliMonths(start.year, start.month, start.day, index);
+    const date = addJalaliMonths(start.year, start.month, start.day, index + 1);
     return {
       ...date,
       amount,

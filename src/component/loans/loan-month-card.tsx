@@ -48,12 +48,6 @@ export function LoanMonthCard({
                   <div className="flex min-w-0 flex-wrap items-center gap-2">
                     <BankIcon bank={bankGroup.bank} size={40} />
                     <span className="font-semibold">{catalog.bankLabel(bankGroup.bank, locale)}</span>
-                    <span className="rounded-full bg-card px-2 py-0.5 text-[10px] font-semibold">
-                      {dict.installmentOf} {formatPlainNumber(tx.installmentIndex ?? 1, locale)}
-                    </span>
-                    <span className="rounded-full bg-card px-2 py-0.5 text-[10px] font-semibold">
-                      {formatPlainNumber(tx.jalaliDay, locale)} {monthLabel(tx.jalaliMonth, locale)}
-                    </span>
                   </div>
                   <p className={`shrink-0 font-semibold text-ink ${compact ? "text-[11px]" : "text-xs"}`}>
                     {formatToman(tx.amount, locale)}
@@ -63,6 +57,8 @@ export function LoanMonthCard({
                   paid={paid}
                   overdueDays={overdueDays}
                   remainingDays={remainingDays}
+                  installmentLabel={`${dict.installmentOf} ${formatPlainNumber(tx.installmentIndex ?? 1, locale)}`}
+                  dueDateLabel={`${formatPlainNumber(tx.jalaliDay, locale)} ${monthLabel(tx.jalaliMonth, locale)}`}
                   paying={Boolean(payingId)}
                   locale={locale}
                   dict={dict}

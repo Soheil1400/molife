@@ -23,8 +23,8 @@ describe("loans", () => {
       day: 5,
     });
     expect(schedule).toHaveLength(12);
-    expect(schedule[0]).toMatchObject({ year: 1405, month: 10, day: 5, amount: 100_000, index: 1 });
-    expect(schedule[11]).toMatchObject({ year: 1406, month: 9, index: 12 });
+    expect(schedule[0]).toMatchObject({ year: 1405, month: 11, day: 5, amount: 100_000, index: 1 });
+    expect(schedule[11]).toMatchObject({ year: 1406, month: 10, index: 12 });
     expect(schedule.reduce((sum, item) => sum + item.amount, 0)).toBe(1_200_000);
   });
 

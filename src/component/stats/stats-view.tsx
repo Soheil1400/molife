@@ -140,13 +140,13 @@ export function StatsView() {
               onClick={() => setOpenCategory(group.category)}
               className="flex w-full min-w-0 items-center gap-2 rounded-xl bg-bg p-2.5 text-start">
               <TxIcon category={group.category} size={36} colored />
-              <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-2 gap-y-1">
-                <span data-testid="report-category-name-pair" className="flex min-w-0 max-w-full items-center gap-1.5">
+              <span className="flex min-w-0 flex-1 flex-col gap-1">
+                <span data-testid="report-category-top-row" className="flex min-w-0 items-center justify-between gap-2">
                   <span className="min-w-0 truncate text-sm font-medium">{transactionCategoryLabel(group.category, dict, customCategories.get(group.category))}</span>
-                  <span data-testid="report-category-count" className="shrink-0 whitespace-nowrap rounded-full bg-card px-1.5 py-0.5 text-[10px] font-semibold muted tabular-nums">{formatGrouped(group.transactions.length, locale)} {dict.transactionCount}</span>
+                  <span className="shrink-0 whitespace-nowrap text-xs font-semibold">{money(group.amount)}</span>
                 </span>
-                <span data-testid="report-category-money-pair" className="ms-auto flex max-w-full items-center gap-1.5">
-                  <span className="min-w-0 truncate whitespace-nowrap text-xs font-semibold">{money(group.amount)}</span>
+                <span data-testid="report-category-bottom-row" className="flex min-w-0 items-center justify-between gap-2">
+                  <span data-testid="report-category-count" className="shrink-0 whitespace-nowrap rounded-full bg-card px-1.5 py-0.5 text-[10px] font-semibold muted tabular-nums">{formatGrouped(group.transactions.length, locale)} {dict.transactionCount}</span>
                   <span data-testid="report-category-share" className="shrink-0 whitespace-nowrap rounded-full bg-card px-1.5 py-0.5 text-[11px] font-semibold muted tabular-nums">{share(group.amount)}</span>
                 </span>
               </span>

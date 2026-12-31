@@ -8,6 +8,7 @@ import { Field } from "@/component/field";
 import { JalaliDateField } from "@/component/jalali-date-field";
 import type { BankRecord } from "@/model/loan";
 import {
+  formatGrouped,
   formatInputAmount,
   formatInputDecimal,
   formatPlainNumber,
@@ -280,15 +281,15 @@ export function LoanAddDrawer({
                 <div className="grid grid-cols-3 gap-2">
                   <div className="rounded-2xl bg-bg p-3">
                     <p className="muted text-xs">{dict.loanAmount}</p>
-                    <p className="mt-1 text-xs font-semibold">{formatToman(parsedAmount, locale)}</p>
+                    <p className="mt-1 text-xs font-semibold">{formatGrouped(Math.round(parsedAmount), locale, 0)}</p>
                   </div>
                   <div className="rounded-2xl bg-bg p-3">
                     <p className="muted text-xs">{dict.loanTotalRepayment}</p>
-                    <p className="mt-1 text-xs font-semibold">{formatToman(totalRepayment, locale)}</p>
+                    <p className="mt-1 text-xs font-semibold">{formatGrouped(Math.round(totalRepayment), locale, 0)}</p>
                   </div>
                   <div className="rounded-2xl bg-bg p-3">
                     <p className="muted text-xs">{dict.loanInterestAmount}</p>
-                    <p className="mt-1 text-xs font-semibold">{formatToman(interestAmount, locale)}</p>
+                    <p className="mt-1 text-xs font-semibold">{formatGrouped(Math.round(interestAmount), locale, 0)}</p>
                   </div>
                 </div>
                 <div className="overflow-hidden rounded-2xl border border-line">

@@ -9,6 +9,7 @@ export function PaymentStatusRow({
   paid,
   overdueDays,
   remainingDays = 0,
+  installmentLabel,
   dueDateLabel,
   paying,
   locale,
@@ -18,6 +19,7 @@ export function PaymentStatusRow({
   paid: boolean;
   overdueDays: number;
   remainingDays?: number;
+  installmentLabel?: string;
   dueDateLabel?: string;
   paying?: boolean;
   locale: Locale;
@@ -45,6 +47,11 @@ export function PaymentStatusRow({
             {dict.loanUnpaid}
           </span>
         )}
+        {installmentLabel ? (
+          <span className="rounded-full bg-card px-2 py-0.5 text-[10px] font-semibold">
+            {installmentLabel}
+          </span>
+        ) : null}
         {dueDateLabel ? (
           <span className="rounded-full bg-muted/15 px-2 py-0.5 text-[10px] font-semibold text-muted">
             {dueDateLabel}
