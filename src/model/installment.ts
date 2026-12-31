@@ -33,7 +33,9 @@ export type InstallmentPlanRecord = {
   totalAmount: number;
 };
 
-export type InstallmentStatusItem = InstallmentPlanRecord & {
+export type InstallmentStatusItem = {
+  provider: string;
+  count: number;
   paid: number;
   remaining: number;
   total: number;

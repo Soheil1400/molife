@@ -44,14 +44,11 @@ export function InstallmentStatusDrawer({
         </div>
         <div className="mt-4 space-y-3">
           {summary.items.map((item) => (
-            <div key={item.id} className="rounded-2xl bg-bg px-3 py-3">
+            <div key={item.provider} className="rounded-2xl bg-bg px-3 py-3">
               <div className="flex items-center gap-3">
                 <ProviderIcon provider={item.provider} size={36} />
-                <span className="min-w-0">
-                  <span className="block truncate text-sm font-semibold">{item.name}</span>
-                  <span className="muted text-[11px] leading-4">
-                    {dict[item.provider as keyof typeof dict] ?? item.provider}
-                  </span>
+                <span className="min-w-0 truncate text-sm font-semibold">
+                  {dict[item.provider as keyof typeof dict] ?? item.provider}
                 </span>
               </div>
               <PaymentStatusAmounts paid={item.paid} remaining={item.remaining} locale={locale} dict={dict} />

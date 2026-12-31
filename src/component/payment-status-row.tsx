@@ -9,6 +9,7 @@ export function PaymentStatusRow({
   paid,
   overdueDays,
   remainingDays = 0,
+  dueDateLabel,
   paying,
   locale,
   dict,
@@ -17,6 +18,7 @@ export function PaymentStatusRow({
   paid: boolean;
   overdueDays: number;
   remainingDays?: number;
+  dueDateLabel?: string;
   paying?: boolean;
   locale: Locale;
   dict: Dictionary;
@@ -24,24 +26,31 @@ export function PaymentStatusRow({
 }) {
   return (
     <div dir={locale === "fa" ? "rtl" : "ltr"} className="flex items-center justify-between gap-2">
-      {paid ? (
-        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-income">
-          {dict.loanPaid}
-          <Check size={11} />
-        </span>
-      ) : remainingDays > 0 ? (
-        <span className="rounded-full bg-info/15 px-2 py-0.5 text-[10px] font-semibold text-info">
-          {formatPlainNumber(remainingDays, locale)} {dict.loanDaysLeft}
-        </span>
-      ) : overdueDays > 0 ? (
-        <span className="rounded-full bg-danger/10 px-2 py-0.5 text-[10px] font-semibold text-danger">
-          {formatPlainNumber(overdueDays, locale)} {dict.loanOverdueDays}
-        </span>
-      ) : (
-        <span className="rounded-full bg-warning/15 px-2 py-0.5 text-[10px] font-semibold text-warning">
-          {dict.loanUnpaid}
-        </span>
-      )}
+      <div className="flex flex-wrap items-center gap-1.5">
+        {paid ? (
+          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-income">
+            {dict.loanPaid}
+            <Check size={11} />
+          </span>
+        ) : remainingDays > 0 ? (
+          <span className="rounded-full bg-info/15 px-2 py-0.5 text-[10px] font-semibold text-info">
+            {formatPlainNumber(remainingDays, locale)} {dict.loanDaysLeft}
+          </span>
+        ) : overdueDays > 0 ? (
+          <span className="rounded-full bg-danger/10 px-2 py-0.5 text-[10px] font-semibold text-danger">
+            {formatPlainNumber(overdueDays, locale)} {dict.loanOverdueDays}
+          </span>
+        ) : (
+          <span className="rounded-full bg-warning/15 px-2 py-0.5 text-[10px] font-semibold text-warning">
+            {dict.loanUnpaid}
+          </span>
+        )}
+        {dueDateLabel ? (
+          <span className="rounded-full bg-muted/15 px-2 py-0.5 text-[10px] font-semibold text-muted">
+            {dueDateLabel}
+          </span>
+        ) : null}
+      </div>
       {!paid && onPay ? (
         <button
           type="button"

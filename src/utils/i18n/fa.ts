@@ -43,7 +43,7 @@ export const fa = {
   monthExpense: "هزینه این ماه",
   installments: "قسط‌ها",
   emptyInstallments: "هنوز قسطی ثبت نشده",
-  installmentStatus: "وضعیت کلی قسط‌ها",
+  installmentStatus: "وضعیت اقساط",
   installmentTotal: "جمع قسط‌ها",
   history: "تاریخچه",
   emptyHistory: "مورد گذشته‌ای نیست",

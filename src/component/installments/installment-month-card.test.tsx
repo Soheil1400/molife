@@ -96,5 +96,36 @@ describe("InstallmentMonthCard", () => {
       />,
     );
     expect(screen.getByText(`${formatPlainNumber(10, "fa")} ${dict.loanDaysLeft}`)).toBeInTheDocument();
+    expect(screen.getByText(`${formatPlainNumber(30, "fa")} آذر`)).toBeInTheDocument();
+  });
+
+  it("shows single-installment badge label instead of installment 1", () => {
+    const singleGroup: InstallmentMonthGroup = {
+      ...group,
+      providers: [
+        {
+          ...group.providers[0],
+          items: [
+            {
+              ...group.providers[0].items[0],
+              planType: "single",
+              installmentIndex: 1,
+              installmentCount: 1,
+            },
+          ],
+        },
+      ],
+    };
+    render(
+      <InstallmentMonthCard
+        group={singleGroup}
+        locale="fa"
+        dict={dict}
+        openKeys={["1405-9-snapp"]}
+        onToggle={vi.fn()}
+      />,
+    );
+    expect(screen.getByText(dict.planSingle)).toBeInTheDocument();
+    expect(screen.queryByText(`${dict.installmentOf} ${formatPlainNumber(1, "fa")}`)).not.toBeInTheDocument();
   });
 });

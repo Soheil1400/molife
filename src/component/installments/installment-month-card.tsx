@@ -74,20 +74,17 @@ export function InstallmentMonthCard({
                     const paid = Boolean(tx.installmentPaidAt);
                     const overdueDays = !paid && today ? daysPastDue(tx, today) : 0;
                     const remainingDays = !paid && today ? daysUntilDue(tx, today) : 0;
+                    const dueDateLabel = `${formatPlainNumber(tx.jalaliDay, locale)} ${monthLabel(tx.jalaliMonth, locale)}`;
+                    const isSingle = tx.installmentCount === 1 || tx.planType === "single";
                     return (
                       <div key={tx.id} className="space-y-2">
                         <div className="flex items-center justify-between gap-3">
-                          <div>
-                            <p className="font-medium">{tx.name}</p>
-                            <p className={`muted ${compact ? "text-[11px]" : "text-xs"}`}>
-                              {formatPlainNumber(tx.jalaliDay, locale)}{" "}
-                              {monthLabel(tx.jalaliMonth, locale)}
-                            </p>
-                          </div>
+                          <p className="font-medium">{tx.name}</p>
                           <div className="flex items-center gap-2">
                             <span className={`rounded-full bg-card px-2 py-1 font-semibold ${compact ? "text-[11px]" : "text-xs"}`}>
-                              {dict.installmentOf}{" "}
-                              {formatPlainNumber(tx.installmentIndex ?? 1, locale)}
+                              {isSingle
+                                ? dict.planSingle
+                                : `${dict.installmentOf} ${formatPlainNumber(tx.installmentIndex ?? 1, locale)}`}
                             </span>
                             <p className={`${compact ? "text-xs" : "text-sm"} font-semibold text-ink`}>
                               {formatToman(tx.amount, locale)}
@@ -98,6 +95,7 @@ export function InstallmentMonthCard({
                           paid={paid}
                           overdueDays={overdueDays}
                           remainingDays={remainingDays}
+                          dueDateLabel={dueDateLabel}
                           paying={Boolean(payingId)}
                           locale={locale}
                           dict={dict}

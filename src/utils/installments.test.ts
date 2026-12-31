@@ -115,6 +115,82 @@ describe("installments", () => {
     );
     expect(summary.paid).toBe(100);
     expect(summary.remaining).toBe(100);
+    expect(summary.items[0]?.provider).toBe("snapp");
     expect(summary.items[0]?.progress).toBe(50);
+  });
+
+  it("groups multiple installment plans under the same provider into one status item", () => {
+    const summary = summarizeInstallments(
+      [
+        { id: "plan-1", provider: "snapp", planType: "four_store", name: "خرید اول", totalAmount: 200 },
+        { id: "plan-2", provider: "snapp", planType: "single", name: "خرید دوم", totalAmount: 300 },
+        { id: "plan-3", provider: "tara", planType: "two", name: "خرید سوم", totalAmount: 100 },
+      ],
+      [
+        {
+          id: "a",
+          name: "خرید اول",
+          amount: 100,
+          jalaliYear: 1405,
+          jalaliMonth: 9,
+          jalaliDay: 1,
+          provider: "snapp",
+          planType: "four_store",
+          installmentIndex: 1,
+          installmentCount: 2,
+          installmentPlanId: "plan-1",
+          installmentPaidAt: "2026-12-01T10:00:00.000Z",
+        },
+        {
+          id: "b",
+          name: "خرید اول",
+          amount: 100,
+          jalaliYear: 1405,
+          jalaliMonth: 10,
+          jalaliDay: 1,
+          provider: "snapp",
+          planType: "four_store",
+          installmentIndex: 2,
+          installmentCount: 2,
+          installmentPlanId: "plan-1",
+          installmentPaidAt: null,
+        },
+        {
+          id: "c",
+          name: "خرید دوم",
+          amount: 300,
+          jalaliYear: 1405,
+          jalaliMonth: 10,
+          jalaliDay: 15,
+          provider: "snapp",
+          planType: "single",
+          installmentIndex: 1,
+          installmentCount: 1,
+          installmentPlanId: "plan-2",
+          installmentPaidAt: null,
+        },
+      ],
+    );
+
+    expect(summary.items).toHaveLength(2);
+    expect(summary.items[0]).toEqual({
+      provider: "snapp",
+      count: 2,
+      total: 500,
+      paid: 100,
+      remaining: 400,
+      progress: 20,
+    });
+    expect(summary.items[1]).toEqual({
+      provider: "tara",
+      count: 1,
+      total: 100,
+      paid: 0,
+      remaining: 100,
+      progress: 0,
+    });
+    expect(summary.total).toBe(600);
+    expect(summary.paid).toBe(100);
+    expect(summary.remaining).toBe(500);
   });
 });
