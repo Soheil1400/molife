@@ -45,6 +45,7 @@ export function TxDetailsStep({
   toAccountId = null,
   hideBalances = false,
   originalTx = null,
+  locked = false,
   onAccountId,
   onToAccountId,
   onAddAccount,
@@ -76,6 +77,7 @@ export function TxDetailsStep({
   toAccountId?: string | null;
   hideBalances?: boolean;
   originalTx?: LedgerTx | null;
+  locked?: boolean;
   onAccountId?: (value: string | null) => void;
   onToAccountId?: (value: string | null) => void;
   onAddAccount?: () => void;
@@ -98,8 +100,9 @@ export function TxDetailsStep({
             <Type size={16} /> {dict.txName}
           </span>
           <input
-            className="w-full rounded-2xl border border-line bg-bg px-4 py-3 outline-none"
+            className="w-full rounded-2xl border border-line bg-bg px-4 py-3 outline-none disabled:opacity-60"
             value={name}
+            disabled={locked}
             onChange={(event) => onName(event.target.value)}
           />
         </label>
@@ -108,9 +111,10 @@ export function TxDetailsStep({
             <Banknote size={16} /> {dict.amount}
           </span>
           <input
-            className="w-full rounded-2xl border border-line bg-bg px-4 py-3 font-semibold outline-none"
+            className="w-full rounded-2xl border border-line bg-bg px-4 py-3 font-semibold outline-none disabled:opacity-60"
             inputMode="numeric"
             value={amount}
+            disabled={locked}
             onChange={(event) => onAmount(formatInputAmount(event.target.value, locale))}
             placeholder={locale === "fa" ? "۰" : "0"}
           />
@@ -138,6 +142,7 @@ export function TxDetailsStep({
                 dict={dict}
                 hideBalances={hideBalances}
                 allowNone={false}
+                disabled={locked}
                 excludeId={toAccountId}
                 label={dict.fromAccount}
                 onChange={onAccountId!}
@@ -150,6 +155,7 @@ export function TxDetailsStep({
                 dict={dict}
                 hideBalances={hideBalances}
                 allowNone={false}
+                disabled={locked}
                 excludeId={accountId}
                 label={dict.toAccount}
                 onChange={onToAccountId ?? (() => undefined)}
@@ -168,7 +174,8 @@ export function TxDetailsStep({
               </p>
               <button
                 type="button"
-                className="flex w-full items-center justify-between rounded-2xl border border-line bg-bg px-3 py-3"
+                disabled={locked}
+                className="flex w-full items-center justify-between rounded-2xl border border-line bg-bg px-3 py-3 disabled:opacity-60"
                 onClick={onOpenCategory}
               >
                 <span className="flex min-w-0 items-center gap-2">
@@ -199,6 +206,7 @@ export function TxDetailsStep({
               locale={locale}
               dict={dict}
               hideBalances={hideBalances}
+              disabled={locked}
               label={dict.bankAccounts}
               onChange={onAccountId!}
               onAdd={onAddAccount!}

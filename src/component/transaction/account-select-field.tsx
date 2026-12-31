@@ -18,6 +18,7 @@ export function AccountSelectField({
   hideBalances,
   excludeId,
   allowNone = true,
+  disabled = false,
   label,
   onChange,
   onAdd,
@@ -29,6 +30,7 @@ export function AccountSelectField({
   hideBalances: boolean;
   excludeId?: string | null;
   allowNone?: boolean;
+  disabled?: boolean;
   label: string;
   onChange: (accountId: string | null) => void;
   onAdd: () => void;
@@ -110,8 +112,11 @@ export function AccountSelectField({
       </p>
       <button
         type="button"
-        className="flex w-full items-center justify-between gap-2 rounded-2xl border border-line bg-bg px-3 py-3"
-        onClick={() => setOpen(true)}
+        disabled={disabled}
+        className="flex w-full items-center justify-between gap-2 rounded-2xl border border-line bg-bg px-3 py-3 disabled:opacity-60"
+        onClick={() => {
+          if (!disabled) setOpen(true);
+        }}
       >
         <span className="flex min-w-0 items-center gap-2">
           {selected ? <BankLogo slug={selected.bankSlug} size={22} /> : null}

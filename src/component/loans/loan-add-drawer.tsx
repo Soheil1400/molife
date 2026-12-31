@@ -5,7 +5,7 @@ import { CalendarRange, Save } from "lucide-react";
 import { BankIcon } from "@/component/bank-icon";
 import { BackButton } from "@/component/back-button";
 import { Field } from "@/component/field";
-import { JalaliDateField } from "@/component/jalali-date-field";
+import { JalaliCalendar, JalaliDateField } from "@/component/jalali-date-field";
 import type { BankRecord } from "@/model/loan";
 import {
   formatGrouped,
@@ -78,10 +78,10 @@ export function LoanAddDrawer({
   onShowSchedule: () => void;
   onSubmit: (event: FormEvent) => void;
 }) {
-  const stepRefs = useRef<Array<HTMLDivElement | HTMLFormElement | null>>([null, null, null]);
-  const paneRefs = useRef<Array<HTMLDivElement | null>>([null, null, null]);
+  const stepRefs = useRef<Array<HTMLDivElement | HTMLFormElement | null>>([null, null, null, null]);
+  const paneRefs = useRef<Array<HTMLDivElement | null>>([null, null, null, null]);
   const [height, setHeight] = useState<number>();
-  const [calendarOpen, setCalendarOpen] = useState(false);
+  const [dateSlide, setDateSlide] = useState(false);
   const parsedAmount = parseAmount(amount);
   const parsedRate = parseDecimal(rate);
   const parsedMonths = parseAmount(months);
@@ -92,9 +92,17 @@ export function LoanAddDrawer({
   const totalRepayment = schedule.reduce((sum, item) => sum + item.amount, 0);
   const interestAmount = Math.max(totalRepayment - parsedAmount, 0);
 
+  const [prevStep, setPrevStep] = useState(step);
+  if (prevStep !== step) {
+    setPrevStep(step);
+    setDateSlide(false);
+  }
+
+  const activeSlide = step === 0 ? 0 : step === 1 ? (dateSlide ? 2 : 1) : 3;
+
   useLayoutEffect(() => {
     if (!adding) return;
-    const node = stepRefs.current[step];
+    const node = stepRefs.current[activeSlide];
     if (!node) return;
     const update = () => setHeight(node.scrollHeight);
     update();
@@ -103,7 +111,7 @@ export function LoanAddDrawer({
     return () => observer.disconnect();
   }, [
     adding,
-    step,
+    activeSlide,
     bank,
     amount,
     rate,
@@ -113,21 +121,22 @@ export function LoanAddDrawer({
     day,
     error,
     locale,
-    calendarOpen,
     schedule.length,
   ]);
-
-  const [prevStep, setPrevStep] = useState(step);
-  if (prevStep !== step) {
-    setPrevStep(step);
-    setCalendarOpen(false);
-  }
 
   useEffect(() => {
     paneRefs.current.forEach((pane) => {
       if (pane) pane.scrollTop = 0;
     });
-  }, [step]);
+  }, [activeSlide]);
+
+  function handleBack() {
+    if (dateSlide) {
+      setDateSlide(false);
+      return;
+    }
+    onBack();
+  }
 
   return (
     <div className="fixed inset-0 z-40 flex items-end justify-center">
@@ -146,17 +155,19 @@ export function LoanAddDrawer({
       >
         <div className="mx-auto mb-4 h-1.5 w-12 rounded-full bg-line" />
         <div className="mb-4 flex items-center gap-3">
-          {step > 0 ? <BackButton onClick={onBack} /> : null}
+          {step > 0 || dateSlide ? <BackButton onClick={handleBack} /> : null}
           <div>
             <p className="text-lg font-bold">{dict.addLoan}</p>
             <p className="muted text-sm">
-              {step === 0
-                ? dict.pickBank
-                : step === 2
-                  ? dict.installments
-                  : bank
-                    ? bankName
-                    : dict.loanDetails}
+              {dateSlide
+                ? dict.pickTxDate
+                : step === 0
+                  ? dict.pickBank
+                  : step === 2
+                    ? dict.installments
+                    : bank
+                      ? bankName
+                      : dict.loanDetails}
             </p>
           </div>
         </div>
@@ -168,7 +179,7 @@ export function LoanAddDrawer({
             className="flex h-full transition-transform duration-300 ease-out"
             style={{
               alignItems: "flex-start",
-              transform: `translateX(${rtl ? step * 100 : -step * 100}%)`,
+              transform: `translateX(${rtl ? activeSlide * 100 : -activeSlide * 100}%)`,
             }}
           >
             <div
@@ -240,8 +251,7 @@ export function LoanAddDrawer({
                       today={today}
                       compact
                       allowFuture
-                      className={calendarOpen ? "col-span-2" : ""}
-                      onOpenChange={setCalendarOpen}
+                      onOpen={() => setDateSlide(true)}
                       onChange={onDate}
                     />
                   ) : null}
@@ -275,6 +285,32 @@ export function LoanAddDrawer({
               <div
                 ref={(node) => {
                   stepRefs.current[2] = node;
+                }}
+              >
+                {today && year && month && day ? (
+                  <JalaliCalendar
+                    year={year}
+                    month={month}
+                    day={day}
+                    today={today}
+                    allowFuture
+                    onChange={(next) => {
+                      onDate(next);
+                      setDateSlide(false);
+                    }}
+                  />
+                ) : null}
+              </div>
+            </div>
+            <div
+              ref={(node) => {
+                paneRefs.current[3] = node;
+              }}
+              className="h-full w-full shrink-0 overflow-y-auto"
+            >
+              <div
+                ref={(node) => {
+                  stepRefs.current[3] = node;
                 }}
                 className="space-y-3"
               >

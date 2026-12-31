@@ -115,22 +115,30 @@ export function StatsView() {
     {query.isError ? <section className="card p-5 text-center text-sm"><p>{fa ? "دریافت گزارش ناموفق بود" : "Unable to load report"}</p><button type="button" className="accent-btn mt-3 rounded-lg px-4 py-2" onClick={() => query.refetch()}>{fa ? "تلاش دوباره" : "Retry"}</button></section>
       : !data || !range ? <CardSkeleton rows={4} /> : <>
         <StatsSummary stats={{ income, expense }} locale={locale} dict={dict} hidden={hideBalances} onOpenChart={jumpToChart} />
-        <section id="report-chart" className="card scroll-mt-4 p-4" aria-label={fa ? "نمودار گزارش" : "Report chart"}>
-          {range.period === "month" || range.period === "year" ? <div className="mb-4 [&>div]:mt-0">
-            <ReportComparison current={total} previous={prior} mode={mode} locale={locale} hidden={hideBalances} />
-          </div> : null}
-          {rows.length === 0 ? <div className="rounded-xl bg-bg px-3 py-6 text-center">
+        {expense === 0 && income === 0 ? (
+          <section className="card p-5 text-center" aria-label={noTransactions}>
             <p className="text-sm muted">{noTransactions}</p>
             <button type="button" className="accent-btn mt-3 rounded-lg px-4 py-2 text-xs font-semibold" onClick={() => changeRange(shiftReportRange(range, -1))}>{dict.prevPeriod}</button>
             {account ? <button type="button" className="mt-3 block w-full text-xs muted" onClick={() => { setAccount(""); setSelectedId(null); }}>{dict.allAccounts}</button> : null}
-          </div> : <>
-            <p className="mb-3 text-[11px] muted">{dict.tomanUnit}</p>
-            <ReportBarChart buckets={buckets} locale={locale} hidden={hideBalances} selectedId={selectedId} onSelect={id => setSelectedId(current => current === id ? null : id)} />
-            {selected ? <div role="status" className="mt-3 rounded-xl bg-bg p-3 text-center text-sm font-bold" aria-live="polite">
-              {money(selected.amount)}
+          </section>
+        ) : (
+          <section id="report-chart" className="card scroll-mt-4 p-4" aria-label={fa ? "نمودار گزارش" : "Report chart"}>
+            {range.period === "month" || range.period === "year" ? <div className="mb-4 [&>div]:mt-0">
+              <ReportComparison current={total} previous={prior} mode={mode} locale={locale} hidden={hideBalances} />
             </div> : null}
-          </>}
-        </section>
+            {rows.length === 0 ? <div className="rounded-xl bg-bg px-3 py-6 text-center">
+              <p className="text-sm muted">{noTransactions}</p>
+              <button type="button" className="accent-btn mt-3 rounded-lg px-4 py-2 text-xs font-semibold" onClick={() => changeRange(shiftReportRange(range, -1))}>{dict.prevPeriod}</button>
+              {account ? <button type="button" className="mt-3 block w-full text-xs muted" onClick={() => { setAccount(""); setSelectedId(null); }}>{dict.allAccounts}</button> : null}
+            </div> : <>
+              <p className="mb-3 text-[11px] muted">{dict.tomanUnit}</p>
+              <ReportBarChart buckets={buckets} locale={locale} hidden={hideBalances} selectedId={selectedId} onSelect={id => setSelectedId(current => current === id ? null : id)} />
+              {selected ? <div role="status" className="mt-3 rounded-xl bg-bg p-3 text-center text-sm font-bold" aria-live="polite">
+                {money(selected.amount)}
+              </div> : null}
+            </>}
+          </section>
+        )}
         {rows.length > 0 ? <section className="card mt-3 space-y-3 p-4" aria-label={fa ? "تراکنش‌های بازه" : "Period transactions"}>
           <div className="flex items-center justify-between gap-2 text-sm font-semibold">
             <h2>{fa ? "تراکنش‌های بازه" : "Period transactions"} <span className="muted text-xs">({formatGrouped(rows.length, locale)})</span></h2>

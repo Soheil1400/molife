@@ -5,6 +5,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Snackbar } from "@/component/snackbar";
 import { TxDeleteDrawer } from "@/component/transaction/tx-delete-drawer";
 import { TxEditDrawer } from "@/component/transaction/tx-edit-drawer";
+import { TxRevertDrawer } from "@/component/transaction/tx-revert-drawer";
 import { api } from "@/utils/client";
 import { invalidateTransactionQueries } from "@/utils/queries";
 import { isLockedTx } from "@/utils/tx-meta";
@@ -34,7 +35,6 @@ export function useTxManage(locale: Locale, dict: Dictionary) {
   }
 
   function startEdit(tx: HomeTx) {
-    if (isLockedTx(tx)) return;
     setSelected(tx);
     setEditOpen(true);
     requestAnimationFrame(() => setEditVisible(true));
@@ -49,7 +49,6 @@ export function useTxManage(locale: Locale, dict: Dictionary) {
   }
 
   function startDelete(tx: HomeTx) {
-    if (isLockedTx(tx)) return;
     setSelected(tx);
     setDeleteOpen(true);
     requestAnimationFrame(() => setDeleteVisible(true));
@@ -73,6 +72,28 @@ export function useTxManage(locale: Locale, dict: Dictionary) {
     onError: () => showSnack(dict.error, "err"),
   });
 
+  const revertTx = useMutation({
+    mutationFn: ({ id, refund }: { id: string; refund: boolean }) =>
+      api(`/api/transactions/${id}/revert`, {
+        method: "POST",
+        body: JSON.stringify({ refund }),
+      }),
+    onSuccess: async (_data, variables) => {
+      await invalidateTransactionQueries(queryClient);
+      closeDelete();
+      showSnack(
+        locale === "fa"
+          ? variables.refund
+            ? "پرداخت برگشت خورد و مبلغ به حساب عودت شد"
+            : "پرداخت بدون تغییر موجودی به حالت پرداخت‌نشده برگشت"
+          : variables.refund
+            ? "Payment reverted and refunded to account"
+            : "Payment reverted without refund",
+      );
+    },
+    onError: () => showSnack(dict.error, "err"),
+  });
+
   const drawers = (
     <>
       {editOpen && selected ? (
@@ -90,12 +111,23 @@ export function useTxManage(locale: Locale, dict: Dictionary) {
         />
       ) : null}
       {deleteOpen && selected ? (
-        <TxDeleteDrawer
-          visible={deleteVisible}
-          dict={dict}
-          onClose={closeDelete}
-          onConfirm={() => deleteTx.mutate(selected.id)}
-        />
+        isLockedTx(selected) ? (
+          <TxRevertDrawer
+            visible={deleteVisible}
+            locale={locale}
+            dict={dict}
+            pending={revertTx.isPending}
+            onClose={closeDelete}
+            onConfirm={(refund) => revertTx.mutate({ id: selected.id, refund })}
+          />
+        ) : (
+          <TxDeleteDrawer
+            visible={deleteVisible}
+            dict={dict}
+            onClose={closeDelete}
+            onConfirm={() => deleteTx.mutate(selected.id)}
+          />
+        )
       ) : null}
       {snack ? <Snackbar snack={snack} /> : null}
     </>

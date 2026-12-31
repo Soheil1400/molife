@@ -1,6 +1,6 @@
 "use client";
 
-import { Pencil } from "lucide-react";
+import { Pencil, RotateCcw } from "lucide-react";
 import { TrashButton } from "@/component/action-icons";
 import { BankIcon } from "@/component/bank-icon";
 import { ProviderIcon } from "@/component/provider-icon";
@@ -77,18 +77,27 @@ export function TxRow({
               className="card accent-toggle flex h-8 w-8 items-center justify-center transition-colors disabled:opacity-40"
               aria-label={dict.editTransaction}
               aria-expanded={editOpen}
-              disabled={locked}
               onClick={() => onEdit?.(tx)}
             >
               <Pencil size={14} />
             </button>
-            <TrashButton
-              className="card flex h-8 w-8 items-center justify-center text-danger disabled:opacity-40"
-              aria-label={dict.delete}
-              disabled={locked}
-              onClick={() => onDelete?.(tx)}
-              size={14}
-            />
+            {locked ? (
+              <button
+                type="button"
+                className="card flex h-8 w-8 items-center justify-center text-warning"
+                aria-label={locale === "fa" ? "بازگرداندن پرداخت" : "Revert payment"}
+                onClick={() => onDelete?.(tx)}
+              >
+                <RotateCcw size={14} />
+              </button>
+            ) : (
+              <TrashButton
+                className="card flex h-8 w-8 items-center justify-center text-danger disabled:opacity-40"
+                aria-label={dict.delete}
+                onClick={() => onDelete?.(tx)}
+                size={14}
+              />
+            )}
           </>
         ) : null}
       </div>

@@ -22,20 +22,40 @@ export async function PATCH(
     where: { id, userId: user.userId },
   });
   if (!existing) return Response.json({ error: "notFound" }, { status: 404 });
-  if (existing.installmentPlanId || existing.loanPlanId) {
-    return Response.json({ error: "locked" }, { status: 403 });
-  }
-
   const body = await request.json().catch(() => null);
-  const type = parseType(body?.type, existing.type);
-  const amount = Math.round(Number(body?.amount ?? existing.amount));
-  const quantity = Number(body?.quantity ?? existing.quantity) || 1;
-  if (amount <= 0) return Response.json({ error: "invalid" }, { status: 400 });
-
   const today = getJalaliParts();
   const year = Number(body?.year) || existing.jalaliYear || today.year;
   const month = Number(body?.month) || existing.jalaliMonth || today.month;
   const day = Number(body?.day) || existing.jalaliDay || today.day;
+
+  if (existing.installmentPlanId || existing.loanPlanId) {
+    if (
+      !Number.isInteger(year) ||
+      !Number.isInteger(month) ||
+      !Number.isInteger(day) ||
+      year < 1300 ||
+      month < 1 ||
+      month > 12 ||
+      day < 1 ||
+      day > 31
+    ) {
+      return Response.json({ error: "invalid" }, { status: 400 });
+    }
+    const transaction = await prisma.transaction.update({
+      where: { id },
+      data: {
+        date: jalaliToDate(year, month, day),
+        jalaliYear: year,
+        jalaliMonth: month,
+        jalaliDay: day,
+      },
+    });
+    return Response.json({ transaction });
+  }
+  const type = parseType(body?.type, existing.type);
+  const amount = Math.round(Number(body?.amount ?? existing.amount));
+  const quantity = Number(body?.quantity ?? existing.quantity) || 1;
+  if (amount <= 0) return Response.json({ error: "invalid" }, { status: 400 });
 
   if (type === "transfer") {
     const fromAccountId = await ownedAccountId(

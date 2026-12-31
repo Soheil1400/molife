@@ -15,6 +15,7 @@ import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from "@/utils/constants";
 import { formatInputAmount, parseAmount } from "@/utils/format";
 import { persistLastAccountId } from "@/utils/last-account";
 import { bankAccountsQuery, invalidateTransactionQueries, queryKeys } from "@/utils/queries";
+import { isLockedTx } from "@/utils/tx-meta";
 import type { BankAccountInput } from "@/model/bank-account";
 import { useJalaliToday } from "@/utils/use-jalali-today";
 import type { Locale } from "@/model/constants";
@@ -47,6 +48,7 @@ export function TxEditDrawer({
   const accounts = accountsQuery.data?.accounts ?? [];
   const [step, setStep] = useState<EditStep>("details");
   const type = tx.type;
+  const locked = isLockedTx(tx);
   const [accountId, setAccountId] = useState<string | null>(tx.accountId ?? null);
   const [toAccountId, setToAccountId] = useState<string | null>(tx.toAccountId ?? null);
   const [addingAccount, setAddingAccount] = useState(false);
@@ -68,10 +70,10 @@ export function TxEditDrawer({
 
   const steps = useMemo<EditStep[]>(() => {
     if (step === "date") return ["details", "date"];
-    if (type === "transfer") return ["details"];
+    if (locked || type === "transfer") return ["details"];
     if (step === "newCategory") return ["details", "category", "newCategory"];
     return ["details", "category"];
-  }, [step, type]);
+  }, [locked, step, type]);
   const stepIndex = Math.max(0, steps.indexOf(step));
 
   const [syncedSource, setSyncedSource] = useState({ tx, locale });
@@ -106,20 +108,24 @@ export function TxEditDrawer({
     mutationFn: () =>
       api(`/api/transactions/${tx.id}`, {
         method: "PATCH",
-        body: JSON.stringify({
-          type,
-          name: type === "transfer" ? name.trim() || dict.transferBetweenAccounts : name,
-          amount: parseAmount(amount),
-          category,
-          year,
-          month,
-          day,
-          accountId,
-          toAccountId: type === "transfer" ? toAccountId : null,
-        }),
+        body: JSON.stringify(
+          locked
+            ? { year, month, day }
+            : {
+                type,
+                name: type === "transfer" ? name.trim() || dict.transferBetweenAccounts : name,
+                amount: parseAmount(amount),
+                category,
+                year,
+                month,
+                day,
+                accountId,
+                toAccountId: type === "transfer" ? toAccountId : null,
+              },
+        ),
       }),
     onSuccess: async () => {
-      persistLastAccountId(accountId);
+      if (!locked) persistLastAccountId(accountId);
       await invalidateTransactionQueries(queryClient);
       onSaved();
     },
@@ -139,6 +145,14 @@ export function TxEditDrawer({
 
   function onSubmit(event: FormEvent) {
     event.preventDefault();
+    if (locked) {
+      if (!year || !month || !day) {
+        onError(dict.required);
+        return;
+      }
+      saveTx.mutate();
+      return;
+    }
     if (parseAmount(amount) <= 0 || !year || !month || !day || (type !== "transfer" && !name.trim())) {
       onError(dict.required);
       return;
@@ -237,6 +251,7 @@ export function TxEditDrawer({
                       toAccountId={toAccountId}
                       hideBalances={hideBalances}
                       originalTx={tx}
+                      locked={locked}
                       onAccountId={setAccountId}
                       onToAccountId={setToAccountId}
                       onAddAccount={() => setAddingAccount(true)}
