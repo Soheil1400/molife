@@ -1,12 +1,13 @@
 import { prisma } from "@/server/prisma";
 import { requireUser } from "@/server/require-user";
 import { canUseTransactionCategory } from "@/server/transaction-categories";
-import { resolvePostedAccountId } from "@/server/tx-ledger";
+import { applyBalanceDeltas, resolvePostedAccountId } from "@/server/tx-ledger";
 import { jalaliToDate } from "@/utils/jalali";
 import {
   buildInstallmentSchedule,
   isInstallmentPlanType,
   isInstallmentProvider,
+  paysFirstInstallmentImmediately,
 } from "@/utils/installments";
 
 export async function GET() {
@@ -81,6 +82,8 @@ export async function POST(request: Request) {
   }
 
   const accountId = await resolvePostedAccountId(user.userId, body?.accountId);
+  const payFirstNow = paysFirstInstallmentImmediately(provider, planType);
+  const now = new Date();
   const plan = await prisma.$transaction(async (tx) => {
     const created = await tx.installmentPlan.create({
       data: {
@@ -110,11 +113,18 @@ export async function POST(request: Request) {
             provider,
             planType,
             accountId,
+            ...(payFirstNow && item.index === 1 ? { installmentPaidAt: now } : {}),
           })),
         },
       },
       include: { transactions: true },
     });
+    if (payFirstNow) {
+      const firstInstallment = created.transactions.find((item) => item.installmentIndex === 1);
+      if (firstInstallment) {
+        await applyBalanceDeltas(tx, user.userId, firstInstallment, 1);
+      }
+    }
     return created;
   });
 

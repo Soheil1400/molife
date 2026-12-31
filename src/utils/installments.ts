@@ -33,6 +33,17 @@ export function plansForProvider(provider: InstallmentProvider) {
   return PROVIDER_PLANS[provider];
 }
 
+export function paysFirstInstallmentImmediately(
+  provider: InstallmentProvider,
+  planType: InstallmentPlanType,
+) {
+  return (
+    (provider === "digipay" && planType === "four_online") ||
+    (provider === "snapp" && planType === "four_online") ||
+    (provider === "torob" && planType === "four")
+  );
+}
+
 export function splitAmount(total: number, count: number) {
   const base = Math.floor(total / count);
   const amounts = Array.from({ length: count }, () => base);

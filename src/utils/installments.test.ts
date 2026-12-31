@@ -3,6 +3,7 @@ import {
   buildInstallmentSchedule,
   isInstallmentPlanType,
   isInstallmentProvider,
+  paysFirstInstallmentImmediately,
   plansForProvider,
   splitAmount,
 } from "@/utils/installments";
@@ -17,6 +18,12 @@ describe("installments", () => {
     expect(isInstallmentProvider("other")).toBe(false);
     expect(isInstallmentPlanType("four_online")).toBe(true);
     expect(plansForProvider("tara")).toEqual(["two", "three"]);
+    expect(paysFirstInstallmentImmediately("digipay", "four_online")).toBe(true);
+    expect(paysFirstInstallmentImmediately("snapp", "four_online")).toBe(true);
+    expect(paysFirstInstallmentImmediately("torob", "four")).toBe(true);
+    expect(paysFirstInstallmentImmediately("snapp", "four_store")).toBe(false);
+    expect(paysFirstInstallmentImmediately("digipay", "single")).toBe(false);
+    expect(paysFirstInstallmentImmediately("tara", "two")).toBe(false);
   });
 
   it("splits amounts and keeps the remainder on the last due", () => {
