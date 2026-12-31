@@ -1,7 +1,8 @@
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { LoanHub } from "@/component/loans/loan-hub";
 
-export default async function LoansPage({ searchParams }: {
+async function LoansRedirect({ searchParams }: {
   searchParams: Promise<{ bank?: string | string[]; rate?: string | string[] }>;
 }) {
   const { bank, rate } = await searchParams;
@@ -11,5 +12,18 @@ export default async function LoansPage({ searchParams }: {
     if (typeof rate === "string") params.set("rate", rate);
     redirect(`/loans/active?${params.toString()}`);
   }
-  return <LoanHub />;
+  return null;
+}
+
+export default function LoansPage({ searchParams }: {
+  searchParams: Promise<{ bank?: string | string[]; rate?: string | string[] }>;
+}) {
+  return (
+    <>
+      <Suspense fallback={null}>
+        <LoansRedirect searchParams={searchParams} />
+      </Suspense>
+      <LoanHub />
+    </>
+  );
 }
