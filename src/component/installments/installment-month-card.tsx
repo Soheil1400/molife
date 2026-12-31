@@ -20,6 +20,7 @@ export function InstallmentMonthCard({
   openKeys,
   onToggle,
   onPay,
+  onPayMany,
 }: {
   group: InstallmentMonthGroup;
   locale: Locale;
@@ -30,6 +31,7 @@ export function InstallmentMonthCard({
   openKeys: string[];
   onToggle: (key: string) => void;
   onPay?: (id: string) => void;
+  onPayMany?: (ids: string[]) => void;
 }) {
   return (
     <section className={`card p-5 ${compact ? "text-sm" : ""}`}>
@@ -70,45 +72,111 @@ export function InstallmentMonthCard({
               </button>
               {open ? (
                 <div className="border-t border-line px-3 py-3">
-                  {providerGroup.items.map((tx, index) => {
-                    const paid = Boolean(tx.installmentPaidAt);
-                    const overdueDays = !paid && today ? daysPastDue(tx, today) : 0;
-                    const remainingDays = !paid && today ? daysUntilDue(tx, today) : 0;
-                    const dueDateLabel = `${formatPlainNumber(tx.jalaliDay, locale)} ${monthLabel(tx.jalaliMonth, locale)}`;
-                    const isSingle = tx.installmentCount === 1 || tx.planType === "single";
-                    return (
-                      <div key={tx.id}>
+                  {(() => {
+                    const isSinglePlan = (tx: (typeof providerGroup.items)[number]) =>
+                      tx.installmentCount === 1 || tx.planType === "single";
+                    const canAggregateSingles =
+                      providerGroup.provider === "snapp" || providerGroup.provider === "digipay";
+                    const singleItems = canAggregateSingles
+                      ? providerGroup.items.filter(isSinglePlan)
+                      : [];
+                    const aggregateSingles = singleItems.length > 1;
+                    const regularItems = aggregateSingles
+                      ? providerGroup.items.filter((tx) => !isSinglePlan(tx))
+                      : providerGroup.items;
+
+                    const rows: Array<{
+                      key: string;
+                      title: string;
+                      badge: string;
+                      amount: number;
+                      paid: boolean;
+                      overdueDays: number;
+                      remainingDays: number;
+                      dueDateLabel: string;
+                      ids: string[];
+                    }> = regularItems.map((tx) => {
+                      const paid = Boolean(tx.installmentPaidAt);
+                      const overdueDays = !paid && today ? daysPastDue(tx, today) : 0;
+                      const remainingDays = !paid && today ? daysUntilDue(tx, today) : 0;
+                      const isSingle = isSinglePlan(tx);
+                      return {
+                        key: tx.id,
+                        title: tx.name,
+                        badge: isSingle
+                          ? dict.planSingle
+                          : `${dict.installmentOf} ${formatPlainNumber(tx.installmentIndex ?? 1, locale)}`,
+                        amount: tx.amount,
+                        paid,
+                        overdueDays,
+                        remainingDays,
+                        dueDateLabel: `${formatPlainNumber(tx.jalaliDay, locale)} ${monthLabel(tx.jalaliMonth, locale)}`,
+                        ids: [tx.id],
+                      };
+                    });
+
+                    if (aggregateSingles) {
+                      const first = singleItems[0];
+                      const unpaidIds = singleItems
+                        .filter((tx) => !tx.installmentPaidAt)
+                        .map((tx) => tx.id);
+                      const paid = unpaidIds.length === 0;
+                      const overdueDays = !paid && today ? daysPastDue(first, today) : 0;
+                      const remainingDays = !paid && today ? daysUntilDue(first, today) : 0;
+                      const totalAmount = singleItems.reduce((sum, tx) => sum + tx.amount, 0);
+                      rows.push({
+                        key: `${openKey}-single-total`,
+                        title: dict.planSingle,
+                        badge:
+                          locale === "fa"
+                            ? `${formatPlainNumber(singleItems.length, locale)} خرید`
+                            : `${formatPlainNumber(singleItems.length, locale)} items`,
+                        amount: totalAmount,
+                        paid,
+                        overdueDays,
+                        remainingDays,
+                        dueDateLabel: `${formatPlainNumber(first.jalaliDay, locale)} ${monthLabel(first.jalaliMonth, locale)}`,
+                        ids: unpaidIds,
+                      });
+                    }
+
+                    return rows.map((row, index) => (
+                      <div key={row.key}>
                         {index > 0 ? (
                           <div className="mx-4 my-3 h-px bg-line" aria-hidden="true" />
                         ) : null}
                         <div className="space-y-2">
                           <div className="flex items-center justify-between gap-3">
-                            <p className="font-medium">{tx.name}</p>
+                            <p className="font-medium">{row.title}</p>
                             <div className="flex items-center gap-2">
                               <span className={`rounded-full bg-card px-2 py-1 font-semibold ${compact ? "text-[11px]" : "text-xs"}`}>
-                                {isSingle
-                                  ? dict.planSingle
-                                  : `${dict.installmentOf} ${formatPlainNumber(tx.installmentIndex ?? 1, locale)}`}
+                                {row.badge}
                               </span>
                               <p className={`${compact ? "text-xs" : "text-sm"} font-semibold text-ink`}>
-                                {formatToman(tx.amount, locale)}
+                                {formatToman(row.amount, locale)}
                               </p>
                             </div>
                           </div>
                           <PaymentStatusRow
-                            paid={paid}
-                            overdueDays={overdueDays}
-                            remainingDays={remainingDays}
-                            dueDateLabel={dueDateLabel}
+                            paid={row.paid}
+                            overdueDays={row.overdueDays}
+                            remainingDays={row.remainingDays}
+                            dueDateLabel={row.dueDateLabel}
                             paying={Boolean(payingId)}
                             locale={locale}
                             dict={dict}
-                            onPay={onPay ? () => onPay(tx.id) : undefined}
+                            onPay={
+                              row.ids.length > 1 && onPayMany
+                                ? () => onPayMany(row.ids)
+                                : onPay && row.ids.length === 1
+                                  ? () => onPay(row.ids[0])
+                                  : undefined
+                            }
                           />
                         </div>
                       </div>
-                    );
-                  })}
+                    ));
+                  })()}
                 </div>
               ) : null}
             </div>

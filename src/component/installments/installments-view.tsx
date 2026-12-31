@@ -27,7 +27,7 @@ export function InstallmentsView() {
   const [openKeys, setOpenKeys] = useState<string[]>([]);
   const [statusOpen, setStatusOpen] = useState(false);
   const [statusVisible, setStatusVisible] = useState(false);
-  const [payingId, setPayingId] = useState<string | null>(null);
+  const [payingIds, setPayingIds] = useState<string[]>([]);
   const [payVisible, setPayVisible] = useState(false);
   const [snack, setSnack] = useState<Snack | null>(null);
   const snackTimer = useRef<number | null>(null);
@@ -66,11 +66,14 @@ export function InstallmentsView() {
   }
 
   const payInstallment = useMutation({
-    mutationFn: ({ id, accountId }: { id: string; accountId: string | null }) =>
-      api(`/api/installments/${encodeURIComponent(id)}/pay`, {
-        method: "POST",
-        body: JSON.stringify({ accountId }),
-      }),
+    mutationFn: async ({ ids, accountId }: { ids: string[]; accountId: string | null }) => {
+      for (const id of ids) {
+        await api(`/api/installments/${encodeURIComponent(id)}/pay`, {
+          method: "POST",
+          body: JSON.stringify({ accountId }),
+        });
+      }
+    },
     onSuccess: async (_data, variables) => {
       persistLastAccountId(variables.accountId);
       await invalidateTransactionQueries(queryClient);
@@ -96,15 +99,15 @@ export function InstallmentsView() {
     window.setTimeout(() => setStatusOpen(false), 280);
   }
 
-  function askPay(id: string) {
-    if (payInstallment.isPending) return;
-    setPayingId(id);
+  function askPay(ids: string[]) {
+    if (payInstallment.isPending || ids.length === 0) return;
+    setPayingIds(ids);
     requestAnimationFrame(() => setPayVisible(true));
   }
 
   function closePay() {
     setPayVisible(false);
-    window.setTimeout(() => setPayingId(null), 280);
+    window.setTimeout(() => setPayingIds([]), 280);
   }
 
   if (loading) {
@@ -154,10 +157,15 @@ export function InstallmentsView() {
                 locale={locale}
                 dict={dict}
                 today={today}
-                payingId={payInstallment.isPending ? payInstallment.variables?.id ?? payingId : null}
+                payingId={
+                  payInstallment.isPending
+                    ? payInstallment.variables?.ids[0] ?? payingIds[0] ?? null
+                    : null
+                }
                 openKeys={openKeys}
                 onToggle={toggle}
-                onPay={askPay}
+                onPay={(id) => askPay([id])}
+                onPayMany={(ids) => askPay(ids)}
               />
             ))
           )}
@@ -174,7 +182,7 @@ export function InstallmentsView() {
         />
       ) : null}
 
-      {payingId ? (
+      {payingIds.length > 0 ? (
         <PaymentAccountDrawer
           visible={payVisible}
           accounts={accounts}
@@ -184,8 +192,8 @@ export function InstallmentsView() {
           pending={payInstallment.isPending}
           onClose={closePay}
           onPick={(accountId) => {
-            if (!payingId || payInstallment.isPending) return;
-            payInstallment.mutate({ id: payingId, accountId });
+            if (payingIds.length === 0 || payInstallment.isPending) return;
+            payInstallment.mutate({ ids: payingIds, accountId });
           }}
         />
       ) : null}

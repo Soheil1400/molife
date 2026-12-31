@@ -83,6 +83,8 @@ export function TxDetailsStep({
   const custom = useTxCategories().get(category);
   const isTransfer = txType === "transfer";
   const parsedAmount = parseAmount(amount);
+  const effectiveAmount =
+    isInstallment && schedule.length > 0 ? schedule[0].amount : parsedAmount;
   const selected = accounts.find((account) => account.id === accountId) ?? null;
   const destination = accounts.find((account) => account.id === toAccountId) ?? null;
   const selectedBalance = selected ? restoredAccountBalance(selected.balance, selected.id, originalTx) : "0";
@@ -206,12 +208,12 @@ export function TxDetailsStep({
       )}
       {showAccounts ? (
         <div className="space-y-1">
-          {selected && parsedAmount > 0 ? (
+          {selected && effectiveAmount > 0 ? (
             <p className="muted text-xs leading-5">
               {dict.balanceAfterTx}:{" "}
               {hideBalances
                 ? BANK_BALANCE_MASK
-                : `${formatBankBalance(previewBalanceAfter(selectedBalance, txType, parsedAmount), locale)} ${dict.tomanUnit}`}
+                : `${formatBankBalance(previewBalanceAfter(selectedBalance, txType, effectiveAmount), locale)} ${dict.tomanUnit}`}
             </p>
           ) : null}
           {isTransfer && destination && parsedAmount > 0 ? (
@@ -222,7 +224,7 @@ export function TxDetailsStep({
                 : `${formatBankBalance(previewBalanceAfter(destinationBalance, "transfer", parsedAmount, "destination"), locale)} ${dict.tomanUnit}`}
             </p>
           ) : null}
-          {selected && parsedAmount > 0 && (txType === "expense" || txType === "transfer") && exceedsBalance(selectedBalance, parsedAmount) ? (
+          {selected && effectiveAmount > 0 && (txType === "expense" || txType === "transfer") && exceedsBalance(selectedBalance, effectiveAmount) ? (
             <p className="text-xs text-warning">{dict.insufficientBalance}</p>
           ) : null}
         </div>
