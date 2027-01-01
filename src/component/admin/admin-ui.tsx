@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, RotateCw, Search, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Search, X } from "lucide-react";
 import type { CatalogState } from "@/model/admin";
 
 export const control = "rounded-xl border border-line bg-bg px-3 py-2 text-sm text-ink outline-none focus-visible:border-accent disabled:opacity-50";
@@ -39,9 +39,7 @@ export function SearchField({ value, onChange, placeholder }: { value: string; o
 export function Empty({ text = "موردی پیدا نشد." }: { text?: string }) {
   return <div className="p-12 text-center text-sm text-muted">{text}</div>;
 }
-export function Busy() {
-  return <div className="card flex min-h-40 items-center justify-center gap-2 p-8 text-sm text-muted"><RotateCw size={17} className="animate-spin" /> در حال دریافت اطلاعات…</div>;
-}
+export { Busy } from "./admin-loading";
 export function ErrorBox({ message, retry }: { message: string; retry?: () => void }) {
   return <div role="alert" className="card flex items-center justify-between gap-3 p-4 text-sm text-danger">
     {message}{retry ? <button className={actionButton} onClick={retry}>تلاش مجدد</button> : null}

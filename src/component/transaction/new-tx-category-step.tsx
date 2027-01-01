@@ -30,6 +30,7 @@ export function NewTxCategoryStep({
     }),
     onSuccess: ({ category }) => {
       client.setQueryData<{ categories: CustomTransactionCategory[] }>(transactionCategoriesKey, (previous) => ({
+        ...previous,
         categories: [...(previous?.categories ?? []).filter((item) => item.id !== category.id), category],
       }));
       void client.invalidateQueries({ queryKey: transactionCategoriesKey });

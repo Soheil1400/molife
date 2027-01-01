@@ -1,5 +1,5 @@
 import { adminJson, requireAdmin, sameOriginAdminMutation } from "@/server/admin/auth";
-import { changeCatalog, isCatalogScope, listManagedCatalog } from "@/server/admin/catalog";
+import { changeCatalog, isCatalogScope, listManagedCatalog, saveGlobalCategory } from "@/server/admin/catalog";
 import { adminOverview, changeUser, getAdminUserDetails, listAdminUsers, ADMIN_PAGE_SIZE } from "@/server/admin/users";
 import { USER_SECTIONS, type UserSection } from "@/model/admin";
 import { prisma } from "@/server/prisma";
@@ -48,7 +48,9 @@ export async function POST(request: Request) {
     if (body.action === "suspend" || body.action === "restore" || body.action === "deleteUser") {
       ok = await changeUser(admin.userId, body.id, body.action, typeof body.confirmation === "string" ? body.confirmation : undefined);
     } else if (isCatalogScope(body.scope)) {
-      if (body.action === "state" && ["visible", "hidden", "archived"].includes(body.state)) {
+      if ((body.scope === "expenseCategory" || body.scope === "incomeCategory") && (body.action === "createCategory" || body.action === "editCategory")) {
+        ok = await saveGlobalCategory(admin.userId, body.scope, body.id, body.action, body.metadata);
+      } else if (body.action === "state" && ["visible", "hidden", "archived"].includes(body.state)) {
         ok = await changeCatalog(admin.userId, body.scope, body.id, { action: "state", state: body.state });
       } else if (body.action === "move" && (body.direction === "up" || body.direction === "down")) {
         ok = await changeCatalog(admin.userId, body.scope, body.id, { action: "move", direction: body.direction });

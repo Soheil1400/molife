@@ -65,7 +65,7 @@ export function TxEditDrawer({
   const rtl = locale === "fa";
   const categories = [
     ...(type === "income" ? builtIn.income : builtIn.expense),
-    ...[...custom.values()].filter((item) => item.type === type).map((item) => item.id),
+    ...[...custom.values()].filter((item) => !item.isGlobal && item.type === type).map((item) => item.id),
   ];
 
   const steps = useMemo<EditStep[]>(() => {

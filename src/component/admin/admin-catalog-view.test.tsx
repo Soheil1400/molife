@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AdminCatalogView } from "./admin-catalog-view";
@@ -12,6 +12,30 @@ vi.mock("./admin-data", () => ({
 }));
 afterEach(() => { cleanup(); mutate.mockClear(); });
 describe("admin catalog controls", () => {
+  it.each(["marketItem", "marketCategory", "bank", "loanOffer", "collateralCategory", "collateralOffer", "expenseCategory", "incomeCategory"] as const)("supports drag ordering in %s", scope => {
+    render(<AdminCatalogView scope={scope} />);
+    const target = screen.getByText("اتریوم").closest("tr")!;
+    const dataTransfer = { setData: vi.fn(), effectAllowed: "", dropEffect: "" };
+    fireEvent.dragStart(screen.getByLabelText("جابه‌جایی بیت‌کوین"), { dataTransfer });
+    fireEvent.dragOver(target, { dataTransfer });
+    fireEvent.drop(target, { dataTransfer });
+    expect(mutate).toHaveBeenCalledWith({ action: "position", scope, id: "btc", position: 2 });
+    expect(screen.queryByRole("spinbutton")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "انتقال به بالا" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "انتقال به پایین" })).not.toBeInTheDocument();
+  });
+  it("aligns actions with the left edge of the table", () => {
+    render(<AdminCatalogView scope="expenseCategory" />);
+    expect(screen.getByRole("columnheader", { name: "عملیات" })).toHaveStyle({ textAlign: "left" });
+    const cell = screen.getAllByRole("button", { name: "ویرایش" })[0].closest("td")!;
+    expect(cell).toHaveStyle({ textAlign: "left" });
+    expect(cell.firstElementChild).toHaveStyle({ justifyContent: "flex-end" });
+  });
+  it("shows icons and category editing controls", () => {
+    render(<AdminCatalogView scope="expenseCategory" />);
+    expect(screen.getByRole("button", { name: "افزودن دسته" })).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "ویرایش" })).toHaveLength(2);
+  });
   it("filters the catalog and sends an explicit hide or restore action", async () => {
     render(<AdminCatalogView scope="marketItem" />);
     const user = userEvent.setup();
@@ -23,7 +47,7 @@ describe("admin catalog controls", () => {
     const eth = screen.getByText("اتریوم").closest("tr")!;
     await user.click(within(eth).getByRole("button", { name: "نمایش" }));
     expect(mutate).toHaveBeenCalledWith({ action: "state", scope: "marketItem", id: "eth", state: "visible" }, expect.anything());
-    await user.click(within(eth).getByRole("button", { name: "انتقال به بالا" }));
-    expect(mutate).toHaveBeenCalledWith({ action: "move", scope: "marketItem", id: "eth", direction: "up" });
+    fireEvent.keyDown(within(eth).getByRole("button", { name: "جابه‌جایی اتریوم" }), { altKey: true, key: "ArrowUp" });
+    expect(mutate).toHaveBeenCalledWith({ action: "position", scope: "marketItem", id: "eth", position: 1 });
   });
 });

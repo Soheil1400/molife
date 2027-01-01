@@ -35,7 +35,7 @@ export function AdminUsersView({ onSelect }: { onSelect: (id: string) => void })
       <>
         <div className="overflow-x-auto">
           <table className="w-full text-start text-sm">
-            <thead className={tableHead}><tr><th className="px-5 py-3 text-start">کاربر</th><th className="px-3 py-3 text-start">وضعیت</th><th className="px-3 py-3 text-start">تاریخ عضویت</th><th className="px-3 py-3 text-start">حساب‌ها</th><th className="px-3 py-3 text-start">تراکنش‌ها</th><th className="px-5 py-3 text-start">عملیات</th></tr></thead>
+            <thead className={tableHead}><tr><th className="px-5 py-3 text-start">کاربر</th><th className="px-3 py-3 text-start">وضعیت</th><th className="px-3 py-3 text-start">تاریخ عضویت</th><th className="px-3 py-3 text-start">حساب‌ها</th><th className="px-3 py-3 text-start">تراکنش‌ها</th><th className="px-5 py-3 text-left" style={{ textAlign: "left", width: "1%", whiteSpace: "nowrap" }}>عملیات</th></tr></thead>
             <tbody className="divide-y divide-line">
               {query.data.rows.map(user => <tr key={user.id} className="hover:bg-bg/40">
                 <td className="px-5 py-3"><div className="flex items-center gap-3">
@@ -46,7 +46,7 @@ export function AdminUsersView({ onSelect }: { onSelect: (id: string) => void })
                 <td className="px-3 py-3 whitespace-nowrap text-xs text-muted">{dateFa(user.createdAt)}</td>
                 <td className="px-3 py-3 tabular-nums">{numberFa(user._count.bankAccounts)}</td>
                 <td className="px-3 py-3 tabular-nums">{numberFa(user._count.transactions)}</td>
-                <td className="px-5 py-3"><button className={actionButton} onClick={() => onSelect(user.id)}>مشاهده حساب <ChevronLeft size={15} /></button></td>
+                <td className="px-5 py-3 text-left whitespace-nowrap" style={{ textAlign: "left" }}><button className={actionButton} onClick={() => onSelect(user.id)}>مشاهده حساب <ChevronLeft size={15} /></button></td>
               </tr>)}
             </tbody>
           </table>

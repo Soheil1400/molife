@@ -4,13 +4,15 @@ export const CATALOG_SCOPES = [
 ] as const;
 export type CatalogScope = (typeof CATALOG_SCOPES)[number];
 export type CatalogState = "visible" | "hidden" | "archived";
-export type CatalogPreference = { itemId: string; state: string; sortOrder: number | null };
+export type CatalogPreference = { itemId: string; state: string; sortOrder: number | null; metadata?: unknown };
 export type CatalogEntry = {
   id: string;
   fa: string;
   en: string;
   group?: string;
   logo?: string | null;
+  icon?: string;
+  color?: string;
   detail?: string;
 };
 export type ManagedCatalogEntry = CatalogEntry & { state: CatalogState; sortOrder: number; parentHidden?: boolean };

@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { requireAdmin } from "@/server/admin/auth";
+import { Busy } from "@/component/admin/admin-loading";
 import { AdminDashboard } from "@/component/admin/admin-dashboard";
 import type { Metadata } from "next";
 
@@ -24,5 +25,5 @@ async function AdminGate() {
 }
 
 export default function AdminPage() {
-  return <Suspense fallback={<div className="grid min-h-dvh place-items-center text-muted">در حال بررسی دسترسی…</div>}><AdminGate /></Suspense>;
+  return <Suspense fallback={<Busy fullScreen label="در حال بررسی دسترسی" />}><AdminGate /></Suspense>;
 }

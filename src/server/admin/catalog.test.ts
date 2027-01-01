@@ -37,3 +37,26 @@ describe("administrative catalog state", () => {
     expect(mocks.upsert).toHaveBeenCalledWith(expect.objectContaining({ where: { scope_itemId: { scope: "marketItem", itemId: "btc" } }, update: { sortOrder: 2 } }));
   });
 });
+
+describe("global transaction categories", () => {
+  it("creates a new category with stable ID, metadata and audit, and preserves an existing category ID on edit", async () => {
+    const { saveGlobalCategory } = await import("./catalog");
+    const metadata = { fa: "حیوان خانگی", en: "Pets", icon: "heart", color: "#34d399" };
+    mocks.findMany.mockResolvedValue([]);
+    mocks.upsert.mockClear();
+    expect(await saveGlobalCategory("admin", "expenseCategory", "new", "createCategory", metadata)).toBe(true);
+    expect(mocks.upsert).toHaveBeenCalledWith(expect.objectContaining({
+      create: expect.objectContaining({ scope: "expenseCategory", itemId: expect.stringMatching(/^global-/), metadata }),
+    }));
+    expect(await saveGlobalCategory("admin", "expenseCategory", "daily", "editCategory", metadata)).toBe(true);
+    expect(mocks.upsert).toHaveBeenCalledWith(expect.objectContaining({
+      where: { scope_itemId: { scope: "expenseCategory", itemId: "daily" } }, update: { metadata },
+    }));
+    expect(await saveGlobalCategory("admin", "expenseCategory", "missing", "editCategory", metadata)).toBe(false);
+    expect(await saveGlobalCategory("admin", "expenseCategory", "new", "createCategory", { ...metadata, icon: "bad" })).toBe(false);
+  });
+  it("includes an archived global category in the admin list with its saved name", async () => {
+    mocks.findMany.mockResolvedValue([{ itemId: "global-pets", state: "archived", sortOrder: 20, metadata: { fa: "حیوان خانگی", en: "Pets", icon: "heart", color: "#34d399" } }]);
+    expect((await listManagedCatalog("expenseCategory")).find(item => item.id === "global-pets")).toMatchObject({ fa: "حیوان خانگی", state: "archived", icon: "heart" });
+  });
+});

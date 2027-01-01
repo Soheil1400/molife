@@ -4,13 +4,8 @@ import { Prisma } from "@/generated/prisma/client";
 import { TRANSACTION_CATEGORY_COLORS, TRANSACTION_CATEGORY_ICONS } from "@/model/transaction-category";
 import { prisma } from "@/server/prisma";
 import { requireUser } from "@/server/require-user";
-import { builtInTransactionCategories, transactionCategorySelect } from "@/server/transaction-categories";
-import { t } from "@/utils/i18n";
-import type { Dictionary } from "@/model/i18n";
-
-function normalizedCategoryName(name: string) {
-  return name.normalize("NFKC").replace(/[يى]/g, "ی").replace(/ك/g, "ک").replace(/[\s\u200c]+/g, "").toLowerCase();
-}
+import { transactionCategorySelect } from "@/server/transaction-categories";
+import { globalCategoryEntries, normalizedCategoryName } from "@/server/global-transaction-categories";
 
 export async function GET() {
   const user = await requireUser();
@@ -24,11 +19,15 @@ export async function GET() {
   const [expensePrefs, incomePrefs] = await Promise.all([
     getCatalogPreferences("expenseCategory"), getCatalogPreferences("incomeCategory"),
   ]);
+  const expense = globalCategoryEntries("expense", expensePrefs);
+  const income = globalCategoryEntries("income", incomePrefs);
   const builtIn = {
-    expense: visibleCatalog(builtInTransactionCategories("expense"), id => id, expensePrefs),
-    income: visibleCatalog(builtInTransactionCategories("income"), id => id, incomePrefs),
+    expense: visibleCatalog(expense, item => item.id, expensePrefs).map(item => item.id),
+    income: visibleCatalog(income, item => item.id, incomePrefs).map(item => item.id),
   };
-  return Response.json({ categories, builtIn }, { headers: { "Cache-Control": "no-store" } });
+  const global = [...expense.filter(item => item.overridden).map(item => ({ ...item, type: "expense" })),
+    ...income.filter(item => item.overridden).map(item => ({ ...item, type: "income" }))];
+  return Response.json({ categories, builtIn, global }, { headers: { "Cache-Control": "no-store" } });
 }
 
 export async function POST(request: Request) {
@@ -48,9 +47,9 @@ export async function POST(request: Request) {
     return Response.json({ error: "invalid" }, { status: 400 });
   }
 
-  const duplicatesBuiltIn = builtInTransactionCategories(type).some((key) =>
-    (["fa", "en"] as const).some((locale) => normalizedCategoryName(t(locale)[key as keyof Dictionary]) === normalizedName),
-  );
+  const preferences = await getCatalogPreferences(type === "expense" ? "expenseCategory" : "incomeCategory");
+  const duplicatesBuiltIn = globalCategoryEntries(type, preferences).some(item =>
+    [item.fa, item.en].some(label => normalizedCategoryName(label) === normalizedName));
   if (duplicatesBuiltIn) return Response.json({ error: "duplicateCategory" }, { status: 409 });
 
   try {

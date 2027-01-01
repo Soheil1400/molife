@@ -1,3 +1,4 @@
+import { parseCategoryMetadata } from "@/server/global-transaction-categories";
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/server/prisma";
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from "@/utils/constants";
@@ -9,6 +10,14 @@ export async function canUseTransactionCategory(userId: string, type: string, ca
   if (type !== "income" && type !== "expense") return false;
   if (builtInTransactionCategories(type).includes(category)) return true;
 
+  if (category.startsWith("global-")) {
+    const pref = await client.catalogPreference.findUnique({
+      where: { scope_itemId: { scope: type === "expense" ? "expenseCategory" : "incomeCategory", itemId: category } },
+      select: { metadata: true },
+    });
+    // Existing and offline transactions keep their category even after an archive.
+    return Boolean(parseCategoryMetadata(pref?.metadata));
+  }
   return Boolean(await client.transactionCategory.findFirst({
     where: { id: category, userId, type },
     select: { id: true },

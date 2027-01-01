@@ -18,5 +18,6 @@ describe("global category metadata", () => {
     expect(parseCategoryMetadata({ ...metadata, icon: "bad" })).toBeNull();
     expect(parseCategoryMetadata({ ...metadata, en: "" })).toBeNull();
     expect(parseCategoryMetadata(metadata)).toEqual(metadata);
+    expect(parseCategoryMetadata({ ...metadata, icon: "pet" })).toEqual({ ...metadata, icon: "pet" });
   });
 });

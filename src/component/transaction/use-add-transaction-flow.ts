@@ -51,7 +51,7 @@ export function useAddTransactionFlow({ onClose }: { onClose: () => void }) {
   const builtIn = useBuiltInCategories();
   const categories = [
     ...(type === "income" ? builtIn.income : builtIn.expense),
-    ...[...custom.values()].filter((item) => item.type === type).map((item) => item.id),
+    ...[...custom.values()].filter((item) => !item.isGlobal && item.type === type).map((item) => item.id),
   ];
   const isInstallment = type === "expense" && payMethod === "installment";
 

@@ -163,7 +163,7 @@ export function SmartPasteView({
   function categoryIdsFor(txType: "expense" | "income"): string[] {
     const builtIn = builtInCategories[txType];
     const customIds = [...customCategories.values()]
-      .filter((item) => item.type === txType)
+      .filter((item) => !item.isGlobal && item.type === txType)
       .map((item) => item.id);
     return [...builtIn, ...customIds];
   }

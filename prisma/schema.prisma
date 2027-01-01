@@ -284,6 +284,7 @@ model CatalogPreference {
   itemId    String
   state     String   @default("visible")
   sortOrder Int?
+  metadata  Json?
   updatedAt DateTime @updatedAt
 
   @@id([scope, itemId])

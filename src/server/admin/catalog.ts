@@ -3,10 +3,9 @@ import { getAllMarketCatalog } from "@/server/market-catalog";
 import { bankCatalogEntries, getAllLoanCatalog } from "@/server/loan-catalog";
 import { getCatalogPreferences } from "@/server/catalog-preferences";
 import { COLLATERAL_KEYS, COLLATERAL_CATEGORIES, COLLATERAL_OFFERS, COLLATERAL_BRANDS } from "@/utils/collateral-loans";
-import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from "@/utils/constants";
+import { randomUUID } from "node:crypto";
+import { globalCategoryEntries, normalizedCategoryName, parseCategoryMetadata } from "@/server/global-transaction-categories";
 import { arrangeCatalog } from "@/utils/catalog-preferences";
-import { t } from "@/utils/i18n";
-import type { Dictionary } from "@/model/i18n";
 import { CATALOG_SCOPES, type CatalogEntry, type CatalogScope, type CatalogState } from "@/model/admin";
 
 export function isCatalogScope(value: unknown): value is CatalogScope {
@@ -43,9 +42,7 @@ async function baseEntries(scope: CatalogScope): Promise<CatalogEntry[]> {
       logo: COLLATERAL_BRANDS[offer.brand].logo,
     }));
     case "expenseCategory":
-    case "incomeCategory": return (scope === "expenseCategory" ? EXPENSE_CATEGORIES : INCOME_CATEGORIES).map(id => ({
-      id, fa: t("fa")[id as keyof Dictionary] ?? id, en: t("en")[id as keyof Dictionary] ?? id,
-    }));
+    case "incomeCategory": return globalCategoryEntries(scope === "expenseCategory" ? "expense" : "income", await getCatalogPreferences(scope));
   }
 }
 
@@ -103,4 +100,28 @@ export async function changeCatalog(actorId: string, scope: CatalogScope, itemId
     await tx.adminAuditLog.create({ data: { actorId, action: change.action === "state" ? change.state : "reorder", target: `${scope}:${itemId}` } });
   }, { isolationLevel: "Serializable", timeout: 30_000 });
   return true;
+}
+
+// Global category names/icons are editable without changing existing transaction IDs.
+export async function saveGlobalCategory(actorId: string, scope: "expenseCategory" | "incomeCategory", itemId: string, action: "createCategory" | "editCategory", input: unknown) {
+  const metadata = parseCategoryMetadata(input);
+  if (!metadata || (action === "createCategory" && !metadata.icon)) return false;
+  return prisma.$transaction(async tx => {
+    const preferences = await tx.catalogPreference.findMany({ where: { scope } });
+    const entries = globalCategoryEntries(scope === "expenseCategory" ? "expense" : "income", preferences);
+    if (action === "editCategory" && !entries.some(item => item.id === itemId)) return false;
+    const labels = [metadata.fa, metadata.en].map(normalizedCategoryName);
+    if (labels.some(label => !label) || entries.some(item => (action === "createCategory" || item.id !== itemId) &&
+      [item.fa, item.en].map(normalizedCategoryName).some(label => labels.includes(label)))) return false;
+    const id = action === "createCategory" ? "global-" + randomUUID() : itemId;
+    const ordered = arrangeCatalog(entries, item => item.id, preferences);
+    const sortOrder = Math.max(-1, ...ordered.map(row => row.sortOrder)) + 1;
+    await tx.catalogPreference.upsert({
+      where: { scope_itemId: { scope, itemId: id } },
+      create: { scope, itemId: id, metadata, ...(action === "createCategory" ? { sortOrder } : {}) },
+      update: { metadata },
+    });
+    await tx.adminAuditLog.create({ data: { actorId, action, target: scope + ":" + id } });
+    return true;
+  }, { isolationLevel: "Serializable", timeout: 30_000 });
 }

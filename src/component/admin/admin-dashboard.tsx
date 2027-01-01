@@ -33,7 +33,7 @@ const nav = [
 type View = "overview" | "users" | "audit" | CatalogScope;
 const auditActions: Record<string, string> = {
   viewUser: "مشاهده جزئیات کاربر", suspend: "تعلیق کاربر", restore: "فعال‌سازی کاربر", deleteUser: "حذف کاربر",
-  visible: "نمایش مورد", hidden: "مخفی کردن مورد", archived: "آرشیو مورد", reorder: "تغییر ترتیب",
+  createCategory: "افزودن دسته", editCategory: "ویرایش دسته", visible: "نمایش مورد", hidden: "مخفی کردن مورد", archived: "آرشیو مورد", reorder: "تغییر ترتیب",
 };
 
 function AuditTable({ rows }: { rows: AdminAuditEntry[] }) {
@@ -134,13 +134,14 @@ export function AdminDashboard({ admin }: { admin: { name: string; email: string
       window.location.assign("/login");
     } catch { setLoggingOut(false); setLogoutError("خروج انجام نشد. دوباره تلاش کنید."); }
   }
-  return <main dir="rtl" className="min-h-dvh min-w-[980px] bg-bg text-ink">
-    <div className="grid min-h-dvh grid-cols-[250px_minmax(0,1fr)]">
-      <aside className="sticky top-0 flex h-dvh flex-col border-e border-line bg-card">
-        <div className="flex items-center gap-3 border-b border-line px-5 py-5"><BrandLogo size={42} />
+  return <main dir="rtl" className="bg-bg text-ink" style={{ minHeight: "100dvh", minWidth: 980 }}>
+    {/* Keep the desktop columns independent of Tailwind's arbitrary grid utility (including stale dev CSS). */}
+    <div style={{ display: "grid", gridTemplateColumns: "240px minmax(0, 1fr)", minHeight: "100dvh" }}>
+      <aside className="border-e border-line bg-card" style={{ position: "sticky", top: 0, alignSelf: "start", height: "100dvh", minHeight: 0, display: "flex", flexDirection: "column", overflow: "hidden" }}>
+        <div className="flex items-center gap-3 border-b border-line px-5 py-5" style={{ flexShrink: 0 }}><BrandLogo size={42} />
           <div><h1 className="text-base font-bold">Molife</h1><p className="text-xs text-muted">پنل مدیریت</p></div>
         </div>
-        <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-5" aria-label="منوی مدیریت">
+        <nav className="space-y-5 px-3 py-5" style={{ flex: "1 1 0%", minHeight: 0, overflowY: "auto" }} aria-label="منوی مدیریت">
           {nav.map(group => <div key={group.title} className="space-y-1">
             <p className="px-3 pb-1 text-[11px] font-semibold text-muted">{group.title}</p>
             {group.items.map(({ id, label, icon: Icon }) => <button key={id} onClick={() => navigate(id)} aria-current={view === id ? "page" : undefined}
@@ -149,14 +150,14 @@ export function AdminDashboard({ admin }: { admin: { name: string; email: string
             </button>)}
           </div>)}
         </nav>
-        <div className="space-y-2 border-t border-line p-3">
+        <div className="space-y-2 border-t border-line p-3" style={{ flexShrink: 0 }}>
           <Link className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-muted hover:bg-bg" href="/home"><ArrowUpLeft size={18} /> ورود به برنامه</Link>
           <button className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-danger hover:bg-bg" onClick={logout} disabled={loggingOut}><LogOut size={18} /> {loggingOut ? "در حال خروج…" : "خروج از حساب"}</button>
           {logoutError && <p role="alert" className="px-3 text-xs text-danger">{logoutError}</p>}
         </div>
       </aside>
-      <div className="min-w-0">
-        <header className="sticky top-0 z-10 flex min-h-20 items-center justify-between gap-4 border-b border-line bg-bg/95 px-7 backdrop-blur-md">
+      <div style={{ minWidth: 0 }}>
+        <header className="z-10 flex items-center justify-between gap-4 border-b border-line bg-bg/95 backdrop-blur-md" style={{ position: "sticky", top: 0, minHeight: 80, paddingInline: 28 }}>
           <div><p className="text-xs text-muted">پنل مدیریت / {label}</p><h2 className="mt-1 text-xl font-bold">{selectedUser ? "جزئیات کاربر" : label}</h2></div>
           <div className="flex items-center gap-3">
             <button className={iconButton} aria-label={theme === "dark" ? "پوسته روشن" : "پوسته تیره"} onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>{theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}</button>
@@ -166,7 +167,7 @@ export function AdminDashboard({ admin }: { admin: { name: string; email: string
             </div>
           </div>
         </header>
-        <div className="mx-auto max-w-[1500px] px-7 py-6">
+        <div style={{ maxWidth: 1500, marginInline: "auto", padding: "24px 28px" }}>
           {view === "overview" ? <Overview navigate={navigate} /> : view === "users" ? selectedUser
             ? <AdminUserView key={selectedUser} id={selectedUser} onBack={() => setSelectedUser(null)} />
             : <AdminUsersView onSelect={setSelectedUser} /> : view === "audit" ? <AuditView /> : <AdminCatalogView key={view} scope={view} />}

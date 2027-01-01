@@ -3,7 +3,7 @@ import { categoryColor } from "@/utils/category-colors";
 import { t } from "@/utils/i18n";
 import type { Dictionary } from "@/model/i18n";
 import type { CatalogPreference } from "@/model/admin";
-import { TRANSACTION_CATEGORY_ICONS, type TransactionType } from "@/model/transaction-category";
+import { GLOBAL_TRANSACTION_CATEGORY_ICONS, type TransactionType } from "@/model/transaction-category";
 
 export type CategoryMetadata = { fa: string; en: string; icon: string; color: string };
 
@@ -13,7 +13,7 @@ export function parseCategoryMetadata(value: unknown): CategoryMetadata | null {
   if (typeof fa !== "string" || typeof en !== "string" || typeof icon !== "string" || typeof color !== "string") return null;
   const cleanFa = fa.trim(), cleanEn = en.trim();
   if (!cleanFa || !cleanEn || cleanFa.length > 40 || cleanEn.length > 40 ||
-      (icon !== "" && !TRANSACTION_CATEGORY_ICONS.some(([id]) => id === icon)) || !/^#[0-9a-f]{6}$/i.test(color)) return null;
+      (icon !== "" && !GLOBAL_TRANSACTION_CATEGORY_ICONS.some(([id]) => id === icon)) || !/^#[0-9a-f]{6}$/i.test(color)) return null;
   return { fa: cleanFa, en: cleanEn, icon, color };
 }
 
