@@ -58,7 +58,7 @@ describe("reports", () => {
     expect(within(transport).getByTestId("report-category-share")).toHaveTextContent("۲۰٪");
     expect(within(daily).getByTestId("report-category-count")).toHaveTextContent("۲ تراکنش");
     expect(within(transport).getByTestId("report-category-count")).toHaveTextContent("۱ تراکنش");
-    expect(within(daily).getByTestId("report-category-top-row")).toHaveTextContent("خرید روزمره");
+    expect(within(daily).getByTestId("report-category-top-row")).toHaveTextContent(dict.daily);
     expect(within(daily).getByTestId("report-category-bottom-row")).toContainElement(within(daily).getByTestId("report-category-count"));
     expect(within(daily).getByTestId("report-category-bottom-row")).toContainElement(within(daily).getByTestId("report-category-share"));
     expect(within(details).queryByText("خرید اول 30000")).not.toBeInTheDocument();
@@ -165,7 +165,8 @@ describe("reports", () => {
     expect(within(yearSlide).queryByRole("button", { name: "۱۴۰۲" })).not.toBeInTheDocument();
     await user.click(within(yearSlide).getByRole("button", { name: "۱۴۰۱" }));
     expect(screen.getByRole("button", { name: /سالانه.*۱۴۰۱/ })).toBeInTheDocument();
-    expect(await screen.findByTestId("report-comparison")).toBeInTheDocument();
+    expect(await screen.findByText("در این بازه تراکنشی ثبت نشده")).toBeInTheDocument();
+    expect(screen.queryByTestId("report-comparison")).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /سالانه.*۱۴۰۱/ }));
     await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: dict.filterMonthly }));
     const monthSlide = screen.getByRole("dialog", { name: "انتخاب ماه" });
@@ -176,6 +177,16 @@ describe("reports", () => {
     await user.click(within(screen.getByRole("dialog", { name: "انتخاب ماه" })).getByRole("button", { name: "دی" }));
     expect(screen.getByRole("button", { name: /ماهانه.*دی ۱۴۰۵/ })).toBeInTheDocument();
     expect(await screen.findByTestId("report-bars")).toBeInTheDocument();
+  });
+  it("shows comparison and twelve monthly bars in a non-empty annual report", async () => {
+    const user = userEvent.setup();
+    mount();
+    await screen.findByTestId("report-bars");
+    await user.click(screen.getByRole("button", { name: /ماهانه/ }));
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: dict.filterYearly }));
+    await user.click(within(screen.getByRole("dialog", { name: "انتخاب سال" })).getByRole("button", { name: "۱۴۰۵" }));
+    expect(await screen.findByTestId("report-comparison")).toBeInTheDocument();
+    expect(within(screen.getByTestId("report-bars")).getAllByRole("button")).toHaveLength(12);
   });
   it("selects both endpoints in one Jalali calendar, highlights the range and applies it", async () => {
     const user = userEvent.setup();

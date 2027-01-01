@@ -28,11 +28,18 @@ describe("live session checks", () => {
     await requireUser();
     expect(updateMany).not.toHaveBeenCalled();
   });
+  it("does not let a presence write failure interrupt a valid session", async () => {
+    findUnique.mockResolvedValue({ ...user, lastSeenAt: new Date(Date.now() - 6 * 60_000) });
+    updateMany.mockRejectedValue(new Error("fixture write failure"));
+    expect(await requireUser()).toMatchObject({ userId: "u" });
+    expect(clearSessionCookie).not.toHaveBeenCalled();
+  });
   it("rejects deleted, suspended and revoked sessions", async () => {
     for (const record of [null, { ...user, disabledAt: new Date() }, { ...user, sessionVersion: 1 }]) {
       findUnique.mockResolvedValue(record);
       expect(await requireUser()).toBeNull();
     }
     expect(clearSessionCookie).toHaveBeenCalledTimes(3);
+    expect(updateMany).not.toHaveBeenCalled();
   });
 });

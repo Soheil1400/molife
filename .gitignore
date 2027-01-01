@@ -49,3 +49,7 @@ next-env.d.ts
 
 .vercel
 .env*
+
+# Local AI metrics and isolated E2E workspace
+.ai-metrics/
+.test-work/

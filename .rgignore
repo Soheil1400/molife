@@ -2,3 +2,7 @@
 src/generated/
 .next/
 node_modules/
+
+# Local AI metrics and isolated E2E workspace
+.ai-metrics/
+.test-work/

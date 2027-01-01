@@ -1,12 +1,13 @@
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { InstallmentMonthCard } from "@/component/installments/installment-month-card";
 import { formatPlainNumber } from "@/utils/format";
 import { t } from "@/utils/i18n";
 import type { InstallmentMonthGroup } from "@/model/installment";
 
 const dict = t("fa");
+afterEach(cleanup);
 
 const group: InstallmentMonthGroup = {
   key: "1405-9",

@@ -4,3 +4,6 @@
 dev.db
 dev.db-journal
 tmp-*
+
+.test-work/
+.ai-metrics/

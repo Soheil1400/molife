@@ -16,6 +16,7 @@ Read this index first, then only the guide for the task. Paths below refer to th
 | Admin dashboard, user activity/password, catalog visibility/order/editing | [ADMIN](ADMIN.md) | `src/component/admin/admin-dashboard.tsx`, `src/app/api/admin/route.ts`, `src/server/admin` |
 | Profile, auth, update, alerts and notifications | [PROFILE](PROFILE.md) | `src/component/profile/profile-view.tsx` |
 | Styling, drawers, buttons, loading, RTL, privacy | [UI_GUIDE](UI_GUIDE.md) | `src/app/globals.css`, `src/component/providers.tsx` |
+| Safe testing, docs validation, AI usage benchmarks | [TESTING](TESTING.md) | `scripts/ai`, `scripts/e2e`, `compose.test.yml`, `.github/workflows/ci.yml` |
 | Generated sources and AI scope | [REPOSITORY_AUDIT](REPOSITORY_AUDIT.md) | `tsconfig.json`, `AGENTS.md` |
 
 ## Project skills (load only what matches)
@@ -47,6 +48,6 @@ Project skills under `.agents/skills/molife-*` are canonical; keep the correspon
 2. Locate a symbol with targeted `rg -n 'symbol' src/component/markets src/utils/market-pages.ts` (adapt paths); read its imports and relevant code range, then its nearest tests.
 3. Edit the smallest coherent boundary. Expand only if data flow or shared invariants require it.
 4. `npm test -- src/utils/format.test.ts` is an example of a focused test; use the tests in each guide. `npx tsc --noEmit` for TS edits; broader tests for shared changes.
-5. Check changed files and summarize verification, known issues and limits. `npm run build` includes migration deploy; use `npm run build:check` for a safe local Next.js build/prerender check without touching the database.
+5. Check changed files and summarize verification, known issues and limits. If a path or documented invariant changed, update the relevant small guide, then run `npm run docs:sync`. `npm run build` includes migration deploy; use `npm run build:check` for a safe local Next.js build/prerender check without touching the database.
 
 Do not read generated client, full lockfile, all brochures/skills, large logs, build output or duplicate sources for routine tasks. Avoid unneeded environment/secret reads.

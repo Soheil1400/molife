@@ -25,7 +25,7 @@ describe("HomeTxList", () => {
     expect(screen.getByRole("link", { name: dict.seeAll })).toHaveAttribute("href", "/stats");
   });
 
-  it("shows edit and delete for a regular transaction and leaves loans locked", () => {
+  it("allows regular transaction deletion but only date editing and payment reversal for loans", () => {
     const regular: HomeTx = {
       id: "1",
       type: "expense",
@@ -52,11 +52,11 @@ describe("HomeTxList", () => {
     const editButtons = screen.getAllByRole("button", { name: dict.editTransaction });
     const deleteButtons = screen.getAllByRole("button", { name: dict.delete });
     expect(editButtons).toHaveLength(2);
-    expect(deleteButtons).toHaveLength(2);
+    expect(deleteButtons).toHaveLength(1);
     expect(editButtons[0]).toBeEnabled();
     expect(deleteButtons[0]).toBeEnabled();
-    expect(editButtons[1]).toBeDisabled();
-    expect(deleteButtons[1]).toBeDisabled();
+    expect(editButtons[1]).toBeEnabled();
+    expect(screen.getByRole("button", { name: "بازگرداندن پرداخت" })).toBeEnabled();
   });
 
   it("renders a transaction row", () => {

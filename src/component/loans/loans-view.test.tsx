@@ -74,11 +74,16 @@ describe("loan payment flow", () => {
     await user.click(pay);
     expect(await screen.findByText(dict.payFromAccount)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /حقوق/ }));
+    await user.click(screen.getByRole("button", { name: /حقوق/, pressed: true }));
+    await user.click(screen.getByRole("button", { name: /۱ آذر/ }));
+    await user.click(screen.getByRole("button", { name: dict.nextPeriod }));
+    await user.click(screen.getByRole("button", { name: "۵" }));
+    await user.click(screen.getAllByRole("button", { name: dict.loanMarkPaid }).at(-1)!);
     await screen.findByText(dict.emptyUpcomingLoans);
-    expect(screen.queryByRole("button", { name: dict.loanMarkPaid })).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("button", { name: dict.loanMarkPaid })).not.toBeInTheDocument());
     expect(apiMock).toHaveBeenCalledWith("/api/loans/installments/payment-1/pay", {
       method: "POST",
-      body: JSON.stringify({ accountId: "acc-1" }),
+      body: JSON.stringify({ accountId: "acc-1", year: 1405, month: 10, day: 5 }),
     });
     await waitFor(() => {
       expect(client.getQueryState(queryKeys.transactions(1405, 10))?.isInvalidated).toBe(true);

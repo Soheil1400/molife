@@ -12,7 +12,12 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "postinstall": "prisma generate",
-    "admin:create": "node scripts/create-admin.mjs"
+    "admin:create": "node scripts/create-admin.mjs",
+    "docs:check": "node scripts/ai/check-docs.mjs",
+    "docs:sync": "node scripts/ai/sync-docs.mjs",
+    "ai:usage": "node scripts/ai/usage.mjs",
+    "test:tooling": "node --test scripts/ai/tooling.test.mjs",
+    "test:e2e": "node scripts/e2e/run.mjs"
   },
   "dependencies": {
     "@dnd-kit/helpers": "^0.5.4",
@@ -37,6 +42,8 @@
     "web-push": "^4.0.0"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.4.3",
+    "@electric-sql/pglite-socket": "0.1.3",
     "@tailwindcss/turbopack": "4.3.3",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^6.9.1",

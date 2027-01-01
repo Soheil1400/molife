@@ -55,7 +55,7 @@ describe("CategoryTxDrawer", () => {
     expect(screen.getByRole("button", { name: dict.delete })).toBeInTheDocument();
   });
 
-  it("disables edit and delete for an installment", () => {
+  it("allows date editing and reversal but not deletion for an installment", () => {
     renderDrawer(
       <CategoryTxDrawer
         visible
@@ -77,8 +77,9 @@ describe("CategoryTxDrawer", () => {
         onClose={() => undefined}
       />,
     );
-    expect(screen.getByRole("button", { name: dict.editTransaction })).toBeDisabled();
-    expect(screen.getByRole("button", { name: dict.delete })).toBeDisabled();
+    expect(screen.getByRole("button", { name: dict.editTransaction })).toBeEnabled();
+    expect(screen.queryByRole("button", { name: dict.delete })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "بازگرداندن پرداخت" })).toBeEnabled();
   });
 
   it("masks the drawer total and transaction amount and disables amount editing when private", () => {

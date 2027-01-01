@@ -1,0 +1,21 @@
+# Development/test only. Not used by the Vercel production build.
+name: molife-test
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: molife_test
+      POSTGRES_USER: molife_test
+      POSTGRES_PASSWORD: molife_test_only
+    ports:
+      - "127.0.0.1:55432:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    volumes:
+      - ./scripts/e2e/init-test-db.sql:/docker-entrypoint-initdb.d/01-test-guard.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "PGPASSWORD=$$POSTGRES_PASSWORD psql -h 127.0.0.1 -U molife_test -d molife_test -Atc 'SELECT token FROM molife_test_guard.identity' | grep -qx molife-disposable-test-v1"]
+      interval: 2s
+      timeout: 3s
+      retries: 25
+    restart: "no"
