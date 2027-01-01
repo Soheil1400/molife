@@ -1,0 +1,46 @@
+.loading,
+.fullScreen {
+  width: 100%;
+  display: grid;
+  place-items: center;
+  min-height: clamp(180px, 55dvh, 580px);
+  color: var(--income);
+}
+
+.fullScreen {
+  min-height: 100dvh;
+}
+
+:global(.dark) .loading,
+:global(.dark) .fullScreen {
+  color: var(--accent);
+}
+
+.spinner {
+  width: 38px;
+  height: 38px;
+  display: block;
+  animation: spin 1.65s linear infinite;
+  transform-origin: center;
+}
+
+.arc {
+  stroke-dasharray: 18 114;
+  stroke-dashoffset: 0;
+  animation: sweep 1.4s ease-in-out infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes sweep {
+  0% { stroke-dasharray: 3 114; stroke-dashoffset: 0; }
+  50% { stroke-dasharray: 76 114; stroke-dashoffset: -14; }
+  100% { stroke-dasharray: 3 114; stroke-dashoffset: -110; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner, .arc { animation: none; }
+  .arc { stroke-dasharray: 68 114; stroke-dashoffset: 0; }
+}

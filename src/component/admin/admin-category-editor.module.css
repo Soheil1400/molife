@@ -1,0 +1,102 @@
+.dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(440px, calc(100vw - 32px));
+  max-width: none;
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  padding: 18px;
+  color: var(--text);
+  background: var(--bg-elevated);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+}
+
+.dialog::backdrop {
+  background: rgb(0 0 0 / 42%);
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
+}
+
+.form {
+  display: grid;
+  gap: 12px;
+}
+
+.names {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.names input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin-top: 4px;
+}
+
+.colorGrid {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.swatch,
+.icon {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.swatch {
+  height: 25px;
+}
+
+.iconGrid {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 5px;
+  max-height: 148px;
+  overflow: auto;
+  padding: 3px;
+  scrollbar-width: thin;
+}
+
+.iconGrid::-webkit-scrollbar {
+  display: block;
+  width: 5px;
+}
+
+.iconGrid::-webkit-scrollbar-thumb {
+  background: var(--muted);
+  border-radius: 5px;
+}
+
+.icon {
+  height: 34px;
+  color: var(--text);
+  background: var(--bg);
+}
+
+.icon[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
+}
+
+.swatch[aria-pressed="true"] {
+  outline: 2px solid var(--text);
+  outline-offset: 1px;
+}
+
+@media (max-width: 420px) {
+  .dialog { padding: 14px; }
+  .colorGrid { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+  .iconGrid { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+}
