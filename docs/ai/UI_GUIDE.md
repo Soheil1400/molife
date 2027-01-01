@@ -27,7 +27,7 @@ Open for UI changes only, along with the relevant feature guide.
 - Localize using existing locale dictionaries in `src/utils/i18n/fa.ts` and `src/utils/i18n/en.ts` (public facade `src/utils/i18n.ts`) and type `src/model/i18n.ts`; respect `fa` and `en`.
 - Amount helpers: `src/utils/format.ts`; use grouped input and parse helpers instead of rewriting digit normalization. Toman, USD, percent and quantity use their respective formatters. Dates: `src/utils/jalali.ts`.
 - Respect the shared eye state `hideBalances` from `useApp()`. Mask amounts, percentages where revealing, chart axes/tooltips and summaries where the feature currently honors privacy. Never show a masked value in a hidden tooltip or accessible label.
-- Snackbar feedback uses `src/component/snackbar.tsx`: warn = `--color-warning-500: #FEB101`, err = `--color-danger-500: #ED4749`, ok = `--color-tertiary-500: #24B57C`. Do not change semantic chart/badge colors just to change snackbars.
+- Snackbar feedback uses `src/component/snackbar.tsx`: warn = `--color-warning-500: #FEB101`, err = `--color-danger-500: #ED4749`, ok = `--color-tertiary-500: #24B57C`. Keep these tokens in `@theme` in `src/app/globals.css` so they are emitted; unused `:root` variables can be stripped and leave success/warn snackbars transparent. Do not change semantic chart/badge colors just to change snackbars.
 - Empty/error/loading states must differ; never display fake zero for missing data. Preserve existing functionality (save, alerts, callbacks) when changing visual layout.
 
 Check the closest component test and narrow/mobile layout. For shared formatting, run `npm test -- src/utils/format.test.ts src/utils/market-axis-label.test.ts`.
