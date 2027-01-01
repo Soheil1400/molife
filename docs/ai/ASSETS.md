@@ -4,7 +4,9 @@ Route `/assets` delegates to `src/component/assets/assets-view.tsx`.
 
 | Task | Read first |
 | --- | --- |
-| Total / card list / sorting / details | `src/component/assets/assets-view.tsx`, `src/component/assets/asset-group-card.tsx` |
+| Summary / grouping / saved order | `src/component/assets/use-asset-portfolio.ts`, `src/component/assets/asset-portfolio-summary.tsx`, `src/component/assets/asset-group-list.tsx` |
+| Page / card / details | `src/component/assets/assets-view.tsx`, `src/component/assets/asset-group-card.tsx` |
+| Form and drawer lifecycle / create-edit-delete mutations | `src/component/assets/use-asset-management.ts`, `src/component/assets/use-asset-mutations.ts` |
 | Add/edit/delete / purchase lots | `src/component/assets/asset-add-drawer.tsx`, `src/component/assets/asset-edit-drawer.tsx`, `src/component/assets/asset-delete-drawer.tsx`, `src/component/assets/asset-form-fields.tsx` |
 | Quantity label, cash account, grouping | `src/utils/assets.ts`, `src/model/asset.ts` |
 | Allocation chart / symbol vs category | `src/component/assets/asset-allocation-drawer.tsx`, `src/utils/asset-allocation.ts` |
@@ -18,4 +20,4 @@ Route `/assets` delegates to `src/component/assets/assets-view.tsx`.
 - Allocation derived from groups' current value; protect division by zero, mobile drawing bounds and privacy. Do not add a portfolio history feature unless requested.
 - Keep market quote details and alerts in market components; shared formatting, privacy and theme in [UI_GUIDE](UI_GUIDE.md).
 
-Tests: `src/utils/assets.test.ts`, `src/utils/asset-math.test.ts`, `src/utils/asset-allocation.test.ts`, `src/component/assets/asset-form-fields.test.tsx`, `src/component/assets/asset-group-card.test.tsx`, `src/component/assets/asset-allocation-drawer.test.tsx`.
+Tests: `src/component/assets/assets-view.test.tsx`, `src/component/assets/use-asset-mutations.test.tsx`, `src/utils/assets.test.ts`, `src/utils/asset-math.test.ts`, `src/utils/asset-allocation.test.ts`, `src/component/assets/asset-form-fields.test.tsx`, `src/component/assets/asset-group-card.test.tsx`, `src/component/assets/asset-allocation-drawer.test.tsx`.

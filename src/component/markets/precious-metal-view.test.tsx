@@ -7,7 +7,7 @@ import { t } from "@/utils/i18n";
 import type { MarketCatalogItem, MarketQuote } from "@/model/market";
 import type { PreciousMetal } from "@/utils/market-pages";
 
-const { catalog, requested } = vi.hoisted(() => {
+const { catalog, requested, visibility } = vi.hoisted(() => {
   const item = (id: string, category: MarketCatalogItem["category"], fa: string, unit: MarketCatalogItem["unit"] = "toman"): MarketCatalogItem =>
     ({ id, category, fa, en: id, unit, logo: "/brands/gold.svg", descriptionFa: "", descriptionEn: "" });
   return {
@@ -17,13 +17,14 @@ const { catalog, requested } = vi.hoisted(() => {
       item("sf_noghrabi", "iranSilver", "نقرابی"), item("gold", "commodities", "طلای جهانی", "usd"),
       item("silver", "commodities", "نقره جهانی", "usd"), item("silver999", "commodities", "گرم نقره ۹۹۹"),
       item("fx_usd", "currency", "دلار"),
-    ] },
+    ], inactiveItems: [] as MarketCatalogItem[] },
     requested: vi.fn(),
+    visibility: { limit: Infinity, pageVisible: true },
   };
 });
 vi.mock("@/component/providers", () => ({ useApp: () => ({ locale: "fa", dict: t("fa") }) }));
-vi.mock("@/utils/use-visible-market-ids", () => ({ useVisibleMarketIds: (ids: string[]) => ids }));
-vi.mock("@/utils/use-page-visible", () => ({ usePageVisible: () => true }));
+vi.mock("@/utils/use-visible-market-ids", () => ({ useVisibleMarketIds: (ids: string[]) => ids.slice(0, visibility.limit) }));
+vi.mock("@/utils/use-page-visible", () => ({ usePageVisible: () => visibility.pageVisible }));
 vi.mock("@/utils/use-pull-to-refresh", () => ({ usePullToRefresh: () => undefined }));
 vi.mock("@/component/markets/market-detail-drawer", () => ({ MarketDetailDrawer: () => null }));
 vi.mock("@/component/markets/quote-row", () => ({
@@ -53,7 +54,7 @@ function setup(metal?: PreciousMetal) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(<QueryClientProvider client={client}><MarketCategoryView market="gold" metal={metal} /></QueryClientProvider>);
 }
-afterEach(() => { cleanup(); requested.mockClear(); });
+afterEach(() => { cleanup(); requested.mockClear(); visibility.limit = Infinity; visibility.pageVisible = true; });
 
 describe("precious metal market navigation", () => {
   it("shows a search and two links without loading quotes, then searches across both metals", async () => {
@@ -94,6 +95,26 @@ describe("precious metal market navigation", () => {
     expect(screen.queryByRole("region", { name: "نقره آنلاین" })).not.toBeInTheDocument();
     await waitFor(() => expect(requested).toHaveBeenCalledWith(expect.arrayContaining(["gold18", "gold", "fx_usd"])));
     expect(screen.queryByRole("navigation", { name: "انتخاب بازار" })).not.toBeInTheDocument();
+  });
+  it("does not request quotes while the market page is hidden", async () => {
+    visibility.pageVisible = false;
+    setup("gold");
+    expect(await screen.findByRole("region", { name: "طلای آنلاین" })).toBeInTheDocument();
+    expect(requested).not.toHaveBeenCalled();
+  });
+  it("requests only visible rows plus required reference quotes, even if a reference is archived", async () => {
+    visibility.limit = 1;
+    const position = catalog.items.findIndex(item => item.id === "fx_usd");
+    const [reference] = catalog.items.splice(position, 1);
+    catalog.inactiveItems.push(reference);
+    try {
+      setup("gold");
+      await waitFor(() => expect(requested).toHaveBeenCalledWith(expect.arrayContaining(["gold18", "gold", "fx_usd"])));
+      expect(requested.mock.calls.every(([ids]) => !ids.includes("gf_ayar"))).toBe(true);
+    } finally {
+      catalog.inactiveItems.pop();
+      catalog.items.splice(position, 0, reference);
+    }
   });
   it("shows silver-only groups and silver bubble with the correct reference requests", async () => {
     setup("silver");

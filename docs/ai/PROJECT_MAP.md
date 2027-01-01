@@ -6,10 +6,11 @@ Read this index first, then only the guide for the task. Paths below refer to th
 
 | Task | Guide | First files |
 | --- | --- | --- |
-| Market quotes, cards, watchlist, bubble, funds, market sessions | [MARKETS](MARKETS.md) | `src/component/markets/market-category-view.tsx`, `src/utils/market-pages.ts` |
-| Assets, allocation, quantity, buy cost, cash | [ASSETS](ASSETS.md) | `src/component/assets/assets-view.tsx`, `src/utils/assets.ts` |
+| Market quotes, cards, watchlist, bubble, funds, market sessions | [MARKETS](MARKETS.md) | `src/component/markets/market-category-view.tsx`, `src/component/markets/use-market-category-quotes.ts`, `src/utils/market-pages.ts` |
+| Assets, allocation, quantity, buy cost, cash | [ASSETS](ASSETS.md) | `src/component/assets/assets-view.tsx`, `src/component/assets/use-asset-portfolio.ts`, `src/utils/assets.ts` |
 | Report (گزارش), chart, dates, filters, account transactions | [REPORTS](REPORTS.md) | `src/component/stats/stats-view.tsx`, `src/utils/report-range.ts` |
-| Home, create/edit/delete transactions, smart paste, categories | [TRANSACTIONS](TRANSACTIONS.md) | `src/component/home/home-view.tsx`, `src/component/add-transaction-drawer.tsx` |
+| Home, create/edit/delete transactions, categories | [TRANSACTIONS](TRANSACTIONS.md) | `src/component/home/home-view.tsx`, `src/component/add-transaction-drawer.tsx` |
+| Smart Paste draft/confirmation | [TRANSACTIONS](TRANSACTIONS.md) | `src/component/transaction/use-smart-paste-flow.ts`, `src/component/transaction/smart-paste-view.tsx` |
 | Bank accounts, loans, installments, debts, payment logic | [ACCOUNTS_LOANS](ACCOUNTS_LOANS.md) | `src/component/bank-accounts`, `src/component/loans`, `src/component/installments`, `src/component/debts` |
 | Daily yield (سود روزشمار), plan comparison, simulator | [PROJECT_MAP](PROJECT_MAP.md) | `src/component/daily-yield/daily-yield-view.tsx`, `src/utils/daily-yield.ts` |
 | Offline PWA, snapshots, transaction outbox, retries | [OFFLINE](OFFLINE.md) | `src/utils/offline`, `public/sw.js` |

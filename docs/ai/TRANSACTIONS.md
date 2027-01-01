@@ -7,7 +7,9 @@
 | Edit/delete / transaction rows | `src/component/transaction/tx-edit-drawer.tsx`, `src/component/transaction/tx-delete-drawer.tsx`, `src/component/transaction/tx-row.tsx`, `src/component/transaction/use-tx-manage.tsx` |
 | Categories | `src/component/transaction/tx-category-provider.tsx`, `src/utils/transaction-category.ts`, `src/utils/constants.ts`, `src/utils/category-colors.ts`, `src/server/transaction-categories.ts`, `src/app/api/transaction-categories/route.ts` |
 | Admin-managed global categories | [ADMIN](ADMIN.md); `src/server/global-transaction-categories.ts`, `src/model/transaction-category.ts`, `src/component/tx-icon.tsx` |
-| Smart paste / bank SMS | `src/component/transaction/smart-paste-view.tsx`, `src/utils/sms-parser.ts`, `SMART_PASTE_INTEGRATION.md` |
+| Smart paste / bank SMS parsing | `src/utils/sms-parser.ts`, `SMART_PASTE_INTEGRATION.md` |
+| Smart paste drafts, selection, clipboard, confirmation | `src/component/transaction/use-smart-paste-flow.ts`, `src/component/transaction/smart-paste-draft.ts` |
+| Smart paste navigation / card / picker / guide UI | `src/component/transaction/smart-paste-view.tsx`, `src/component/transaction/smart-paste-item-card.tsx`, `src/component/transaction/smart-paste-pickers.tsx`, `src/component/transaction/smart-paste-guide.tsx` |
 | Offline creates and sync | [OFFLINE](OFFLINE.md) |
 | Persistence / ledger | `src/app/api/transactions/route.ts`, `src/app/api/transactions/[id]/route.ts`, `src/server/tx-ledger.ts`, `src/utils/tx-ledger.ts`, `src/server/recorded-transactions.ts` |
 
@@ -18,4 +20,4 @@
 - Use `invalidateTransactionQueries` in `src/utils/queries.ts` after mutations to refresh dependent reports, home, accounts and payment views. Do not add competing caches.
 - For payments and deferred expenses see [ACCOUNTS_LOANS](ACCOUNTS_LOANS.md); for reporting [REPORTS](REPORTS.md).
 
-Tests: `src/utils/transaction-steps.test.ts`, `src/utils/tx-ledger.test.ts`, `src/server/recorded-transactions.test.ts`, `src/utils/sms-parser.test.ts`, `src/component/transaction/tx-steps.test.tsx`, `src/component/home/home-summary.test.tsx`.
+Tests: `src/component/transaction/smart-paste-view.test.tsx`, `src/component/transaction/smart-paste-draft.test.ts`, `src/utils/transaction-steps.test.ts`, `src/utils/tx-ledger.test.ts`, `src/server/recorded-transactions.test.ts`, `src/utils/sms-parser.test.ts`, `src/component/transaction/tx-steps.test.tsx`, `src/component/home/home-summary.test.tsx`.

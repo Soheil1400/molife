@@ -6,7 +6,9 @@ Routes: `/markets`, `/markets/gold` (hub), `/markets/gold/gold`, `/markets/gold/
 
 | Task | Read first |
 | --- | --- |
-| Market landing / categories / search | `src/component/markets/markets-view.tsx`, `src/component/markets/market-category-view.tsx`, `src/utils/market-pages.ts`, `src/component/markets/precious-metal-hub.tsx` |
+| Market landing / category navigation | `src/component/markets/markets-view.tsx`, `src/component/markets/market-category-view.tsx`, `src/utils/market-pages.ts`, `src/component/markets/precious-metal-hub.tsx` |
+| Category filtering / search / order / stock industries | `src/component/markets/market-category-sections.ts`, `src/component/markets/market-category-list.tsx` |
+| Category data, ranking, quote visibility/cache/detail/refresh | `src/component/markets/use-market-category-data.ts`, `src/component/markets/use-market-category-quotes.ts` |
 | Symbol cards / skeleton / watchlist | `src/component/markets/quote-row.tsx`, `src/component/markets/market-category-skeleton.tsx`, `src/utils/market-watchlist.ts`, `src/component/markets/market-add-drawer.tsx` |
 | Detail drawer / save / alerts | `src/component/markets/market-detail-drawer.tsx`, `src/component/markets/market-detail-actions.tsx` |
 | Symbol list/category/labels | `src/server/market-seed-catalog.ts`, `src/server/market-catalog.ts`, `src/model/market.ts`, `src/utils/market-catalog.ts`; specialized lists: `src/utils/iran-markets.ts`, `src/utils/currencies.ts`, `src/utils/online-silver-platforms.ts` |
@@ -43,4 +45,4 @@ Routes: `/markets`, `/markets/gold` (hub), `/markets/gold/gold`, `/markets/gold/
 - Public facade/provider integration: `src/server/market-quotes.test.ts`.
 - Sources/catalog: `src/server/online-silver.test.ts`, `src/server/iran-trading-quotes.test.ts`, `src/utils/markets.test.ts`, `src/utils/precious-metals.test.ts`.
 - Premium/returns: `src/utils/gold-valuation.test.ts`, `src/server/gold-fund-metrics.test.ts`, `src/component/markets/gold-bubble-card.test.tsx`, `src/server/market-returns.test.ts`.
-- UI/session: `src/component/markets/precious-metal-view.test.tsx`, `src/component/markets/quote-row.test.tsx`, `src/component/markets/market-description.test.tsx`, `src/utils/market-session.test.ts`, `src/utils/quote-ttl.test.ts`.
+- UI/session: `src/component/markets/market-category-sections.test.ts`, `src/component/markets/precious-metal-view.test.tsx`, `src/component/markets/quote-row.test.tsx`, `src/component/markets/market-description.test.tsx`, `src/utils/market-session.test.ts`, `src/utils/quote-ttl.test.ts`.

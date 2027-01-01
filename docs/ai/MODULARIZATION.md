@@ -16,13 +16,15 @@ Goal: reduce the source that must be opened for routine AI-assisted changes, whi
 
 Keep provider modules independent of the public facade; avoid introducing reverse imports/cycles. Keep cache ownership with the original logical responsibility, and don't introduce a second cache just to split files. Data-only tables remain large where they represent a coherent collection; do not arbitrarily shard them.
 
-## Next candidates (separate stages)
+## Phase 2 — implemented
 
-1. `src/component/transaction/smart-paste-view.tsx`: isolate message-preview state and safe submit orchestration, after tests for parsing and confirmation flows.
-2. `src/component/assets/assets-view.tsx`: isolate valuation/grouping derivation and independent display sections; preserve sorting and privacy.
-3. `src/component/markets/market-category-view.tsx`: isolate quote visibility and filtering hooks; preserve API requests and scroll behavior.
+| Existing entrypoint | New focused modules |
+| --- | --- |
+| `src/component/transaction/smart-paste-view.tsx` | `src/component/transaction/use-smart-paste-flow.ts` (draft selection, validation, clipboard, batch confirmation); `src/component/transaction/smart-paste-draft.ts` (types, account matching); `src/component/transaction/smart-paste-item-card.tsx`, `src/component/transaction/smart-paste-pickers.tsx`, `src/component/transaction/smart-paste-guide.tsx` (independent UI). Public save-item type is still exported from the entrypoint. |
+| `src/component/assets/assets-view.tsx` | `src/component/assets/use-asset-portfolio.ts` (queries, grouping, total, saved order); `src/component/assets/use-asset-management.ts` (drawer state, form validation); `src/component/assets/use-asset-mutations.ts` (existing API writes/invalidation); `src/component/assets/asset-portfolio-summary.tsx`, `src/component/assets/asset-group-list.tsx` (summary/list). |
+| `src/component/markets/market-category-view.tsx` | `src/component/markets/market-category-sections.ts` (pure catalog/search/industry derivation); `src/component/markets/use-market-category-data.ts` (catalog, Iran indices/equities, ranking); `src/component/markets/use-market-category-quotes.ts` (visible IDs, reference quotes, cache, refresh and details); `src/component/markets/market-category-list.tsx` (group/card rendering). |
 
-These candidates are deliberately left in place until their behavior is covered by targeted tests and the refactor is in scope. Use the molife-refactor skill.
+Entry points preserve their existing public exports. Keep testing and maintenance focused on the appropriate module rather than opening all feature files. The extraction does not change SMS parsing, asset valuation rules, market API sources, quote request policies or persisted data.
 
 ## Verification
 
