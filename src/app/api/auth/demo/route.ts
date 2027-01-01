@@ -4,7 +4,7 @@ import { DEMO_EMAIL, DEMO_PROFILE, demoProfileNeedsFill } from "@/utils/demo-pro
 
 export async function POST() {
   const existing = await prisma.user.findUnique({ where: { email: DEMO_EMAIL } });
-  if (!existing) {
+  if (!existing || existing.disabledAt || existing.isAdmin) {
     return Response.json({ error: "demoUnavailable" }, { status: 404 });
   }
 
@@ -19,6 +19,7 @@ export async function POST() {
     userId: user.id,
     email: user.email,
     name: user.name,
+    sessionVersion: user.sessionVersion,
   });
 
   return Response.json({

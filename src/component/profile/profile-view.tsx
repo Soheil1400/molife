@@ -1,9 +1,10 @@
 "use client";
 
 import { FormEvent, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Languages, LogOut, Moon, RefreshCw, Sun, Target, UserRound } from "lucide-react";
+import { Languages, LogOut, Moon, RefreshCw, ShieldCheck, Sun, Target, UserRound } from "lucide-react";
 import { BackButton } from "@/component/back-button";
 import { Field } from "@/component/field";
 import { PageHeader } from "@/component/page-header";
@@ -69,7 +70,7 @@ export function ProfileView() {
 
   const saveProfile = useMutation({
     mutationFn: (payload: UserProfile) =>
-      api<{ profile: UserProfile }>("/api/profile", {
+      api<{ profile: UserProfile; isAdmin?: boolean }>("/api/profile", {
         method: "PATCH",
         body: JSON.stringify(payload),
       }),
@@ -142,6 +143,7 @@ export function ProfileView() {
         <BackButton href="/home" />
       </PageHeader>
 
+      {profileQueryResult.data?.isAdmin && <Link href="/admin" className="card mb-4 flex items-center justify-between gap-2 p-4 text-sm font-bold"><span>{locale === "fa" ? "پنل مدیریت" : "Admin dashboard"}</span><ShieldCheck size={19} /></Link>}
       {profileQueryResult.isPending ? (
         <section className="card mb-4 space-y-3 p-5">
           <Skeleton className="h-5 w-24" />

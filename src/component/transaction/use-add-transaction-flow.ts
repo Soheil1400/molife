@@ -3,9 +3,9 @@
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useApp } from "@/component/providers";
-import { useTxCategories } from "@/component/transaction/tx-category-provider";
+import { useBuiltInCategories, useTxCategories } from "@/component/transaction/tx-category-provider";
 import { api } from "@/utils/client";
-import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from "@/utils/constants";
+import { EXPENSE_CATEGORIES } from "@/utils/constants";
 import { parseAmount } from "@/utils/format";
 import { buildInstallmentSchedule } from "@/utils/installments";
 import { persistLastAccountId, pickDefaultAccountId, readLastAccountId } from "@/utils/last-account";
@@ -48,8 +48,9 @@ export function useAddTransactionFlow({ onClose }: { onClose: () => void }) {
   const snackTimer = useRef<number | null>(null);
   const rtl = locale === "fa";
   const custom = useTxCategories();
+  const builtIn = useBuiltInCategories();
   const categories = [
-    ...(type === "income" ? INCOME_CATEGORIES : EXPENSE_CATEGORIES),
+    ...(type === "income" ? builtIn.income : builtIn.expense),
     ...[...custom.values()].filter((item) => item.type === type).map((item) => item.id),
   ];
   const isInstallment = type === "expense" && payMethod === "installment";
@@ -96,7 +97,7 @@ export function useAddTransactionFlow({ onClose }: { onClose: () => void }) {
     setPlanType(null);
     setName("");
     setAmount("");
-    setCategory(EXPENSE_CATEGORIES[0]);
+    setCategory(builtIn.expense[0] ?? "");
     setYear(today?.year ?? null);
     setMonth(today?.month ?? null);
     setDay(today?.day ?? null);
@@ -169,7 +170,7 @@ export function useAddTransactionFlow({ onClose }: { onClose: () => void }) {
     setPayMethod(null);
     setProvider(null);
     setPlanType(null);
-    setCategory(EXPENSE_CATEGORIES[0]);
+    setCategory(builtIn.expense[0] ?? "");
     setStep(1);
   }
 
@@ -178,7 +179,7 @@ export function useAddTransactionFlow({ onClose }: { onClose: () => void }) {
     setPayMethod(null);
     setProvider(null);
     setPlanType(null);
-    setCategory(INCOME_CATEGORIES[0]);
+    setCategory(builtIn.income[0] ?? "");
     applyDefaultAccount();
     setStep(1);
   }

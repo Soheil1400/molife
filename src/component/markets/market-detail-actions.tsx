@@ -28,7 +28,7 @@ function alertDirection(quote: MarketQuote, target: number, fallback: AlertDirec
   return fallback;
 }
 
-export function MarketDetailActions({ quote, locale, catalogItems, hideBookmark = false }: { quote: MarketQuote; locale: Locale; catalogItems: MarketCatalogItem[]; hideBookmark?: boolean }) {
+export function MarketDetailActions({ quote, locale, hideBookmark = false }: { quote: MarketQuote; locale: Locale; catalogItems: MarketCatalogItem[]; hideBookmark?: boolean }) {
   const fa = locale === "fa";
   const queryClient = useQueryClient();
   const rawOrder = useSyncExternalStore(subscribe, snapshot, () => DEFAULT);
@@ -43,7 +43,7 @@ export function MarketDetailActions({ quote, locale, catalogItems, hideBookmark 
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState("");
   function toggle() {
-    const order = readOrder(catalogItems.map((item) => item.id));
+    const order = readOrder();
     persistOrder(order.includes(quote.id) ? order.filter((id) => id !== quote.id) : [...order, quote.id]);
   }
   function openAlert() {

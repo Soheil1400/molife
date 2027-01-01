@@ -8,6 +8,7 @@ import { useApp } from "@/component/providers";
 import type { BankAccountInput, BankAccountRecord } from "@/model/bank-account";
 import { tomanAmountHint } from "@/utils/amount-words";
 import { formatBankBalance, formatBankBalanceInput, parseBalanceDigits, parseLastFourDigits } from "@/utils/bank-accounts";
+import { useLoanCatalog } from "@/utils/use-loan-catalog";
 import { BANKS } from "@/utils/bank-brands";
 import { toLatinDigits } from "@/utils/format";
 
@@ -98,7 +99,12 @@ export function BankAccountForm({
   onClose: () => void;
 }) {
   const { dict, locale } = useApp();
-  const [bankSlug, setBankSlug] = useState(record?.bankSlug ?? BANKS[0].slug);
+  const catalog = useLoanCatalog();
+  const bankChoices = catalog.data?.accountBankSlugs
+    ? catalog.data.accountBankSlugs.flatMap(slug => BANKS.find(bank => bank.slug === slug) ?? [])
+    : BANKS;
+  const [chosenBank, setBankSlug] = useState(record?.bankSlug ?? "");
+  const bankSlug = record?.bankSlug ?? (bankChoices.some(bank => bank.slug === chosenBank) ? chosenBank : bankChoices[0]?.slug ?? "");
   const [name, setName] = useState(record?.name ?? "");
   const [balance, setBalance] = useState(record ? formatBankBalance(record.balance, locale) : "");
   const [lastFour, setLastFour] = useState(record?.lastFourDigits ?? "");
@@ -111,7 +117,7 @@ export function BankAccountForm({
     if (pending) return;
     const lastFourDigits = parseLastFourDigits(lastFour);
     const nextBalance = parseBalanceDigits(balance);
-    if (!name.trim() || nextBalance == null || lastFourDigits === undefined) {
+    if (!bankSlug || !name.trim() || nextBalance == null || lastFourDigits === undefined) {
       setInvalid(true);
       return;
     }
@@ -132,7 +138,7 @@ export function BankAccountForm({
           <div>
             <p className="mb-2 text-sm muted">{dict.pickBankAccount}</p>
             <div className="grid max-h-48 grid-cols-2 gap-2 overflow-y-auto">
-              {BANKS.map((bank) => (
+              {bankChoices.map((bank) => (
                 <button
                   type="button"
                   key={bank.slug}

@@ -56,7 +56,7 @@ export function AssetsView() {
   const assets = assetsQueryResult.data?.assets;
   const catalogItems = catalogQueryResult.data?.items ?? [];
   const catalogCategories = catalogQueryResult.data?.categories ?? [];
-  const catalogById = useMemo(() => catalogMap(catalogItems), [catalogItems]);
+  const catalogById = useMemo(() => catalogMap([...catalogItems, ...(catalogQueryResult.data?.inactiveItems ?? [])]), [catalogItems, catalogQueryResult.data?.inactiveItems]);
   const [allocationOpen, setAllocationOpen] = useState(false);
   const [allocationVisible, setAllocationVisible] = useState(false);
   const [adding, setAdding] = useState(false);
@@ -431,7 +431,7 @@ export function AssetsView() {
         </div>
       </DragDropProvider>
 
-      {allocationOpen ? <AssetAllocationDrawer groups={groups} catalog={catalogById} categories={catalogCategories} locale={locale} dict={dict} visible={allocationVisible} onClose={() => {
+      {allocationOpen ? <AssetAllocationDrawer groups={groups} catalog={catalogById} categories={[...catalogCategories, ...(catalogQueryResult.data?.inactiveCategories ?? [])]} locale={locale} dict={dict} visible={allocationVisible} onClose={() => {
         setAllocationVisible(false); window.setTimeout(() => setAllocationOpen(false), 280);
       }} /> : null}
       {detailGroup ? (

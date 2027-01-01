@@ -10,7 +10,7 @@ export function useLoanCatalog() {
   const query = useQuery(loanCatalogQuery());
   const banks = query.data?.banks ?? [];
   const offers = query.data?.offers ?? [];
-  const map = useMemo(() => bankMap(banks), [banks]);
+  const map = useMemo(() => bankMap([...banks, ...(query.data?.inactiveBanks ?? [])]), [banks, query.data?.inactiveBanks]);
 
   return {
     ...query,
@@ -19,6 +19,6 @@ export function useLoanCatalog() {
     map,
     bankLabel: (id: string, locale: Locale) => bankLabel(id, locale, map),
     bankLogo: (id: string) => bankLogo(id, map),
-    isBankId: (id: string) => Boolean(map[id]),
+    isBankId: (id: string) => banks.some(bank => bank.id === id),
   };
 }

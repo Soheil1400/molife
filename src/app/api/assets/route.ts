@@ -1,6 +1,6 @@
 import { prisma } from "@/server/prisma";
 import { requireUser } from "@/server/require-user";
-import { getMarketCatalogMap } from "@/server/market-catalog";
+import { getMarketCatalog, getMarketCatalogMap } from "@/server/market-catalog";
 import { assetBuyCurrency, assetValuationInToman, costAssetInToman, parseBuyPrice } from "@/utils/asset-math";
 import {
   catalogItemForAsset,
@@ -73,7 +73,7 @@ export async function POST(request: Request) {
     type === "cash" || parsedBuyPrice == null
       ? null
       : parsedBuyPrice;
-  const catalog = await getMarketCatalogMap();
+  const catalog = Object.fromEntries((await getMarketCatalog()).items.map(item => [item.id, item]));
 
   if (
     !isAllowedAssetType(type, catalog) ||

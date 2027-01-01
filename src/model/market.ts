@@ -38,6 +38,10 @@ export type MarketCatalogItem = MarketCatalogSeedItem & {
 export type MarketCatalogResponse = {
   categories: MarketCategory[];
   items: MarketCatalogItem[];
+  inactiveItems?: MarketCatalogItem[];
+  inactiveCategories?: MarketCategory[];
+  categoryOrderCustomized?: boolean;
+  itemOrderCustomized?: boolean;
 };
 
 // Exchange turnover is in toman; prices retain the actual last and closing values.

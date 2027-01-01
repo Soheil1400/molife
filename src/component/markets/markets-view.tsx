@@ -55,7 +55,8 @@ export function MarketsView() {
   const categories = catalogQueryResult.data?.categories ?? [];
   const itemsById = useMemo(() => catalogMap(catalogItems), [catalogItems]);
   const pageVisible = usePageVisible();
-  const visibleIds = useVisibleMarketIds(order ?? []);
+  const displayedOrder = useMemo(() => (order ?? []).filter(id => Boolean(itemsById[id])), [order, itemsById]);
+  const visibleIds = useVisibleMarketIds(displayedOrder);
   const marketsQueryResult = useQuery({
     ...marketsQuery(visibleIds),
     enabled: pageVisible && order != null && visibleIds.length > 0,
@@ -101,11 +102,11 @@ export function MarketsView() {
   }
 
   const refreshFresh = useCallback(async () => {
-    const ids = visibleIds.length > 0 ? visibleIds : orderRef.current;
+    const ids = visibleIds.length > 0 ? visibleIds : displayedOrder;
     if (ids.length === 0) return;
     const data = await fetchMarkets(ids, true);
     queryClient.setQueryData(queryKeys.markets(ids), data);
-  }, [queryClient, visibleIds]);
+  }, [queryClient, visibleIds, displayedOrder]);
   usePullToRefresh(refreshFresh, pageVisible);
 
   function openAddDrawer() {
@@ -148,7 +149,11 @@ export function MarketsView() {
     if (!items) return;
     let active = true;
     queueMicrotask(() => {
-      if (active) applyWatchlist(readOrder(items.map((item) => item.id)));
+      if (active) {
+        const next = readOrder();
+        orderRef.current = next;
+        setOrder(next);
+      }
     });
     return () => {
       active = false;
@@ -157,7 +162,7 @@ export function MarketsView() {
 
   useEffect(() => {
     function syncOrder() {
-      const next = readOrder(catalogQueryResult.data?.items.map((item) => item.id));
+      const next = readOrder();
       orderRef.current = next;
       setOrder(next);
     }
@@ -166,39 +171,34 @@ export function MarketsView() {
     return () => { window.removeEventListener(MARKET_ORDER_EVENT, syncOrder); window.removeEventListener("storage", syncOrder); };
   }, [catalogQueryResult.data]);
 
+  const hidden = new Set(catalogQueryResult.data?.inactiveCategories?.map(category => category.id));
+  const links: { page: keyof typeof MARKET_PAGES | "calendar"; icon: typeof Coins; groups: MarketCategoryId[] }[] = [
+    { page: "gold", icon: Coins, groups: ["onlineGold", "domestic", "goldFunds", "onlineSilver", "iranSilver", "commodities"] },
+    { page: "crypto", icon: Bitcoin, groups: ["crypto"] },
+    { page: "stocks", icon: ChartNoAxesCombined, groups: ["stocks"] },
+    { page: "iran", icon: Layers, groups: ["iranStocks", "goldFunds", "iranSilver", "iranLeveraged", "iranFixedIncome"] },
+    { page: "calendar", icon: CalendarDays, groups: [] },
+    { page: "currency", icon: Banknote, groups: ["currency"] },
+  ];
+  const enabledLinks = links.filter(link => link.groups.length === 0 || link.groups.some(id => !hidden.has(id)));
+  if (catalogQueryResult.data?.categoryOrderCustomized) {
+    const ranks = new Map(categories.map((category, index) => [category.id, index]));
+    const rank = (link: typeof links[number]) => Math.min(...link.groups.map(id => ranks.get(id) ?? 999), 999);
+    enabledLinks.sort((a, b) => rank(a) - rank(b));
+  }
   const marketLinks = (
     <nav aria-label={locale === "fa" ? "دسته‌های بازار" : "Market categories"} className="mb-4 grid grid-cols-2 gap-3">
-      {([
-        { page: "gold", icon: Coins },
-        { page: "crypto", icon: Bitcoin },
-        { page: "stocks", icon: ChartNoAxesCombined },
-        { page: "iran", icon: Layers },
-      ] as const).map(({ page, icon: Icon }) => (
-        <Link
-          key={page}
-          href={`/markets/${page}`}
-          className="card flex min-h-11 items-center justify-center gap-2 px-3 py-2 text-sm font-semibold"
-        >
+      {enabledLinks.map(({ page, icon: Icon }) => (
+        <Link key={page} href={`/markets/${page}`} className="card flex min-h-11 items-center justify-center gap-2 px-3 py-2 text-sm font-semibold">
           <Icon size={18} aria-hidden="true" />
-          {MARKET_PAGES[page][locale]}
+          {page === "calendar" ? (locale === "fa" ? "شاخص‌های اقتصادی" : "Economic indicators") : MARKET_PAGES[page][locale]}
         </Link>
       ))}
-      <Link
-        href="/markets/calendar"
-        className="card flex min-h-11 items-center justify-center gap-2 px-3 py-2 text-sm font-semibold"
-      >
-        <CalendarDays size={18} aria-hidden="true" />
-        {locale === "fa" ? "شاخص‌های اقتصادی" : "Economic indicators"}
-      </Link>
-      <Link href="/markets/currency" className="card flex min-h-11 items-center justify-center gap-2 px-3 py-2 text-sm font-semibold">
-        <Banknote size={18} aria-hidden="true" />
-        {MARKET_PAGES.currency[locale]}
-      </Link>
     </nav>
   );
 
-  const watchlist = order ?? [];
-  const ordered = useMemo(() => orderQuotes(order ?? [], quotes), [quotes, order]);
+  const watchlist = displayedOrder;
+  const ordered = useMemo(() => orderQuotes(watchlist, quotes), [quotes, watchlist]);
 
   if (catalogQueryResult.isError) {
     return (
@@ -277,7 +277,10 @@ export function MarketsView() {
             if (event.canceled) return;
             const { source } = event.operation;
             if (!isSortable(source) || source.initialIndex === source.index) return;
-            applyWatchlist(move(orderRef.current, event));
+            const nextVisible = move(displayedOrder, event);
+            const visible = new Set(displayedOrder);
+            let index = 0;
+            applyWatchlist(orderRef.current.map(id => visible.has(id) ? nextVisible[index++] : id));
           }}
         >
           <div className="space-y-3">

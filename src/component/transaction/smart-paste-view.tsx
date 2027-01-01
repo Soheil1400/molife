@@ -20,9 +20,8 @@ import { BackButton } from "@/component/back-button";
 import { BankIcon } from "@/component/bank-icon";
 import { Field } from "@/component/field";
 import { NewTxCategoryStep } from "@/component/transaction/new-tx-category-step";
-import { useTxCategories } from "@/component/transaction/tx-category-provider";
+import { useBuiltInCategories, useTxCategories } from "@/component/transaction/tx-category-provider";
 import { TxCategoryStep } from "@/component/transaction/tx-category-step";
-import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from "@/utils/constants";
 import { formatPlainNumber, formatToman } from "@/utils/format";
 import { monthLabel } from "@/utils/jalali";
 import { parseSmsBatch, type ParsedSmsTransaction, type TodayJalali } from "@/utils/sms-parser";
@@ -151,6 +150,7 @@ export function SmartPasteView({
   onSaveBatch: (items: SmartPasteSaveItem[]) => Promise<void> | void;
 }) {
   const customCategories = useTxCategories();
+  const builtInCategories = useBuiltInCategories();
   const catalog = useLoanCatalog();
   const [slide, setSlide] = useState<SmartPasteSlide>({ view: "paste" });
   const [platform, setPlatform] = useState<"android" | "ios">("android");
@@ -161,7 +161,7 @@ export function SmartPasteView({
   const [clipboardError, setClipboardError] = useState("");
 
   function categoryIdsFor(txType: "expense" | "income"): string[] {
-    const builtIn = txType === "income" ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
+    const builtIn = builtInCategories[txType];
     const customIds = [...customCategories.values()]
       .filter((item) => item.type === txType)
       .map((item) => item.id);
@@ -178,15 +178,16 @@ export function SmartPasteView({
     const base = parseSmsBatch(rawText, today);
     return base.map((item) => {
       const matchedAccountId = findMatchingAccountId(item, accounts);
-      const defaultCategory = item.type === "income" ? INCOME_CATEGORIES[0] : EXPENSE_CATEGORIES[0];
+      const allowed = builtInCategories[item.type];
+      const defaultCategory = allowed[0] ?? "";
       return {
         ...item,
-        category: item.category ?? defaultCategory,
+        category: item.category && allowed.includes(item.category) ? item.category : defaultCategory,
         accountId: matchedAccountId,
         ...overrides[item.id],
       };
     });
-  }, [rawText, today, accounts, overrides]);
+  }, [rawText, today, accounts, overrides, builtInCategories]);
 
   const selectedItems = parsedItems.filter((item) => item.selected);
   const missingFieldsCount = selectedItems.filter(
@@ -222,7 +223,7 @@ export function SmartPasteView({
       selectedItems.map((item) => ({
         ...item,
         title: item.title.trim(),
-        category: item.category ?? (item.type === "income" ? INCOME_CATEGORIES[0] : EXPENSE_CATEGORIES[0]),
+        category: item.category ?? (builtInCategories[item.type][0] ?? ""),
       })),
     );
     setRawText("");
@@ -309,7 +310,7 @@ export function SmartPasteView({
     const categories = categoryIdsFor(activeItem.type);
     const activeCategory =
       activeItem.category ??
-      (activeItem.type === "income" ? INCOME_CATEGORIES[0] : EXPENSE_CATEGORIES[0]);
+      (builtInCategories[activeItem.type][0] ?? "");
 
     return (
       <div className="space-y-4">
@@ -494,7 +495,7 @@ export function SmartPasteView({
             {parsedItems.map((item) => {
               const selectedCategoryId =
                 item.category ??
-                (item.type === "income" ? INCOME_CATEGORIES[0] : EXPENSE_CATEGORIES[0]);
+                (builtInCategories[item.type][0] ?? "");
               const selectedCategoryLabel = categoryLabelFor(selectedCategoryId);
               const selectedAccount = accounts.find((a) => a.id === item.accountId) ?? null;
               const isComplete = Boolean(item.title.trim() && selectedCategoryId);

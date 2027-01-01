@@ -3,22 +3,30 @@
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { CustomTransactionCategory } from "@/model/transaction-category";
+import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from "@/utils/constants";
 import { api } from "@/utils/client";
 
 export const transactionCategoriesKey = ["transaction-categories"] as const;
 
 const TxCategoryContext = createContext<ReadonlyMap<string, CustomTransactionCategory>>(new Map());
+type BuiltInCategories = { expense: readonly string[]; income: readonly string[] };
+const defaults: BuiltInCategories = { expense: EXPENSE_CATEGORIES, income: INCOME_CATEGORIES };
+const BuiltInContext = createContext<BuiltInCategories>(defaults);
 
 export function TxCategoryProvider({ children }: { children: ReactNode }) {
   const { data } = useQuery({
     queryKey: transactionCategoriesKey,
-    queryFn: ({ signal }) => api<{ categories: CustomTransactionCategory[] }>("/api/transaction-categories", { signal }),
+    queryFn: ({ signal }) => api<{ categories: CustomTransactionCategory[]; builtIn?: BuiltInCategories }>("/api/transaction-categories", { signal }),
     staleTime: 60_000,
   });
   const categories = useMemo(() => new Map(data?.categories.map((category) => [category.id, category])), [data]);
-  return <TxCategoryContext.Provider value={categories}>{children}</TxCategoryContext.Provider>;
+  return <TxCategoryContext.Provider value={categories}><BuiltInContext.Provider value={data?.builtIn ?? defaults}>{children}</BuiltInContext.Provider></TxCategoryContext.Provider>;
 }
 
 export function useTxCategories() {
   return useContext(TxCategoryContext);
+}
+
+export function useBuiltInCategories() {
+  return useContext(BuiltInContext);
 }

@@ -1,3 +1,7 @@
+import { getCatalogPreferences } from "@/server/catalog-preferences";
+import { arrangeCatalog, visibleCatalog } from "@/utils/catalog-preferences";
+import { BANKS } from "@/utils/bank-brands";
+import { COLLATERAL_KEYS, COLLATERAL_OFFERS } from "@/utils/collateral-loans";
 import { prisma } from "@/server/prisma";
 import { ensureMediaSeeded } from "@/server/media-catalog";
 import { BANK_SEED, LOAN_OFFER_SEED } from "@/server/loan-seed-catalog";
@@ -86,7 +90,7 @@ function toOffer(offer: {
   };
 }
 
-export async function getLoanCatalog(): Promise<LoanCatalogResponse> {
+export async function getAllLoanCatalog(): Promise<LoanCatalogResponse> {
   if (catalogCache && Date.now() - catalogCache.at < CATALOG_TTL_MS) {
     return catalogCache.value;
   }
@@ -94,8 +98,8 @@ export async function getLoanCatalog(): Promise<LoanCatalogResponse> {
   await Promise.all([ensureLoanCatalogSeeded(), ensureMediaSeeded()]);
 
   const [banks, offers] = await Promise.all([
-    prisma.bank.findMany({ orderBy: { sortOrder: "asc" } }),
-    prisma.loanOffer.findMany({ orderBy: { sortOrder: "asc" } }),
+    prisma.bank.findMany({ orderBy: [{ sortOrder: "asc" }, { id: "asc" }] }),
+    prisma.loanOffer.findMany({ orderBy: [{ sortOrder: "asc" }, { id: "asc" }] }),
   ]);
 
   const value: LoanCatalogResponse = {
@@ -106,12 +110,43 @@ export async function getLoanCatalog(): Promise<LoanCatalogResponse> {
   return value;
 }
 
+// The public bank list covers both loan institutions and the account picker.
+export function bankCatalogEntries(banks: BankRecord[]) {
+  const byId = new Map(banks.map(bank => [bank.id, bank]));
+  const known = BANKS.map(brand => ({
+    id: brand.slug, fa: brand.fa, en: brand.en, logo: brand.logo,
+    ...byId.get(brand.slug),
+  }));
+  const ids = new Set(known.map(bank => bank.id));
+  return [...known, ...banks.filter(bank => !ids.has(bank.id))];
+}
+
+export async function getLoanCatalog(): Promise<LoanCatalogResponse> {
+  const [catalog, bankPrefs, offerPrefs, categoryPrefs, collateralPrefs] = await Promise.all([
+    getAllLoanCatalog(), getCatalogPreferences("bank"), getCatalogPreferences("loanOffer"),
+    getCatalogPreferences("collateralCategory"), getCatalogPreferences("collateralOffer"),
+  ]);
+  const bankEntries = arrangeCatalog(bankCatalogEntries(catalog.banks), bank => bank.id, bankPrefs);
+  const allBanks = new Map(catalog.banks.map(bank => [bank.id, bank]));
+  const activeIds = new Set(bankEntries.filter(row => row.state === "visible").map(row => row.item.id));
+  const banks = bankEntries.filter(row => row.state === "visible")
+    .flatMap(row => allBanks.get(row.item.id) ?? []);
+  return {
+    banks,
+    inactiveBanks: catalog.banks.filter(bank => !activeIds.has(bank.id)),
+    offers: visibleCatalog(catalog.offers, offer => offer.id, offerPrefs).filter(offer => activeIds.has(offer.bank)),
+    accountBankSlugs: bankEntries.filter(row => row.state === "visible" && BANKS.some(brand => brand.slug === row.item.id)).map(row => row.item.id),
+    collateralCategoryIds: visibleCatalog(COLLATERAL_KEYS, id => id, categoryPrefs),
+    collateralOfferIds: visibleCatalog(COLLATERAL_OFFERS, offer => offer.id, collateralPrefs).map(offer => offer.id),
+  };
+}
+
 export async function getBankMap() {
-  const catalog = await getLoanCatalog();
+  const catalog = await getAllLoanCatalog();
   return Object.fromEntries(catalog.banks.map((bank) => [bank.id, bank])) as Record<string, BankRecord>;
 }
 
 export async function isKnownBankId(id: string) {
-  const banks = await getBankMap();
-  return Boolean(banks[id]);
+  const catalog = await getLoanCatalog();
+  return catalog.banks.some(bank => bank.id === id);
 }

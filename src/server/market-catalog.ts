@@ -1,3 +1,5 @@
+import { getCatalogPreferences } from "@/server/catalog-preferences";
+import { arrangeCatalog } from "@/utils/catalog-preferences";
 import { prisma } from "@/server/prisma";
 import { ensureMediaSeeded } from "@/server/media-catalog";
 import { MARKET_CATALOG, MARKET_CATEGORIES } from "@/server/market-seed-catalog";
@@ -120,7 +122,7 @@ function toCatalogItem(item: {
   };
 }
 
-export async function getMarketCatalog(): Promise<MarketCatalogResponse> {
+export async function getAllMarketCatalog(): Promise<MarketCatalogResponse> {
   if (catalogCache && Date.now() - catalogCache.at < CATALOG_TTL_MS) {
     return catalogCache.value;
   }
@@ -128,8 +130,8 @@ export async function getMarketCatalog(): Promise<MarketCatalogResponse> {
   await Promise.all([ensureMarketCatalogSeeded(), ensureMediaSeeded()]);
 
   const [categories, items] = await Promise.all([
-    prisma.marketCategory.findMany({ orderBy: { sortOrder: "asc" } }),
-    prisma.marketItem.findMany({ orderBy: { sortOrder: "asc" } }),
+    prisma.marketCategory.findMany({ orderBy: [{ sortOrder: "asc" }, { id: "asc" }] }),
+    prisma.marketItem.findMany({ orderBy: [{ sortOrder: "asc" }, { id: "asc" }] }),
   ]);
 
   const value: MarketCatalogResponse = {
@@ -144,8 +146,29 @@ export async function getMarketCatalog(): Promise<MarketCatalogResponse> {
   return value;
 }
 
+// Do not cache visibility policy in the per-instance raw catalog cache.
+export async function getMarketCatalog(): Promise<MarketCatalogResponse> {
+  const [catalog, categoryPrefs, itemPrefs] = await Promise.all([
+    getAllMarketCatalog(), getCatalogPreferences("marketCategory"), getCatalogPreferences("marketItem"),
+  ]);
+  const categories = arrangeCatalog(catalog.categories, item => item.id, categoryPrefs);
+  const items = arrangeCatalog(catalog.items, item => item.id, itemPrefs);
+  const active = categories.filter(row => row.state === "visible").map(row => row.item);
+  const activeIds = new Set(active.map(item => item.id));
+  const isVisible = (row: typeof items[number]) => row.state === "visible" && activeIds.has(row.item.category);
+  return {
+    categories: active,
+    items: items.filter(isVisible).map(row => row.item),
+    inactiveCategories: categories.filter(row => row.state !== "visible").map(row => row.item),
+    inactiveItems: items.filter(row => !isVisible(row)).map(row => row.item),
+    categoryOrderCustomized: categoryPrefs.some(pref => pref.sortOrder !== null),
+    itemOrderCustomized: itemPrefs.some(pref => pref.sortOrder !== null),
+  };
+}
+
+// Internal quotes and existing portfolios must retain access to archived symbol metadata.
 export async function getMarketCatalogMap() {
-  const catalog = await getMarketCatalog();
+  const catalog = await getAllMarketCatalog();
   return Object.fromEntries(catalog.items.map((item) => [item.id, item])) as Record<
     string,
     MarketCatalogItem

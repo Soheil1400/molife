@@ -6,12 +6,11 @@ import { BackButton } from "@/component/back-button";
 import { BankAccountDialog, BankAccountForm } from "@/component/bank-accounts/bank-account-dialog";
 import { useApp } from "@/component/providers";
 import { NewTxCategoryStep } from "@/component/transaction/new-tx-category-step";
-import { useTxCategories } from "@/component/transaction/tx-category-provider";
+import { useBuiltInCategories, useTxCategories } from "@/component/transaction/tx-category-provider";
 import { TxCategoryStep } from "@/component/transaction/tx-category-step";
 import { TxDateStep } from "@/component/transaction/tx-date-step";
 import { TxDetailsStep } from "@/component/transaction/tx-details-step";
 import { api } from "@/utils/client";
-import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from "@/utils/constants";
 import { formatInputAmount, parseAmount } from "@/utils/format";
 import { persistLastAccountId } from "@/utils/last-account";
 import { bankAccountsQuery, invalidateTransactionQueries, queryKeys } from "@/utils/queries";
@@ -62,9 +61,10 @@ export function TxEditDrawer({
   const [height, setHeight] = useState<number>();
   const stepRefs = useRef<Partial<Record<EditStep, HTMLDivElement | null>>>({});
   const custom = useTxCategories();
+  const builtIn = useBuiltInCategories();
   const rtl = locale === "fa";
   const categories = [
-    ...(type === "income" ? INCOME_CATEGORIES : EXPENSE_CATEGORIES),
+    ...(type === "income" ? builtIn.income : builtIn.expense),
     ...[...custom.values()].filter((item) => item.type === type).map((item) => item.id),
   ];
 

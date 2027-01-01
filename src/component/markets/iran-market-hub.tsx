@@ -9,14 +9,16 @@ export function IranMarketHub({
   locale,
   counts,
   onSelect,
+  groups = IRAN_MARKET_GROUPS,
 }: {
   locale: Locale;
   counts: Record<IranMarketGroupId, number>;
   onSelect: (id: IranMarketGroupId) => void;
+  groups?: readonly (typeof IRAN_MARKET_GROUPS)[number][];
 }) {
   return (
     <div className="space-y-3">
-      {IRAN_MARKET_GROUPS.map((group) => {
+      {groups.map((group) => {
         const count = counts[group.id] ?? 0;
         return (
           <button

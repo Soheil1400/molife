@@ -28,8 +28,9 @@ export function LoginView() {
       setError(dict.loginFailed);
       return;
     }
+    const result = await response.json();
     await endOfflineSession(false);
-    window.location.assign("/home");
+    window.location.assign(result.user?.isAdmin ? "/admin" : "/home");
   }
 
   async function loginDemo() {

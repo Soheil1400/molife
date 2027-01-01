@@ -4,7 +4,7 @@ import { Search } from "lucide-react";
 import Link from "next/link";
 import { AppImage } from "@/component/app-image";
 import type { Locale } from "@/model/constants";
-import type { MarketCatalogItem } from "@/model/market";
+import type { MarketCatalogItem, MarketCatalogResponse } from "@/model/market";
 import { formatGrouped } from "@/utils/format";
 import { PRECIOUS_METALS, preciousMetalSections, type PreciousMetal } from "@/utils/market-pages";
 
@@ -21,13 +21,14 @@ export function PreciousMetalSearch({ locale, query, onSearch }: {
   );
 }
 
-export function PreciousMetalHub({ locale, items }: { locale: Locale; items?: readonly MarketCatalogItem[] }) {
+export function PreciousMetalHub({ locale, items, policy }: { locale: Locale; items?: readonly MarketCatalogItem[]; policy?: MarketCatalogResponse }) {
   const fa = locale === "fa";
   return (
     <nav aria-label={fa ? "انتخاب بازار" : "Choose metal market"} className="mb-5 grid grid-cols-1 gap-3">
       {(Object.keys(PRECIOUS_METALS) as PreciousMetal[]).map(metal => {
         const item = PRECIOUS_METALS[metal];
-        const sections = preciousMetalSections(items ?? [], locale, metal);
+        const sections = preciousMetalSections(items ?? [], locale, metal, "", policy);
+        if (policy?.inactiveCategories?.length && sections.length === 0) return null;
         const count = items ? new Set(sections.flatMap(section => section.items.map(symbol => symbol.id))).size : null;
         // Blend the metal tint with the active Molife theme, only on the two hub cards.
         const tint = metal === "gold" ? "#d4a638" : "#b3c0d0";

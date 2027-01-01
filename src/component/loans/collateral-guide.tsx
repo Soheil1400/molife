@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Bitcoin, BookOpen, ChevronDown, ChevronLeft, Coins, Gem, ShieldCheck } from "lucide-react";
 import { BackButton } from "@/component/back-button";
 import { PageHeader } from "@/component/page-header";
+import { useLoanCatalog } from "@/utils/use-loan-catalog";
 import { useApp } from "@/component/providers";
 import { formatGrouped } from "@/utils/format";
 import {
@@ -19,6 +20,10 @@ const base = "/loans/collateral";
 export function CollateralGuideHub() {
   const { locale } = useApp();
   const fa = locale === "fa";
+  const catalog = useLoanCatalog();
+  const keys = catalog.data?.collateralCategoryIds
+    ? catalog.data.collateralCategoryIds.filter((id): id is CollateralCategory => COLLATERAL_KEYS.includes(id as CollateralCategory))
+    : COLLATERAL_KEYS;
   const title = fa ? "راهنمای وام وثیقه‌ای" : "Collateral loan guide";
   return (
     <main className="px-4 pb-6">
@@ -27,9 +32,9 @@ export function CollateralGuideHub() {
         <BackButton href="/loans" />
       </PageHeader>
       <nav aria-label={title} className="grid gap-3">
-        {COLLATERAL_KEYS.map(category => {
+        {keys.map(category => {
           const Icon = icons[category];
-          const count = collateralOffers(category).length;
+          const count = collateralOffers(category).filter(offer => catalog.data?.collateralOfferIds?.includes(offer.id) ?? true).length;
           return <Link key={category} href={`${base}/${category}`}
             className="card flex min-h-16 w-full items-center gap-3 p-3 text-start text-ink focus-visible:outline-2 focus-visible:outline-accent">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-bg text-ink">
@@ -143,7 +148,12 @@ export function CollateralGuideCategory({ category }: { category: CollateralCate
   const fa = locale === "fa";
   const [filter, setFilter] = useState<Filter>("all");
   const [expanded, setExpanded] = useState<string | null>(null);
-  const offers = collateralOffers(category);
+  const catalog = useLoanCatalog();
+  const allOffers = collateralOffers(category);
+  const enabled = catalog.data?.collateralCategoryIds?.includes(category) ?? true;
+  const offers = !enabled ? [] : catalog.data?.collateralOfferIds
+    ? catalog.data.collateralOfferIds.flatMap(id => allOffers.find(offer => offer.id === id) ?? [])
+    : allOffers;
   const filters: Filter[] = ["all", ...new Set(offers.map(offer => offer.kind))];
   const visible = filter === "all" ? offers : offers.filter(offer => offer.kind === filter);
   return (

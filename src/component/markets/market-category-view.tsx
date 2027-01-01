@@ -79,6 +79,12 @@ export function MarketCategoryView({ market, metal }: { market: MarketPage; meta
   };
   const catalog = useQuery(marketCatalogQuery());
   const items = catalog.data?.items ?? [];
+  const hiddenCategories = new Set(catalog.data?.inactiveCategories?.map(category => category.id));
+  const iranGroups = IRAN_MARKET_GROUPS.filter(group => !hiddenCategories.has(group.category));
+  if (catalog.data?.categoryOrderCustomized) {
+    const ranks = new Map(catalog.data.categories.map((category, index) => [category.id, index]));
+    iranGroups.sort((a, b) => (ranks.get(a.category) ?? 999) - (ranks.get(b.category) ?? 999));
+  }
   const byId = catalogMap(items);
   const pageVisible = usePageVisible();
   const iranEquities = useQuery({
@@ -112,6 +118,10 @@ export function MarketCategoryView({ market, metal }: { market: MarketPage; meta
     ? iranStockGroups.flatMap((group) => group.ids)
     : iranStockGroups.find((group) => group.id === stockIndustry)?.ids ?? []
   ).map((id) => byId[id]).filter((item): item is MarketCatalogItem => Boolean(item));
+  if (catalog.data?.itemOrderCustomized) {
+    const ranks = new Map(items.map((item, index) => [item.id, index]));
+    stockItems.sort((a, b) => (ranks.get(a.id) ?? 999) - (ranks.get(b.id) ?? 999));
+  }
   const iranGroupItems = !iranGroupMeta
     ? []
     : iranGroupMeta.category === "iranStocks"
@@ -126,7 +136,7 @@ export function MarketCategoryView({ market, metal }: { market: MarketPage; meta
     id: market,
     title: null,
     items: items.filter((item) => item.category === categoryByPage[market]),
-  }] : preciousMetalSections(items, locale, metal, search);
+  }] : preciousMetalSections(items, locale, metal, search, catalog.data);
   const sectionIds = sections.flatMap((section) => section.items.map((item) => item.id));
   const ranking = useQuery(marketRankingQuery(range ? [...sectionIds].sort() : []));
   const rankedReturns = new Map((ranking.data?.rows ?? []).map((row) => [row.id, row]));
@@ -138,7 +148,7 @@ export function MarketCategoryView({ market, metal }: { market: MarketPage; meta
   const visibleListedIds = useVisibleMarketIds(listedIds);
   const ids = [...new Set([
     ...visibleListedIds,
-    ...(isMetalMarket && metal ? metalReferenceIds(metal).filter(id => Boolean(byId[id])) : []),
+    ...(isMetalMarket && metal ? metalReferenceIds(metal).filter(id => Boolean(byId[id]) || catalog.data?.inactiveItems?.some(item => item.id === id)) : []),
   ])];
   const quotes = useQuery({
     ...marketsQuery(ids),
@@ -305,7 +315,7 @@ export function MarketCategoryView({ market, metal }: { market: MarketPage; meta
         </div> : null}
       </PageHeader>
       {isMetalMarket ? <PreciousMetalSearch locale={locale} query={search} onSearch={setSearch} /> : null}
-      {isMetalHub ? <PreciousMetalHub locale={locale} items={catalog.data?.items} /> : null}
+      {isMetalHub ? <PreciousMetalHub locale={locale} items={catalog.data?.items} policy={catalog.data} /> : null}
       {market === "crypto" ? <CryptoSentimentCard locale={locale} /> : null}
       {isMetalMarket && metal && !waitingForPrices ? <GoldBubbleCard prices={prices} locale={locale} metal={metal} /> : null}
       {isIran ? (
@@ -354,7 +364,7 @@ export function MarketCategoryView({ market, metal }: { market: MarketPage; meta
       ) : catalog.data ? (
         <div className="space-y-6">
           {showIranHub ? (
-            <IranMarketHub locale={locale} counts={iranCounts} onSelect={openIranGroup} />
+            <IranMarketHub locale={locale} counts={iranCounts} groups={iranGroups} onSelect={openIranGroup} />
           ) : null}
           {((isIran && needle && iranVisibleItems.length === 0 && !waitingForIranList) || (isMetalMarket && needle && sectionIds.length === 0)) ? (
             <p className="card muted p-4 text-center text-sm" role="status">{dict.noMarketResults}</p>

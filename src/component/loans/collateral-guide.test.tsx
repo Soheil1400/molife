@@ -5,6 +5,7 @@ import { CollateralGuideCategory, CollateralGuideHub } from "./collateral-guide"
 import { COLLATERAL_KEYS, COLLATERAL_OFFERS, collateralOffers } from "@/utils/collateral-loans";
 import { t } from "@/utils/i18n";
 
+vi.mock("@/utils/use-loan-catalog", () => ({ useLoanCatalog: () => ({ data: undefined }) }));
 vi.mock("@/component/providers", () => ({ useApp: () => ({ dict: t("fa"), locale: "fa" }) }));
 afterEach(cleanup);
 

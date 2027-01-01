@@ -40,6 +40,10 @@ export type LoanOfferRecord = {
 export type LoanCatalogResponse = {
   banks: BankRecord[];
   offers: LoanOfferRecord[];
+  inactiveBanks?: BankRecord[];
+  accountBankSlugs?: string[];
+  collateralCategoryIds?: string[];
+  collateralOfferIds?: string[];
 };
 
 export type LoanPlanRecord = {

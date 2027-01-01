@@ -1,6 +1,6 @@
 import { prisma } from "@/server/prisma";
 import { requireUser } from "@/server/require-user";
-import { setSessionCookie } from "@/server/session";
+import { ADMIN_SESSION_SECONDS, setSessionCookie } from "@/server/session";
 import { parseProfileInput, type UserProfile } from "@/utils/profile";
 
 const profileSelect = {
@@ -40,7 +40,7 @@ export async function GET() {
     select: profileSelect,
   });
   if (!user) return Response.json({ error: "Unauthorized" }, { status: 401 });
-  return Response.json({ profile: toProfile(user) });
+  return Response.json({ profile: toProfile(user), isAdmin: session.isAdmin });
 }
 
 export async function PATCH(request: Request) {
@@ -69,8 +69,9 @@ export async function PATCH(request: Request) {
       userId: session.userId,
       email: user.email,
       name: user.name,
-    });
+      sessionVersion: session.sessionVersion,
+    }, session.isAdmin ? ADMIN_SESSION_SECONDS : undefined);
   }
 
-  return Response.json({ profile: toProfile(user) });
+  return Response.json({ profile: toProfile(user), isAdmin: session.isAdmin });
 }

@@ -1,3 +1,5 @@
+import { getCatalogPreferences } from "@/server/catalog-preferences";
+import { visibleCatalog } from "@/utils/catalog-preferences";
 import { Prisma } from "@/generated/prisma/client";
 import { TRANSACTION_CATEGORY_COLORS, TRANSACTION_CATEGORY_ICONS } from "@/model/transaction-category";
 import { prisma } from "@/server/prisma";
@@ -19,7 +21,14 @@ export async function GET() {
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     select: transactionCategorySelect,
   });
-  return Response.json({ categories }, { headers: { "Cache-Control": "no-store" } });
+  const [expensePrefs, incomePrefs] = await Promise.all([
+    getCatalogPreferences("expenseCategory"), getCatalogPreferences("incomeCategory"),
+  ]);
+  const builtIn = {
+    expense: visibleCatalog(builtInTransactionCategories("expense"), id => id, expensePrefs),
+    income: visibleCatalog(builtInTransactionCategories("income"), id => id, incomePrefs),
+  };
+  return Response.json({ categories, builtIn }, { headers: { "Cache-Control": "no-store" } });
 }
 
 export async function POST(request: Request) {

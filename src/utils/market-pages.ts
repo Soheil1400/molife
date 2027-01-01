@@ -1,4 +1,4 @@
-import type { MarketCatalogItem } from "@/model/market";
+import type { MarketCategoryId, MarketCatalogItem, MarketCatalogResponse } from "@/model/market";
 import { marketLabel, normalizeMarketSearch } from "@/utils/market-catalog";
 import { DOMESTIC_GOLD_FINE_GRAMS } from "@/utils/gold-valuation";
 import type { Locale } from "@/model/constants";
@@ -29,11 +29,11 @@ export function metalMarketTitle(metal: PreciousMetal, locale: Locale) {
   return locale === "fa" ? `بازار ${PRECIOUS_METALS[metal].fa}` : `${PRECIOUS_METALS[metal].en} market`;
 }
 
-export function preciousMetalSections(items: readonly MarketCatalogItem[], locale: Locale, metal?: PreciousMetal, search = "") {
+export function preciousMetalSections(items: readonly MarketCatalogItem[], locale: Locale, metal?: PreciousMetal, search = "", policy?: Pick<MarketCatalogResponse, "categories" | "inactiveCategories" | "categoryOrderCustomized" | "itemOrderCustomized">) {
   const labels = goldSectionLabels(locale);
   const gold = [
     { id: "online-gold", title: labels.online, items: items.filter(item => item.category === "onlineGold") },
-    { id: "domestic-gold", title: labels.domestic, items: Object.keys(DOMESTIC_GOLD_FINE_GRAMS).flatMap(id => items.filter(item => item.id === id)) },
+    { id: "domestic-gold", title: labels.domestic, items: policy?.itemOrderCustomized ? items.filter(item => Object.hasOwn(DOMESTIC_GOLD_FINE_GRAMS, item.id)) : Object.keys(DOMESTIC_GOLD_FINE_GRAMS).flatMap(id => items.filter(item => item.id === id)) },
     { id: "gold-funds", title: labels.funds, items: items.filter(item => item.category === "goldFunds") },
   ];
   const silver = [
@@ -41,7 +41,17 @@ export function preciousMetalSections(items: readonly MarketCatalogItem[], local
     { id: "online-silver", title: labels.silver, items: items.filter(item => item.category === "onlineSilver") },
     { id: "silver-funds", title: locale === "fa" ? "صندوق‌های نقره" : "Silver funds", items: items.filter(item => item.category === "iranSilver") },
   ];
-  const sections = metal === "gold" ? gold : metal === "silver" ? silver : [...gold, ...silver];
+  const categoryBySection: Record<string, MarketCategoryId> = {
+    "online-gold": "onlineGold", "domestic-gold": "domestic", "gold-funds": "goldFunds",
+    "domestic-silver": "commodities", "online-silver": "onlineSilver", "silver-funds": "iranSilver",
+  };
+  const hidden = new Set(policy?.inactiveCategories?.map(item => item.id));
+  const order = new Map(policy?.categories.map((item, index) => [item.id, index]));
+  const sections = (metal === "gold" ? gold : metal === "silver" ? silver : [...gold, ...silver])
+    .filter(section => !hidden.has(categoryBySection[section.id]));
+  if (policy?.categoryOrderCustomized) {
+    sections.sort((a, b) => (order.get(categoryBySection[a.id]) ?? 999) - (order.get(categoryBySection[b.id]) ?? 999));
+  }
   const searchKey = (value: string) => normalizeMarketSearch(value).replace(/[\s\u200c]/g, "");
   const needle = searchKey(search);
   // The landing page does not load or render any symbol until a search is typed.

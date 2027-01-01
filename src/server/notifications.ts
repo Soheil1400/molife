@@ -49,12 +49,12 @@ export async function checkNotifications(now = new Date()) {
   // Only process alerts and loans belonging to users with an opted-in device.
   const [alerts, loans] = await Promise.all([
     prisma.priceAlert.findMany({
-      where: { triggeredAt: null, user: { pushSubscriptions: { some: {} } } },
+      where: { triggeredAt: null, user: { disabledAt: null, pushSubscriptions: { some: {} } } },
       include: { user: { select: { pushSubscriptions: true } } },
     }),
     prisma.transaction.findMany({
       where: {
-        loanPlanId: { not: null }, loanPaidAt: null, user: { pushSubscriptions: { some: {} } },
+        loanPlanId: { not: null }, loanPaidAt: null, user: { disabledAt: null, pushSubscriptions: { some: {} } },
         OR: [tehranReminderDate(now), tehranReminderDate(now, 3)],
       },
       include: { user: { select: { pushSubscriptions: true } } },

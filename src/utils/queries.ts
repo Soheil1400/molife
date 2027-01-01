@@ -125,14 +125,14 @@ export function loanCatalogQuery() {
   return queryOptions({
     queryKey: queryKeys.loanCatalog,
     queryFn: () => api<LoanCatalogResponse>("/api/loans/catalog"),
-    staleTime: 5 * 60_000,
+    staleTime: 60_000,
   });
 }
 
 export function profileQuery() {
   return queryOptions({
     queryKey: queryKeys.profile,
-    queryFn: () => api<{ profile: UserProfile }>("/api/profile"),
+    queryFn: () => api<{ profile: UserProfile; isAdmin?: boolean }>("/api/profile"),
   });
 }
 
@@ -167,7 +167,7 @@ export function marketCatalogQuery() {
   return queryOptions({
     queryKey: queryKeys.marketCatalog,
     queryFn: () => api<MarketCatalogResponse>("/api/markets/catalog"),
-    staleTime: 5 * 60_000,
+    staleTime: 60_000,
   });
 }
 
