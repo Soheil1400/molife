@@ -7,5 +7,6 @@
     <file url="file://$PROJECT_DIR$/prisma/migrations/20261228190000_offline_transaction_receipts/migration.sql" dialect="GenericSQL" />
     <file url="file://$PROJECT_DIR$/prisma/migrations/20270101120000_admin_dashboard/migration.sql" dialect="GenericSQL" />
     <file url="file://$PROJECT_DIR$/prisma/migrations/20270101160000_admin_category_metadata/migration.sql" dialect="GenericSQL" />
+    <file url="file://$PROJECT_DIR$/prisma/migrations/20270101180000_user_last_seen/migration.sql" dialect="GenericSQL" />
   </component>
 </project>

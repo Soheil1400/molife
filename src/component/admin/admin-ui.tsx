@@ -62,9 +62,9 @@ export function SortButtons({ canUp, canDown, pending, move }: { canUp: boolean;
     <button className={iconButton} disabled={!canDown || pending} aria-label="انتقال به پایین" title="انتقال به پایین" onClick={() => move("down")}><ArrowDown size={15} /></button>
   </div>;
 }
-export function ConfirmDialog({ title, children, confirmation, pending, error, onClose, onConfirm }: {
+export function ConfirmDialog({ title, children, confirmation, pending, error, onClose, onConfirm, confirmDisabled = false, positive = false }: {
   title: string; children: ReactNode; confirmation?: string; pending: boolean; error?: string;
-  onClose: () => void; onConfirm: (value?: string) => void;
+  onClose: () => void; onConfirm: (value?: string) => void; confirmDisabled?: boolean; positive?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [value, setValue] = useState("");
@@ -76,7 +76,7 @@ export function ConfirmDialog({ title, children, confirmation, pending, error, o
   return <dialog ref={ref} dir="rtl" aria-label={title} className="card fixed inset-0 m-auto w-[440px] max-w-[95vw] p-6 text-ink backdrop:bg-black/50"
     onCancel={event => { event.preventDefault(); if (!pending) onClose(); }}>
     <div className="mb-4 flex items-center justify-between"><h2 className="text-lg font-bold">{title}</h2><button className={iconButton} onClick={onClose} disabled={pending} aria-label="بستن"><X size={17} /></button></div>
-    <form className="space-y-4" onSubmit={event => { event.preventDefault(); if (!pending && (!confirmation || value === confirmation)) onConfirm(value); }}>
+    <form className="space-y-4" onSubmit={event => { event.preventDefault(); if (!pending && !confirmDisabled && (!confirmation || value === confirmation)) onConfirm(value); }}>
       <div className="text-sm leading-7 text-muted">{children}</div>
       {confirmation && <label className="block space-y-2 text-sm">برای تأیید، ایمیل کاربر را دقیق وارد کنید:
         <span className="block select-text text-ink" dir="ltr">{confirmation}</span>
@@ -85,7 +85,7 @@ export function ConfirmDialog({ title, children, confirmation, pending, error, o
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
       <div className="flex justify-end gap-2">
         <button type="button" className={actionButton} onClick={onClose} disabled={pending}>انصراف</button>
-        <button type="submit" className="rounded-xl bg-danger px-4 py-2 text-sm font-bold text-accent-ink disabled:opacity-40" disabled={pending || Boolean(confirmation && value !== confirmation)}>{pending ? "در حال ذخیره…" : "تأیید"}</button>
+        <button type="submit" className={positive ? primary : "rounded-xl bg-danger px-4 py-2 text-sm font-bold text-accent-ink disabled:opacity-40"} disabled={pending || confirmDisabled || Boolean(confirmation && value !== confirmation)}>{pending ? "در حال ذخیره…" : "تأیید"}</button>
       </div>
     </form>
   </dialog>;

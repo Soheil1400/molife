@@ -12,6 +12,8 @@ export async function POST(request: Request) {
     return Response.json({ error: "loginFailed" }, { status: 401 });
   }
 
+  await prisma.user.updateMany({ where: { id: user.id, disabledAt: null, sessionVersion: user.sessionVersion }, data: { lastSeenAt: new Date() } });
+
   await setSessionCookie({
     userId: user.id,
     email: user.email,

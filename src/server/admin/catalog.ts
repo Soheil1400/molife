@@ -2,7 +2,8 @@ import { prisma } from "@/server/prisma";
 import { getAllMarketCatalog } from "@/server/market-catalog";
 import { bankCatalogEntries, getAllLoanCatalog } from "@/server/loan-catalog";
 import { getCatalogPreferences } from "@/server/catalog-preferences";
-import { COLLATERAL_KEYS, COLLATERAL_CATEGORIES, COLLATERAL_OFFERS, COLLATERAL_BRANDS } from "@/utils/collateral-loans";
+import { COLLATERAL_KEYS, COLLATERAL_BRANDS } from "@/utils/collateral-loans";
+import { bankLoanEdit, collateralLoanEdit, editedBankOffers, editedCollateralCategories, editedCollateralOffers, parseLoanEdit, type LoanEditScope } from "@/utils/loan-catalog-edits";
 import { randomUUID } from "node:crypto";
 import { globalCategoryEntries, normalizedCategoryName, parseCategoryMetadata } from "@/server/global-transaction-categories";
 import { arrangeCatalog } from "@/utils/catalog-preferences";
@@ -29,18 +30,27 @@ async function baseEntries(scope: CatalogScope): Promise<CatalogEntry[]> {
     case "loanOffer": {
       const catalog = await getAllLoanCatalog();
       const names = new Map(catalog.banks.map(bank => [bank.id, bank.fa]));
-      return catalog.offers.map(offer => ({
+      return editedBankOffers(catalog.offers, await getCatalogPreferences(scope)).map(offer => ({
         id: offer.id, fa: offer.titleFa, en: offer.titleEn, group: offer.bank,
         detail: names.get(offer.bank) ?? offer.bank,
         logo: catalog.banks.find(bank => bank.id === offer.bank)?.logo,
+        loanEdit: bankLoanEdit(offer),
       }));
     }
-    case "collateralCategory": return COLLATERAL_KEYS.map(id => ({ id, ...COLLATERAL_CATEGORIES[id] }));
-    case "collateralOffer": return COLLATERAL_OFFERS.map(offer => ({
-      id: offer.id, ...offer.name,
-      detail: COLLATERAL_BRANDS[offer.brand].name.fa + " · " + offer.categories.map(id => COLLATERAL_CATEGORIES[id].fa).join("، "),
-      logo: COLLATERAL_BRANDS[offer.brand].logo,
-    }));
+    case "collateralCategory": {
+      const categories = editedCollateralCategories(await getCatalogPreferences(scope));
+      return COLLATERAL_KEYS.map(id => ({ id, ...categories[id], loanEdit: { type: "category", ...categories[id] } }));
+    }
+    case "collateralOffer": {
+      const [prefs, categoryPrefs] = await Promise.all([getCatalogPreferences(scope), getCatalogPreferences("collateralCategory")]);
+      const categories = editedCollateralCategories(categoryPrefs);
+      return editedCollateralOffers(prefs).map(offer => ({
+        id: offer.id, ...offer.name,
+        detail: COLLATERAL_BRANDS[offer.brand].name.fa + " · " + offer.categories.map(id => categories[id].fa).join("، "),
+        logo: COLLATERAL_BRANDS[offer.brand].logo,
+        loanEdit: collateralLoanEdit(offer),
+      }));
+    }
     case "expenseCategory":
     case "incomeCategory": return globalCategoryEntries(scope === "expenseCategory" ? "expense" : "income", await getCatalogPreferences(scope));
   }
@@ -124,4 +134,19 @@ export async function saveGlobalCategory(actorId: string, scope: "expenseCategor
     await tx.adminAuditLog.create({ data: { actorId, action, target: scope + ":" + id } });
     return true;
   }, { isolationLevel: "Serializable", timeout: 30_000 });
+}
+
+
+export async function saveLoanDetails(actorId: string, scope: LoanEditScope, id: string, input: unknown) {
+  const metadata = parseLoanEdit(scope, input);
+  if (!metadata || !(await baseEntries(scope)).some(row => row.id === id)) return false;
+  await prisma.$transaction(async tx => {
+    await tx.catalogPreference.upsert({
+      where: { scope_itemId: { scope, itemId: id } },
+      create: { scope, itemId: id, metadata },
+      update: { metadata },
+    });
+    await tx.adminAuditLog.create({ data: { actorId, action: "editLoan", target: scope + ":" + id } });
+  }, { isolationLevel: "Serializable" });
+  return true;
 }

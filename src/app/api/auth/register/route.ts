@@ -22,6 +22,7 @@ export async function POST(request: Request) {
       name,
       email,
       passwordHash: await hash(password, 10),
+      lastSeenAt: new Date(),
     },
   });
 

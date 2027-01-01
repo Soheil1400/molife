@@ -1,6 +1,7 @@
+import { isLoanEditScope } from "@/utils/loan-catalog-edits";
 import { adminJson, requireAdmin, sameOriginAdminMutation } from "@/server/admin/auth";
-import { changeCatalog, isCatalogScope, listManagedCatalog, saveGlobalCategory } from "@/server/admin/catalog";
-import { adminOverview, changeUser, getAdminUserDetails, listAdminUsers, ADMIN_PAGE_SIZE } from "@/server/admin/users";
+import { changeCatalog, isCatalogScope, listManagedCatalog, saveGlobalCategory, saveLoanDetails } from "@/server/admin/catalog";
+import { adminOverview, changeUser, getAdminUserDetails, listAdminUsers, resetAdminUserPassword, ADMIN_PAGE_SIZE } from "@/server/admin/users";
 import { USER_SECTIONS, type UserSection } from "@/model/admin";
 import { prisma } from "@/server/prisma";
 
@@ -45,10 +46,14 @@ export async function POST(request: Request) {
   if (!body || typeof body.id !== "string" || !body.id || body.id.length > 100) return adminJson({ error: "درخواست نامعتبر." }, 400);
   try {
     let ok = false;
-    if (body.action === "suspend" || body.action === "restore" || body.action === "deleteUser") {
+    if (body.action === "resetPassword") {
+      ok = await resetAdminUserPassword(admin.userId, body.id, body.password);
+    } else if (body.action === "suspend" || body.action === "restore" || body.action === "deleteUser") {
       ok = await changeUser(admin.userId, body.id, body.action, typeof body.confirmation === "string" ? body.confirmation : undefined);
     } else if (isCatalogScope(body.scope)) {
-      if ((body.scope === "expenseCategory" || body.scope === "incomeCategory") && (body.action === "createCategory" || body.action === "editCategory")) {
+      if (body.action === "editLoan" && isLoanEditScope(body.scope)) {
+        ok = await saveLoanDetails(admin.userId, body.scope, body.id, body.metadata);
+      } else if ((body.scope === "expenseCategory" || body.scope === "incomeCategory") && (body.action === "createCategory" || body.action === "editCategory")) {
         ok = await saveGlobalCategory(admin.userId, body.scope, body.id, body.action, body.metadata);
       } else if (body.action === "state" && ["visible", "hidden", "archived"].includes(body.state)) {
         ok = await changeCatalog(admin.userId, body.scope, body.id, { action: "state", state: body.state });

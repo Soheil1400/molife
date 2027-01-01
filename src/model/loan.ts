@@ -1,3 +1,4 @@
+import type { CollateralCategory, CollateralOffer } from "@/utils/collateral-loans";
 import type { InstallmentDue, JalaliDate } from "@/model/installment";
 import type { LoanTx } from "@/model/query";
 
@@ -44,6 +45,8 @@ export type LoanCatalogResponse = {
   accountBankSlugs?: string[];
   collateralCategoryIds?: string[];
   collateralOfferIds?: string[];
+  collateralCategories?: Record<CollateralCategory, { fa: string; en: string }>;
+  collateralOffers?: CollateralOffer[];
 };
 
 export type LoanPlanRecord = {

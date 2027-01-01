@@ -11,6 +11,7 @@ Route `/assets` delegates to `src/component/assets/assets-view.tsx`.
 | Price / cost / profit | `src/utils/asset-math.ts`, `src/app/api/assets/route.ts`, `src/app/api/assets/[id]/route.ts` |
 
 - Client uses shared `assetsQuery`, market catalog and quotes. Add symbols through existing catalog, not separate duplicate lists. Keep IDs, existing lots, units and optional cash-account names stable.
+- Admin market visibility restricts new asset choices. Keep `inactiveItems` / `inactiveCategories` in the lookup used for existing holdings, icons, allocation and valuation; do not remove a holding because its symbol was archived. See [ADMIN](ADMIN.md).
 - Cash quantity is a toman amount; online gold/silver and local metal grams, coins by coin, funds by shares, global gold/silver by ounce; use `assetUnit` / `formatAssetQuantity`. Do not label every asset as count.
 - `assetValuationInToman` and `costAssetInToman` own current valuation/cost. Existing USD asset conversion uses the USDT quote; this is separate from gold/silver premium calculations, which use free-market USD. Do not change one to fix the other.
 - Preserve stale/unavailable status and fallback quote behavior. Do not treat missing prices as genuine zero asset value. Use grouped purchase lots rather than losing transaction history.

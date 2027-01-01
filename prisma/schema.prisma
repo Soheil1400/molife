@@ -20,6 +20,7 @@ model User {
   isAdmin          Boolean           @default(false)
   disabledAt       DateTime?
   sessionVersion   Int               @default(0)
+  lastSeenAt       DateTime?
   createdAt        DateTime          @default(now())
   transactions     Transaction[]
   offlineTransactionReceipts OfflineTransactionReceipt[]

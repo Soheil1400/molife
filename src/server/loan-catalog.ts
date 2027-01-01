@@ -1,7 +1,8 @@
 import { getCatalogPreferences } from "@/server/catalog-preferences";
 import { arrangeCatalog, visibleCatalog } from "@/utils/catalog-preferences";
 import { BANKS } from "@/utils/bank-brands";
-import { COLLATERAL_KEYS, COLLATERAL_OFFERS } from "@/utils/collateral-loans";
+import { editedBankOffers, editedCollateralCategories, editedCollateralOffers } from "@/utils/loan-catalog-edits";
+import { COLLATERAL_KEYS } from "@/utils/collateral-loans";
 import { prisma } from "@/server/prisma";
 import { ensureMediaSeeded } from "@/server/media-catalog";
 import { BANK_SEED, LOAN_OFFER_SEED } from "@/server/loan-seed-catalog";
@@ -131,13 +132,16 @@ export async function getLoanCatalog(): Promise<LoanCatalogResponse> {
   const activeIds = new Set(bankEntries.filter(row => row.state === "visible").map(row => row.item.id));
   const banks = bankEntries.filter(row => row.state === "visible")
     .flatMap(row => allBanks.get(row.item.id) ?? []);
+  const collateralOffers = visibleCatalog(editedCollateralOffers(collateralPrefs), offer => offer.id, collateralPrefs);
   return {
     banks,
     inactiveBanks: catalog.banks.filter(bank => !activeIds.has(bank.id)),
-    offers: visibleCatalog(catalog.offers, offer => offer.id, offerPrefs).filter(offer => activeIds.has(offer.bank)),
+    offers: visibleCatalog(editedBankOffers(catalog.offers, offerPrefs), offer => offer.id, offerPrefs).filter(offer => activeIds.has(offer.bank)),
     accountBankSlugs: bankEntries.filter(row => row.state === "visible" && BANKS.some(brand => brand.slug === row.item.id)).map(row => row.item.id),
     collateralCategoryIds: visibleCatalog(COLLATERAL_KEYS, id => id, categoryPrefs),
-    collateralOfferIds: visibleCatalog(COLLATERAL_OFFERS, offer => offer.id, collateralPrefs).map(offer => offer.id),
+    collateralOfferIds: collateralOffers.map(offer => offer.id),
+    collateralCategories: editedCollateralCategories(categoryPrefs),
+    collateralOffers,
   };
 }
 

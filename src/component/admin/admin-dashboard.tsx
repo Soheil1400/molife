@@ -33,7 +33,7 @@ const nav = [
 type View = "overview" | "users" | "audit" | CatalogScope;
 const auditActions: Record<string, string> = {
   viewUser: "مشاهده جزئیات کاربر", suspend: "تعلیق کاربر", restore: "فعال‌سازی کاربر", deleteUser: "حذف کاربر",
-  createCategory: "افزودن دسته", editCategory: "ویرایش دسته", visible: "نمایش مورد", hidden: "مخفی کردن مورد", archived: "آرشیو مورد", reorder: "تغییر ترتیب",
+  resetPassword: "تغییر رمز کاربر", editLoan: "ویرایش اطلاعات وام", createCategory: "افزودن دسته", editCategory: "ویرایش دسته", visible: "نمایش مورد", hidden: "مخفی کردن مورد", archived: "آرشیو مورد", reorder: "تغییر ترتیب",
 };
 
 function AuditTable({ rows }: { rows: AdminAuditEntry[] }) {

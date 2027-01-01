@@ -304,7 +304,7 @@ export const fa = {
   emailTaken: "این ایمیل قبلاً ثبت شده",
   bankAccounts: "حساب‌های بانکی",
   addBankAccount: "افزودن حساب",
-  firstBankCard: "اولین کارت بانکی‌ات را اضافه کن",
+  firstBankCard: "اولین کارتت رو معرفی کن تا حساب‌کتاب رو شروع کنیم.",
   bankAccountsEmptyHint: "موجودی کارت‌ها و حساب‌هایت را یکجا ببین.",
   totalBankBalance: "مجموع موجودی",
   hideBalances: "مخفی کردن موجودی",

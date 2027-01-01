@@ -13,7 +13,7 @@ Read this index first, then only the guide for the task. Paths below refer to th
 | Bank accounts, loans, installments, debts, payment logic | [ACCOUNTS_LOANS](ACCOUNTS_LOANS.md) | `src/component/bank-accounts`, `src/component/loans`, `src/component/installments`, `src/component/debts` |
 | Daily yield (سود روزشمار), plan comparison, simulator | [PROJECT_MAP](PROJECT_MAP.md) | `src/component/daily-yield/daily-yield-view.tsx`, `src/utils/daily-yield.ts` |
 | Offline PWA, snapshots, transaction outbox, retries | [OFFLINE](OFFLINE.md) | `src/utils/offline`, `public/sw.js` |
-| Admin dashboard, access, catalog preferences | [ADMIN](ADMIN.md) | `src/app/admin`, `src/server/admin`, `src/app/api/admin` |
+| Admin dashboard, user activity/password, catalog visibility/order/editing | [ADMIN](ADMIN.md) | `src/component/admin/admin-dashboard.tsx`, `src/app/api/admin/route.ts`, `src/server/admin` |
 | Profile, auth, update, alerts and notifications | [PROFILE](PROFILE.md) | `src/component/profile/profile-view.tsx` |
 | Styling, drawers, buttons, loading, RTL, privacy | [UI_GUIDE](UI_GUIDE.md) | `src/app/globals.css`, `src/component/providers.tsx` |
 | Generated sources and AI scope | [REPOSITORY_AUDIT](REPOSITORY_AUDIT.md) | `tsconfig.json`, `AGENTS.md` |
@@ -23,12 +23,13 @@ Read this index first, then only the guide for the task. Paths below refer to th
 | Workflow | Skill |
 | --- | --- |
 | Market quotes, provider APIs, symbols, session data | `.agents/skills/molife-market-data/SKILL.md` |
-| Mobile UI, visual fixes, accessibility | `.agents/skills/molife-ui/SKILL.md` |
+| Admin management, access, users, global catalogs | `.agents/skills/molife-admin/SKILL.md` |
+| App UI, visual fixes, accessibility | `.agents/skills/molife-ui/SKILL.md` |
 | Report charts and date ranges | `.agents/skills/molife-reports/SKILL.md` |
 | Financial writes, ledger, loans, lots | `.agents/skills/molife-financial-writes/SKILL.md` |
 | Safe module extraction and source scope | `.agents/skills/molife-refactor/SKILL.md` |
 
-If automatic skill discovery is unavailable, open the matching SKILL.md directly. For refactoring boundaries see [MODULARIZATION](MODULARIZATION.md).
+Project skills under `.agents/skills/molife-*` are canonical; keep the corresponding `.claude/skills/molife-*` copies in sync for Claude Code. If automatic skill discovery is unavailable, open the matching SKILL.md directly. For refactoring boundaries see [MODULARIZATION](MODULARIZATION.md).
 
 ## Architecture
 
@@ -36,7 +37,7 @@ If automatic skill discovery is unavailable, open the matching SKILL.md directly
 - Data: React Query shared options and invalidation in `src/utils/queries.ts`; HTTP wrapper in `src/utils/client.ts`; API routes in `src/app/api`.
 - Domain types: `src/model`; pure rules and formatting: `src/utils`; DB/provider work: `src/server`; shared and feature UI: `src/component`.
 - Database: `prisma/schema.prisma`, `prisma/migrations`, `src/server/prisma.ts`. Prisma client is generated, not handwritten.
-- Auth boundary: `src/proxy.ts`, `src/server/require-user.ts`, `src/server/session.ts`. Keep user-scoped queries.
+- Auth boundary: `src/proxy.ts` (early cookie routing), `src/server/require-user.ts` (live DB role, enabled account, session version), `src/server/session.ts` (signed cookie). Admin is a separate desktop route `src/app/admin/page.tsx`, not part of the phone shell. Keep user-scoped queries.
 - Stack: Next.js App Router, TypeScript, React Query, Prisma, Tailwind, Chart.js, date-fns-jalali, Lucide. See `package.json` for actual versions.
 - Existing docs: `docs/APP.md` is an aligned product overview; session/push references are linked in the relevant guides.
 

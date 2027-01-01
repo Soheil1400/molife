@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { Archive, Eye, EyeOff, RotateCcw, GripVertical, Pencil, Plus } from "lucide-react";
 import { TxIcon } from "@/component/tx-icon";
+import { AdminLoanEditor } from "./admin-loan-editor";
 import { AdminCategoryEditor } from "./admin-category-editor";
 import { AppImage } from "@/component/app-image";
 import type { CatalogScope, CatalogState, ManagedCatalogEntry } from "@/model/admin";
@@ -20,6 +21,7 @@ export function AdminCatalogView({ scope }: { scope: CatalogScope }) {
   const [archive, setArchive] = useState<ManagedCatalogEntry | null>(null);
   const rows = query.data?.rows;
   const isCategory = scope === "expenseCategory" || scope === "incomeCategory";
+  const [loanEditor, setLoanEditor] = useState<ManagedCatalogEntry | null>(null);
   const [editor, setEditor] = useState<{ row: ManagedCatalogEntry | null } | null>(null);
   const [dragId, setDragId] = useState<string | null>(null);
   const [dropId, setDropId] = useState<string | null>(null);
@@ -66,7 +68,7 @@ export function AdminCatalogView({ scope }: { scope: CatalogScope }) {
           <StateBadge state={value} /><span className="text-xl font-bold tabular-nums">{numberFa(rows?.filter(row => row.state === value).length ?? 0)}</span>
         </button>)}
     </section>
-    {mutation.isError && !archive && !editor && <ErrorBox message={mutation.error.message} />}
+    {mutation.isError && !archive && !editor && !loanEditor && <ErrorBox message={mutation.error.message} />}
     <section className="card overflow-hidden">
       <div className="flex flex-wrap items-center gap-3 border-b border-line p-4">
         <SearchField value={search} onChange={value => { setSearch(value); setPage(0); }} placeholder="جست‌وجوی نام یا شناسه" />
@@ -110,6 +112,7 @@ export function AdminCatalogView({ scope }: { scope: CatalogScope }) {
                 <td className="px-3 py-3"><StateBadge state={row.state} />{row.parentHidden && <p className="mt-1 whitespace-nowrap text-[10px] text-warning">گروه بالادستی مخفی است</p>}</td>
                 <td className="px-5 py-3" style={{ textAlign: "left" }}>
                   <div className="flex items-center justify-end gap-2 whitespace-nowrap" style={{ justifyContent: "flex-end" }}>
+                    {row.loanEdit && <button className={actionButton} disabled={mutation.isPending} onClick={() => { mutation.reset(); setLoanEditor(row); }}><Pencil size={15} /> جزئیات و ویرایش</button>}
                     {isCategory && <button className={actionButton} disabled={mutation.isPending} onClick={() => { mutation.reset(); setEditor({ row }); }}><Pencil size={15} /> ویرایش</button>}
                     {row.state === "visible" ? <button className={actionButton} disabled={mutation.isPending} onClick={() => state(row.id, "hidden")}><EyeOff size={15} /> مخفی</button>
                       : <button className={actionButton} disabled={mutation.isPending} onClick={() => state(row.id, "visible")}>{row.state === "archived" ? <RotateCcw size={15} /> : <Eye size={15} />} نمایش</button>}
@@ -126,6 +129,7 @@ export function AdminCatalogView({ scope }: { scope: CatalogScope }) {
     </section>
     <p className="text-xs leading-6 text-muted">ترتیب در هر گروه اعمال می‌شود. مخفی و آرشیو کردن، انتخاب‌های جدید را پنهان می‌کند و اطلاعات مالی قبلی کاربران را حذف نمی‌کند. برای بازگرداندن، «نمایش» را بزنید.</p>
     <p className="text-xs text-muted">برای تغییر ترتیب، دستگیره کنار هر مورد را بکشید و روی مورد دیگری از همان گروه رها کنید.</p>
+    {loanEditor?.loanEdit && <AdminLoanEditor key={loanEditor.id} initial={loanEditor.loanEdit} pending={mutation.isPending} error={mutation.isError ? mutation.error.message : undefined} onClose={() => setLoanEditor(null)} onSave={metadata => mutation.mutate({ action: "editLoan", scope, id: loanEditor.id, metadata }, { onSuccess: () => setLoanEditor(null) })} />}
     {editor && <AdminCategoryEditor key={editor.row?.id ?? "new"} row={editor.row} pending={mutation.isPending} error={mutation.isError ? mutation.error.message : undefined} onClose={() => setEditor(null)} onSave={metadata => mutation.mutate({ action: editor.row ? "editCategory" : "createCategory", scope, id: editor.row?.id ?? "new", metadata }, { onSuccess: () => setEditor(null) })} />}
     {archive && <ConfirmDialog title="آرشیو از فهرست" pending={mutation.isPending} error={mutation.error?.message} onClose={() => setArchive(null)} onConfirm={() => state(archive.id, "archived")}>
       «{archive.fa}» از فهرست عمومی و گزینه‌های مرتبط حذف می‌شود. اطلاعات ثبت‌شده و شناسهٔ آن باقی می‌ماند و هر زمان می‌توانید بازگردانید.

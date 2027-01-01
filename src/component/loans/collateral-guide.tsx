@@ -34,13 +34,13 @@ export function CollateralGuideHub() {
       <nav aria-label={title} className="grid gap-3">
         {keys.map(category => {
           const Icon = icons[category];
-          const count = collateralOffers(category).filter(offer => catalog.data?.collateralOfferIds?.includes(offer.id) ?? true).length;
+          const count = (catalog.data?.collateralOffers?.filter(offer => offer.categories.includes(category)) ?? collateralOffers(category)).filter(offer => catalog.data?.collateralOfferIds?.includes(offer.id) ?? true).length;
           return <Link key={category} href={`${base}/${category}`}
             className="card flex min-h-16 w-full items-center gap-3 p-3 text-start text-ink focus-visible:outline-2 focus-visible:outline-accent">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-bg text-ink">
               <Icon size={22} aria-hidden="true" />
             </span>
-            <span className="min-w-0 flex-1 text-sm font-bold text-ink">{COLLATERAL_CATEGORIES[category][locale]}</span>
+            <span className="min-w-0 flex-1 text-sm font-bold text-ink">{(catalog.data?.collateralCategories?.[category] ?? COLLATERAL_CATEGORIES[category])[locale]}</span>
             <span className="shrink-0 rounded-full bg-bg px-2.5 py-1 text-xs font-semibold text-ink">
               {formatGrouped(count, locale)} {fa ? "طرح" : count === 1 ? "plan" : "plans"}
             </span>
@@ -149,7 +149,7 @@ export function CollateralGuideCategory({ category }: { category: CollateralCate
   const [filter, setFilter] = useState<Filter>("all");
   const [expanded, setExpanded] = useState<string | null>(null);
   const catalog = useLoanCatalog();
-  const allOffers = collateralOffers(category);
+  const allOffers = catalog.data?.collateralOffers?.filter(offer => offer.categories.includes(category)) ?? collateralOffers(category);
   const enabled = catalog.data?.collateralCategoryIds?.includes(category) ?? true;
   const offers = !enabled ? [] : catalog.data?.collateralOfferIds
     ? catalog.data.collateralOfferIds.flatMap(id => allOffers.find(offer => offer.id === id) ?? [])
@@ -159,7 +159,7 @@ export function CollateralGuideCategory({ category }: { category: CollateralCate
   return (
     <main className="px-4 pb-6">
       <PageHeader className="flex items-center justify-between gap-3">
-        <h1 className="min-w-0 text-xl font-bold text-ink">{COLLATERAL_CATEGORIES[category][locale]}</h1>
+        <h1 className="min-w-0 text-xl font-bold text-ink">{(catalog.data?.collateralCategories?.[category] ?? COLLATERAL_CATEGORIES[category])[locale]}</h1>
         <BackButton href={base} />
       </PageHeader>
       <div className="mb-3 flex items-start gap-2 rounded-xl border border-line bg-card p-3 text-xs leading-5 text-muted">

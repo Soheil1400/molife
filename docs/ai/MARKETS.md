@@ -21,6 +21,7 @@ Routes: `/markets`, `/markets/gold` (hub), `/markets/gold/gold`, `/markets/gold/
 ## Price flow / constraints
 
 - Catalog seeds DB categories and symbols using stable IDs; existing user's assets/watchlist/alerts depend on those IDs. New online silver IDs are distinct from gold (`os_*`). Do not rename an ID or overwrite saved state.
+- Admin visibility and ordering are overlays on the stable seed catalog; see [ADMIN](ADMIN.md). Public catalog exposes inactive entries for existing holdings/reference prices; hide inactive choices and categories in market browsing, but do not drop their identities or internal prices. Personal watchlist and ordering remain separate from admin defaults.
 - Client `marketsQuery` → `POST /api/market/quotes` → `getMarketQuotes` → source-specific loaders; catalog endpoint `/api/markets/catalog`, history `/api/markets/returns`. Keep provider calls server-side. The quote route currently caps a batch at 80 IDs.
 - `markets.ts` is the public quote facade: `remember`, `fallback`, `getMarketQuotes`, cache and dispatch. Provider-specific files under `src/server/market-quotes`:
   - `tgju.ts`: free-market FX, domestic gold/coins/silver; `TGJU_KEYS`, `loadTgjuQuotes`.

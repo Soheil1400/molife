@@ -2,13 +2,13 @@ import { describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => {
   const upsert = vi.fn(), audit = vi.fn(), findMany = vi.fn();
   const tx = { catalogPreference: { upsert, findMany }, adminAuditLog: { create: audit } };
-  return { upsert, audit, findMany, transaction: vi.fn((work: (tx: unknown) => unknown) => work(tx)), raw: vi.fn() };
+  return { upsert, audit, findMany, transaction: vi.fn((work: (tx: unknown) => unknown) => work(tx)), raw: vi.fn(), loanRaw: vi.fn() };
 });
 vi.mock("@/server/prisma", () => ({ prisma: { $transaction: mocks.transaction } }));
 vi.mock("@/server/market-catalog", () => ({ getAllMarketCatalog: mocks.raw }));
-vi.mock("@/server/loan-catalog", () => ({ bankCatalogEntries: vi.fn(), getAllLoanCatalog: vi.fn() }));
+vi.mock("@/server/loan-catalog", () => ({ bankCatalogEntries: vi.fn(), getAllLoanCatalog: mocks.loanRaw }));
 vi.mock("@/server/catalog-preferences", () => ({ getCatalogPreferences: mocks.findMany }));
-import { changeCatalog, listManagedCatalog } from "./catalog";
+import { changeCatalog, listManagedCatalog, saveLoanDetails } from "./catalog";
 
 describe("administrative catalog state", () => {
   const catalog = {
@@ -58,5 +58,25 @@ describe("global transaction categories", () => {
   it("includes an archived global category in the admin list with its saved name", async () => {
     mocks.findMany.mockResolvedValue([{ itemId: "global-pets", state: "archived", sortOrder: 20, metadata: { fa: "حیوان خانگی", en: "Pets", icon: "heart", color: "#34d399" } }]);
     expect((await listManagedCatalog("expenseCategory")).find(item => item.id === "global-pets")).toMatchObject({ fa: "حیوان خانگی", state: "archived", icon: "heart" });
+  });
+});
+
+describe("editable loan guides", () => {
+  it("persists category labels without overwriting visibility or order", async () => {
+    mocks.findMany.mockResolvedValue([]);
+    const metadata = { type: "category", fa: "طلای دیجیتال", en: "Digital gold" };
+    expect(await saveLoanDetails("admin", "collateralCategory", "gold", metadata)).toBe(true);
+    expect(mocks.upsert).toHaveBeenCalledWith({ where: { scope_itemId: { scope: "collateralCategory", itemId: "gold" } }, create: { scope: "collateralCategory", itemId: "gold", metadata }, update: { metadata } });
+    expect(await saveLoanDetails("admin", "collateralCategory", "invalid", metadata)).toBe(false);
+    mocks.findMany.mockResolvedValue([{ itemId: "gold", state: "hidden", sortOrder: 5, metadata }]);
+    expect((await listManagedCatalog("collateralCategory")).find(row => row.id === "gold")).toMatchObject({ fa: metadata.fa, state: "hidden", loanEdit: metadata });
+  });
+  it("validates bank terms and preserves the bank's identity", async () => {
+    const terms = { type: "bank", titleFa: "وام", titleEn: "Loan", kind: "qard", rate: 4, noteFa: "", noteEn: "" };
+    mocks.loanRaw.mockResolvedValue({ banks: [{ id: "b", fa: "بانک", en: "Bank" }], offers: [{ id: "existing", bank: "b", ...terms }] });
+    mocks.findMany.mockResolvedValue([]);
+    expect(await saveLoanDetails("admin", "loanOffer", "existing", { ...terms, rate: 6 })).toBe(true);
+    expect(await saveLoanDetails("admin", "loanOffer", "existing", { ...terms, rate: -1 })).toBe(false);
+    expect(await saveLoanDetails("admin", "loanOffer", "missing", terms)).toBe(false);
   });
 });
